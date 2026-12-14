@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Adriano Fishing">
 <link rel="manifest" href="manifest.json">
+<script>try{if(localStorage.getItem('af_tema')!=='narancasta')document.documentElement.classList.add('blue')}catch(e){document.documentElement.classList.add('blue')}</script>
 <link rel="apple-touch-icon" href="icon2-180.png">
 <link rel="icon" href="icon2-192.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -30,10 +31,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .wrap{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px 130px;overflow-x:hidden}
-body.blue{--ac:#12D6F5;--acs:rgba(18,214,245,.13)}
-body.blue h1,body.blue .phead h2{font-family:Kanit,'Space Grotesk',sans-serif;font-style:italic;font-weight:900;text-transform:uppercase;letter-spacing:.01em;color:#fff;
+html.blue{--ac:#12D6F5;--acs:rgba(18,214,245,.13)}
+html.blue h1,html.blue .phead h2{font-family:Kanit,'Space Grotesk',sans-serif;font-style:italic;font-weight:900;text-transform:uppercase;letter-spacing:.01em;color:#fff;
  text-shadow:-2px -2px 0 #06121b,2px -2px 0 #06121b,-2px 2px 0 #06121b,2px 2px 0 #06121b,0 3px 0 #06121b,3px 4px 6px rgba(0,0,0,.6)}
-body.blue .brand{color:#12D6F5}
+html.blue .brand{color:#12D6F5}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -198,7 +199,7 @@ body.maptab{overflow:hidden}
 {
 let AC='#F29A4A';
 {let t=null;try{const q=new URLSearchParams(location.search).get('tema');if(q){localStorage.setItem('af_tema',q)}t=localStorage.getItem('af_tema')}catch(e){}
- if(t==='plava'){document.body.classList.add('blue');AC='#12D6F5'}}
+ document.documentElement.classList.toggle('blue',t!=='narancasta');if(t!=='narancasta')AC='#12D6F5'}
 const P=29.530588853, REF=Date.UTC(2000,0,6,18,14);
 const TECH=['Spinning','Ultralight','AJING','Eging','LRF','Surfcasting','Shore jigging','Sabiki','Bolentin','Drugo'];
 const TYPES=['Stijena','Lukobran','Mol','Plaža','Rt','Uvala','Riva'];
