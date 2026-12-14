@@ -245,7 +245,7 @@ function logView(){
   if(!used.includes(filter))filter='Sve';
   if(catches.length)h+='<div class="chips">'+used.map(t=>`<button class="chip${t===filter?' on':''}" data-a="filter:${esc(t)}">${esc(t)}</button>`).join('')+'</div>';
   const list=catches.filter(c=>filter==='Sve'||c.tech===filter).sort((a,b)=>(b.ts||0)-(a.ts||0));
-  if(!catches.length)return h+'<div class="empty"><b>Još nema unosa</b>Pritisni + i upiši prvi ulov. Upiši i izlaske bez ulova, bez njih statistika laže.</div>';
+  if(!catches.length)return h+'<div class="empty"><b>Još nema unosa</b>Pritisni + i upiši prvi ulov. Upiši i izlaske bez ulova, bez njih statistika laže.<div style="margin-top:14px"><button class="btn" data-a="tab:stats">Vrati podatke iz sigurnosne kopije</button></div></div>';
   return h+'<div class="list">'+list.map(c=>{
     const u=pic(c.photo);const pc=u?`<img src="${u}" alt="">`:FISHSVG;
     const sp=spotName(c.spotId);
@@ -404,7 +404,7 @@ function bars(obj){
   const mx=e[0][1];return e.map(([k,v])=>`<div class="bar"><span class="sub">${esc(k)}</span><i style="width:${Math.max(4,v/mx*100)}%"></i><span>${v}</span></div>`).join('');
 }
 function statsView(){
-  if(!catches.length)return '<div class="empty"><b>Statistika čeka podatke</b>Nakon 20 do 30 unosa ovdje ćeš vidjeti koje pozicije, tehnike i mjesečeve faze stvarno donose ribu.</div>';
+  if(!catches.length)return '<div class="empty"><b>Statistika čeka podatke</b>Nakon 20 do 30 unosa ovdje ćeš vidjeti koje pozicije, tehnike i mjesečeve faze stvarno donose ribu.</div>'+backup();
   const grp=f=>{const g={};catches.filter(f).forEach(c=>{const k=c.moonIn?'in':'out';g[k]=g[k]||{n:0,b:0};c.blank?g[k].b++:g[k].n++});return g};
   const g=grp(()=>true), pct=x=>x&&(x.n+x.b)?Math.round(x.n/(x.n+x.b)*100)+'%':'–';
   const bySpot={},byTech={},bySp={};
