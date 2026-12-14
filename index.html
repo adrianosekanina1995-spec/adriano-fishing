@@ -155,6 +155,9 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 .leaflet-bar a,.leaflet-control-layers{background:var(--sf)!important;color:var(--ink)!important;border-color:var(--ln)!important}
 .leaflet-control-layers-expanded{color:var(--ink)}
 .pinic{background:none;border:0}
+.secrow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.locb{display:inline-flex;align-items:center;gap:5px;background:var(--sf);border:1px solid var(--ln);color:var(--ink);border-radius:16px;min-height:34px;padding:0 12px;font-size:13px;font-weight:600;letter-spacing:0}
+.chips.wrap{flex-wrap:wrap;overflow:visible}
 .today{margin:-2px 0 14px}.tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .tcard{display:flex;flex-direction:column;gap:2px;padding:10px 12px}.tcard b{font:700 17px 'Space Grotesk',sans-serif}.tsub{font-size:12px;color:#9fb6c4;line-height:1.35}
 .tmore{background:none;border:0;color:var(--ac);font-weight:600;font-size:13px;padding:8px 0 0;min-height:36px}
@@ -227,6 +230,10 @@ function moonSvg(m){
 }
 
 let catches=[], spots=[], tab='log', filter='Sve', pending=null, fmap=null, omap=null, ready=false;
+const TOWNS=[['Umag',45.43,13.52],['Novigrad',45.32,13.56],['Poreč',45.23,13.59],['Rovinj',45.08,13.63],['Pula',44.87,13.84],['Medulin',44.82,13.93],['Rabac',45.08,14.15],['Opatija',45.34,14.31],['Rijeka',45.33,14.44],['Krk',45.03,14.57],['Crikvenica',45.17,14.69],['Senj',44.99,14.90],['Mali Lošinj',44.53,14.47],['Rab',44.76,14.76],['Novalja',44.56,14.89],['Zadar',44.12,15.22],['Biograd',43.94,15.44],['Šibenik',43.73,15.89],['Trogir',43.52,16.25],['Split',43.51,16.44],['Makarska',43.30,17.02],['Hvar',43.17,16.44],['Vis',43.06,16.18],['Korčula',42.96,17.13],['Ploče',43.05,17.43],['Dubrovnik',42.65,18.09]];
+let LOC={name:'Pula',lat:44.87,lng:13.84};
+try{const l=JSON.parse(localStorage.getItem('af_loc')||'null');if(l&&isFinite(l.lat)&&isFinite(l.lng))LOC=l}catch(e){}
+const setLoc=l=>{LOC=l;try{localStorage.setItem('af_loc',JSON.stringify(l))}catch(e){}};
 const PULA=[44.8666,13.8496];
 let idb=null;
 function openDb(){return new Promise((res,rej)=>{const r=indexedDB.open('adrianofishing',1);r.onupgradeneeded=()=>{const d=r.result;for(const n of ['c','s','p'])if(!d.objectStoreNames.contains(n))d.createObjectStore(n,n==='p'?undefined:{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
@@ -275,6 +282,7 @@ function logView(){
     <div class="card"><div class="num">${new Set(r.map(c=>c.spotId).filter(Boolean)).size}</div><div class="lbl">pozicija s ulovom</div></div>
     <div class="card"><div class="num">${r.length?Math.round(rel/r.length*100)+'%':'–'}</div><div class="lbl">pušteno</div></div></div>
   <div class="card moon">${moonSvg(m)}<div class="mid"><span class="lbl">Danas · ${esc(m.name)} · ${m.ill}%</span><b>${winTxt}</b><span class="lbl">${next}</span></div><span class="pill ${m.inWin?'in':'out'}">${m.inWin?'Idi':'Čekaj'}</span></div>
+  <div class="secrow" style="margin:0 0 8px"><span class="sec" style="margin:0">DANAS</span>${locBtn()}</div>
   <div class="today" id="today"><div class="card"><div class="lbl">Učitavam plimu, prognozu i vjetar…</div></div></div>`;
   const used=['Sve',...TECH.filter(t=>catches.some(c=>c.tech===t))];
   if(!used.includes(filter))filter='Sve';
@@ -338,7 +346,7 @@ function moonView(){
   for(let i=0;i<14;i++){const d=new Date();d.setHours(21,0,0,0);d.setDate(d.getDate()+i);const x=moon(d.getTime());
     cal+=`<div class="mday${x.inWin?' win':''}">${moonSvg(x).replace('width="42" height="42"','width="28" height="28"')}<b>${i===0?'Danas':esc(dShort(d))}</b><span>${x.ill}%</span><span>${x.inWin?'±3 prozor':''}</span></div>`}
   return `<div class="card moon" style="margin-bottom:12px">${moonSvg(m)}<div class="mid"><span class="lbl">Danas · ${esc(m.name)} · ${m.ill}%</span><b>${m.inWin?'U tvom prozoru (±3 dana)':'Izvan prozora ±3 dana'}</b><span class="lbl">Pun mjesec: ${esc(dShort(full))} · Mlađak: ${esc(dShort(nw))}</span></div></div>
-  <div class="sec">MORE I VRIJEME · PULA · 2 DANA</div>
+  <div class="sec secrow"><span>MORE I VRIJEME · 2 DANA</span>${locBtn()}</div>
   <div id="tide"><div class="card"><div class="lbl">Učitavam…</div></div></div>
   <div class="sec">MJESEC · 30 DANA</div>
   <div class="card">${moonCurve()}</div>
@@ -406,9 +414,18 @@ function moonCurve(){
     +'<div class="lbl">Narančasto: tvoj prozor ±3 dana oko punog mjeseca</div>';
 }
 const WMO=c=>c==null?'':c===0?'Vedro':c<=2?'Djelomično oblačno':c===3?'Oblačno':c<=48?'Magla':c<=57?'Rosulja':c<=67?'Kiša':c<=77?'Snijeg':c<=82?'Pljuskovi':c<=86?'Snježni pljuskovi':'Grmljavina';
+function locBtn(){return `<button class="locb" data-a="pick-loc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>${esc(LOC.name)} ▾</button>`}
+function locSheet(){
+  const sp=[...spots].filter(s=>s.lat!=null).sort((a,b)=>a.name.localeCompare(b.name,'hr'));
+  openSheet(`<div class="phead"><h2 id="ptitle">Lokacija prognoze</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
+  <button class="btn" data-a="loc-gps" style="width:100%;justify-content:center;margin-bottom:6px">Moja trenutna lokacija (GPS)</button><div class="lbl" id="locm" style="margin-bottom:14px"></div>
+  ${sp.length?`<div class="sec" style="margin-top:0">MOJE POZICIJE</div><div class="chips wrap">${sp.map(s=>`<button class="chip${LOC.name===s.name?' on':''}" data-a="loc-spot:${esc(s.id)}">${esc(s.name)}</button>`).join('')}</div>`:''}
+  <div class="sec">MJESTA UZ OBALU</div><div class="chips wrap">${TOWNS.map((t,i)=>`<button class="chip${LOC.name===t[0]?' on':''}" data-a="loc-town:${i}">${esc(t[0])}</button>`).join('')}</div><div class="after"></div>`);
+}
+function applyLoc(l){setLoc(l);closeSheet();render()}
 async function loadToday(){
   if(!$('#today'))return;
-  const now=Date.now(),S=await getSeries(44.86,13.80,ymd(new Date(now-864e5)),ymd(new Date(now+2*864e5)));
+  const now=Date.now(),S=await getSeries(LOC.lat,LOC.lng,ymd(new Date(now-864e5)),ymd(new Date(now+2*864e5)));
   const el=$('#today');if(!el||tab!=='log')return;
   const m=S.m,w=S.w,cards=[];
   if(m&&m.sea_level_height_msl){const T=m.T,V=m.sea_level_height_msl;const i=T.findIndex(t=>t>now)-1;const up=i>=0&&V[i+1]!=null&&V[i+1]>V[i];
@@ -426,7 +443,7 @@ async function loadToday(){
 }
 async function loadTides(){
   const el=$('#tide');if(!el)return;
-  const d=new Date(),S=await getSeries(44.86,13.80,ymd(new Date(Date.now()-864e5)),ymd(new Date(Date.now()+2*864e5)));
+  const d=new Date(),S=await getSeries(LOC.lat,LOC.lng,ymd(new Date(Date.now()-864e5)),ymd(new Date(Date.now()+2*864e5)));
   const now=Date.now();if($('#tide'))$('#tide').innerHTML=condCharts(S,now-6*36e5,now+48*36e5,now,'sada');void d;
 }
 const pad2=n=>String(n).padStart(2,'0');
@@ -440,7 +457,7 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
 const condCache={};
 async function getConditions(c){
-  const sp=spots.find(s=>s.id===c.spotId&&s.lat!=null);const lat=sp?sp.lat:44.86,lng=sp?sp.lng:13.80;
+  const sp=spots.find(s=>s.id===c.spotId&&s.lat!=null);const lat=sp?sp.lat:LOC.lat,lng=sp?sp.lng:LOC.lng;
   const d=new Date(c.ts),d0=new Date(c.ts-864e5),d1=new Date(c.ts+864e5);
   const key=lat.toFixed(2)+','+lng.toFixed(2)+','+ymd(d);
   if(!condCache[key]){const q='latitude='+lat+'&longitude='+lng+'&timezone=Europe%2FZagreb&start_date='+ymd(d0)+'&end_date='+ymd(d1);
@@ -554,7 +571,7 @@ function catchForm(c){
 }
 async function catchCharts(c){
   const sp=spots.find(s=>s.id===c.spotId&&s.lat!=null);const el=$('#ccharts');if(!el)return;el.innerHTML='<div class="lbl">Učitavam grafove…</div>';
-  const S=await getSeries(sp?sp.lat:44.86,sp?sp.lng:13.80,ymd(new Date(c.ts-864e5)),ymd(new Date(c.ts+864e5)));
+  const S=await getSeries(sp?sp.lat:LOC.lat,sp?sp.lng:LOC.lng,ymd(new Date(c.ts-864e5)),ymd(new Date(c.ts+864e5)));
   const e2=$('#ccharts');if(!e2||!pending||!pending.cur||pending.cur.id!==c.id)return;
   e2.innerHTML='<div class="lbl" style="margin-bottom:6px">12 sati prije i poslije ulova</div>'+condCharts(S,c.ts-12*36e5,c.ts+12*36e5,c.ts,'ulov');
 }
@@ -875,6 +892,11 @@ document.addEventListener('click',async e=>{
   else if(a==='do-del'){try{await del(v,w);closeSheet()}catch(err){$('#ferr').textContent='Brisanje nije uspjelo.'}}
   else if(a==='gps')locate(false);
   else if(a==='bgps')bigGps();
+  else if(a==='pick-loc')locSheet();
+  else if(a==='loc-town'){const t=TOWNS[+v];applyLoc({name:t[0],lat:t[1],lng:t[2]})}
+  else if(a==='loc-spot'){const s=spots.find(x=>x.id===v);if(s)applyLoc({name:s.name,lat:s.lat,lng:s.lng})}
+  else if(a==='loc-gps'){const m=$('#locm');if(!navigator.geolocation){m.textContent='GPS nije dostupan.';return}m.textContent='Tražim GPS…';
+    navigator.geolocation.getCurrentPosition(p=>applyLoc({name:'Moja lokacija',lat:r5(p.coords.latitude),lng:r5(p.coords.longitude)}),()=>{const mm=$('#locm');if(mm)mm.textContent='GPS nije dopušten ili nije dostupan.'},{enableHighAccuracy:false,timeout:12000,maximumAge:300000})}
   else if(a==='export')exportData();
   else if(a==='imp-spots')$('#impS').click();
   else if(a==='do-import')doImport();
