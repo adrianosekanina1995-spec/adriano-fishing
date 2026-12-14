@@ -2,7 +2,7 @@
 <html lang="hr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Adriano Fishing</title>
 <meta name="theme-color" content="#0B1620">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,18 +19,20 @@
 <style>
 :root{color-scheme:dark;--bg:#0B1620;--sf:#13222F;--sf2:#1B3142;--ln:#223646;--ink:#EAF1F5;--mu:#8FA3B2;--ac:#F29A4A;--ok:#7FD8B0;--bad:#F28B82}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+html{overflow-x:hidden;overscroll-behavior-x:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;width:100%;position:relative}
+img,svg{max-width:100%}
 h1,h2,.num{font-family:'Space Grotesk',Inter,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
-.wrap{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px 130px}
+.wrap{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px 130px;overflow-x:hidden}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:0 -16px 12px;padding:10px 16px;position:sticky;top:0;z-index:4;background:var(--bg);box-shadow:0 1px 0 #1B2B38}
 .brand{font:700 12px 'Space Grotesk',sans-serif;letter-spacing:.15em;color:var(--ac)}
 h1{margin:2px 0 0;font-size:30px;line-height:1.05;letter-spacing:-.01em}
 .btn{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--ln);background:var(--sf);display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px}
@@ -103,8 +105,11 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 <style>
 #sheet{position:fixed;inset:0;background:rgba(3,8,12,.6);display:none;align-items:flex-end;justify-content:center;z-index:1000}
 #sheet.open{display:flex}
-.panel{background:var(--bg);border-top:1px solid var(--ln);border-radius:22px 22px 0 0;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;padding:18px 16px calc(28px + env(safe-area-inset-bottom))}
-.phead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.panel{background:var(--bg);border-top:1px solid var(--ln);border-radius:22px 22px 0 0;width:100%;max-width:560px;height:94vh;height:94dvh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;padding:0 16px}
+.phead{display:flex;justify-content:space-between;align-items:center;margin:0 -16px 14px;padding:12px 16px;position:sticky;top:0;z-index:500;background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 1px 0 var(--ln)}
+.savebar{position:sticky;bottom:0;z-index:500;background:var(--bg);margin:0 -16px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -1px 0 var(--ln)}
+.after{padding:12px 0 calc(24px + env(safe-area-inset-bottom))}
+.chips{touch-action:pan-x pan-y;overscroll-behavior-x:contain}
 .phead h2{margin:0;font-size:22px}
 .x{width:44px;height:44px;border-radius:22px;border:1px solid var(--ln);background:var(--sf);display:flex;align-items:center;justify-content:center}
 .f{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
@@ -125,7 +130,7 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 .coords{font:600 13px 'Space Grotesk',sans-serif;color:var(--ok)}
 .err{color:var(--bad)}
 .hide{display:none!important}
-.map{height:50vh;height:50dvh;min-height:280px;border-radius:16px;overflow:hidden;border:1px solid var(--ln);margin-bottom:8px;background:#0F2636}
+.map{position:relative;z-index:0;isolation:isolate;height:50vh;height:50dvh;min-height:280px;border-radius:16px;overflow:hidden;border:1px solid var(--ln);margin-bottom:8px;background:#0F2636}
 .map.big{margin-bottom:14px}
 .maprow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
 .leaflet-container{font:13px Inter,sans-serif;background:#0F2636}
@@ -314,8 +319,8 @@ function catchForm(c){
   <div id="relpart" class="${c.blank?'hide':''}">${tgl('rel',c.released!==false,'Pušten (catch &amp; release)','Ugasi ako je riba zadržana')}</div>
   <div class="f"><label for="nt">Bilješka</label><textarea id="nt" placeholder="vjetar, more, što je radilo">${esc(c.note)}</textarea></div>
   <div class="err" id="ferr"></div>
-  <button class="btn pri big" data-a="save-catch" data-id="${esc(c.id||'')}">Spremi</button>
-  ${c.id?`<div class="acts"><button class="btn del" data-a="ask-del:c:${esc(c.id)}">Obriši unos</button></div>`:''}`);
+  <div class="savebar"><button class="btn pri big" data-a="save-catch" data-id="${esc(c.id||'')}">Spremi</button></div>
+  <div class="after">${c.id?`<div class="acts"><button class="btn del" data-a="ask-del:c:${esc(c.id)}">Obriši unos</button></div>`:''}</div>`);
   moonNote();
   if(!c.id)nearestSpot();
 }
@@ -344,8 +349,9 @@ function spotForm(s){
   ${tgl('sec',s.secret!==false,'Tajna pozicija','Koordinate se ne prikazuju na popisu')}
   <div class="f"><label for="snt">Bilješka</label><textarea id="snt" placeholder="kad radi, na što paziti">${esc(s.note)}</textarea></div>
   <div class="err" id="ferr"></div>
-  <button class="btn pri big" data-a="save-spot" data-id="${esc(s.id||'')}">Spremi poziciju</button>
-  ${s.id?`<div class="acts">${has?`<a class="btn" href="${mapUrl(s)}" target="_blank" rel="noopener">Otvori u Mapama</a><button class="btn" data-a="copy:${esc(s.id)}">Kopiraj koordinate</button>`:''}<button class="btn del" data-a="ask-del:s:${esc(s.id)}">Obriši</button></div>`:''}`);
+  <div class="savebar"><button class="btn pri big" data-a="save-spot" data-id="${esc(s.id||'')}">Spremi poziciju</button></div>
+  <div class="after">
+  ${s.id?`<div class="acts">${has?`<a class="btn" href="${mapUrl(s)}" target="_blank" rel="noopener">Otvori u Mapama</a><button class="btn" data-a="copy:${esc(s.id)}">Kopiraj koordinate</button>`:''}<button class="btn del" data-a="ask-del:s:${esc(s.id)}">Obriši</button></div>`:''}</div>`);
   formMap(has?[s.lat,s.lng]:null);
 }
 
@@ -441,7 +447,7 @@ async function importSpotsFile(f){
   openSheet(`<div class="phead"><h2 id="ptitle">Uvoz pozicija</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
   ${pts.length?`<div class="lbl" style="margin-bottom:10px">Pronađeno: ${pl(pts.length)}${importList.length-fresh.length?`, od toga ${importList.length-fresh.length} već imaš (preskačem ih)`:''}. Uvezene pozicije bit će označene kao tajne. Tip, dno i dubinu dodaš kasnije.</div>
   <div class="list" style="margin:0 0 16px">${importList.slice(0,60).map(p=>`<div class="row" style="${p.dup?'opacity:.45':''}"><div class="ic sm">${PIN}</div><div class="mid"><b style="font-size:15px">${esc(p.name)}</b><span class="sub">${p.dup?'već postoji':esc(r5(p.lat)+', '+r5(p.lng))}</span></div></div>`).join('')}${importList.length>60?`<div class="lbl">…i još ${importList.length-60}</div>`:''}</div>
-  ${fresh.length?`<button class="btn pri big" data-a="do-import">Uvezi: ${pl(fresh.length)}</button>`:'<div class="lbl">Nema novih pozicija za uvoz.</div>'}`
+  ${fresh.length?`<div class="savebar"><button class="btn pri big" data-a="do-import">Uvezi: ${pl(fresh.length)}</button></div>`:'<div class="lbl">Nema novih pozicija za uvoz.</div>'}`
   :'<div class="empty" style="margin-top:0"><b>U datoteci nema pozicija</b>Nisam našao nijednu točku. Rute i tragovi se ne uvoze, samo spremljene točke.</div>'}
   <div class="err" id="ferr"></div>`);
 }
