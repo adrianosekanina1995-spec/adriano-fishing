@@ -15,9 +15,9 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preload" as="image" href="logo.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=Kanit:ital,wght@1,800;1,900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0B1620;--sf:#13222F;--sf2:#1B3142;--ln:#223646;--ink:#EAF1F5;--mu:#8FA3B2;--ac:#F29A4A;--ok:#7FD8B0;--bad:#F28B82}
+:root{color-scheme:dark;--bg:#0B1620;--sf:#13222F;--sf2:#1B3142;--ln:#223646;--ink:#EAF1F5;--mu:#8FA3B2;--ac:#F29A4A;--acs:rgba(242,154,74,.12);--ok:#7FD8B0;--bad:#F28B82}
 *{box-sizing:border-box;min-width:0}
 html{overflow-x:hidden;overscroll-behavior-x:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:hidden;overscroll-behavior-x:none;touch-action:pan-y;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;width:100%;position:relative}
@@ -30,6 +30,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .wrap{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px 130px;overflow-x:hidden}
+body.blue{--ac:#12D6F5;--acs:rgba(18,214,245,.13)}
+body.blue h1,body.blue .phead h2{font-family:Kanit,'Space Grotesk',sans-serif;font-style:italic;font-weight:900;text-transform:uppercase;letter-spacing:.01em;color:#fff;
+ text-shadow:-2px -2px 0 #06121b,2px -2px 0 #06121b,-2px 2px 0 #06121b,2px 2px 0 #06121b,0 3px 0 #06121b,4px 5px 0 #12D6F5,0 0 14px rgba(18,214,245,.45)}
+body.blue .brand{color:#12D6F5;text-shadow:0 0 8px rgba(18,214,245,.5)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -97,7 +101,7 @@ nav .nv{max-width:560px;margin:0 auto;display:grid;grid-template-columns:minmax(
 nav .ns{display:flex;justify-content:space-evenly;align-items:center;gap:2px}
 nav .ns button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--mu);min-width:40px;min-height:48px;justify-content:center;padding:4px 4px;border-radius:14px;transition:background .2s,color .2s}
 nav .ns button .nl{display:none;white-space:nowrap}
-nav .ns button.on{color:var(--ac);background:rgba(242,154,74,.12);padding:4px 8px}
+nav .ns button.on{color:var(--ac);background:var(--acs);padding:4px 8px}
 nav .ns button.on .nl{display:inline}
 nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0B1620;margin-top:-22px;box-shadow:0 6px 18px rgba(0,0,0,.45);border:0;display:flex;align-items:center;justify-content:center}
 </style>
@@ -155,7 +159,7 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 .tcard{display:flex;flex-direction:column;gap:2px;padding:10px 12px}.tcard b{font:700 17px 'Space Grotesk',sans-serif}.tsub{font-size:12px;color:#9fb6c4;line-height:1.35}
 .tmore{background:none;border:0;color:var(--ac);font-weight:600;font-size:13px;padding:8px 0 0;min-height:36px}
 .row.sel{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset}
-.pcount{position:absolute;top:-4px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#0B1620;color:#fff;font:700 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 4px;border:1.5px solid #F29A4A}
+.pcount{position:absolute;top:-4px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#0B1620;color:#fff;font:700 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 4px;border:1.5px solid var(--ac)}
 .mapbtns{position:fixed;left:12px;right:60px;top:calc(12px + env(safe-area-inset-top));z-index:2;display:flex;gap:8px;flex-wrap:wrap}.mapbtns .btn{box-shadow:0 4px 12px rgba(0,0,0,.4)}
 .plink{display:block;width:100%;text-align:left;background:var(--sf2)!important;color:var(--ink)!important;font-weight:500!important;margin-top:4px!important;font-size:13px}
 .bigmap{position:fixed;left:0;right:0;top:0;bottom:calc(68px + env(safe-area-inset-bottom));z-index:1;background:#0F2636}
@@ -184,6 +188,9 @@ body.maptab{overflow:hidden}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
+let AC='#F29A4A';
+{let t=null;try{const q=new URLSearchParams(location.search).get('tema');if(q){localStorage.setItem('af_tema',q)}t=localStorage.getItem('af_tema')}catch(e){}
+ if(t==='plava'){document.body.classList.add('blue');AC='#12D6F5'}}
 const P=29.530588853, REF=Date.UTC(2000,0,6,18,14);
 const TECH=['Spinning','Ultralight','AJING','Eging','LRF','Surfcasting','Shore jigging','Sabiki','Bolentin','Drugo'];
 const TYPES=['Stijena','Lukobran','Mol','Plaža','Rt','Uvala','Riva'];
@@ -303,7 +310,7 @@ function catchOverview(){
     const d=document.createElement('div');d.className='mpop';const b=document.createElement('b');b.textContent=s.name+' · '+list.length+' ulova';d.append(b);
     list.sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,8).forEach(c=>{const bt=document.createElement('button');bt.className='plink';bt.textContent=(c.species||'')+(sizeTxt(c)?' '+sizeTxt(c):'')+' · '+fmtDate(c.at);bt.onclick=()=>catchForm(catches.find(x=>x.id===c.id));d.append(bt)});
     if(list.length>8){const m=document.createElement('div');m.className='lbl';m.textContent='…i još '+(list.length-8);d.append(m)}
-    const icon=L.divIcon({className:'pinic',html:PINSVG('#F29A4A')+'<span class="pcount">'+list.length+'</span>',iconSize:[34,44],iconAnchor:[17,43],popupAnchor:[0,-38]});
+    const icon=L.divIcon({className:'pinic',html:PINSVG(AC)+'<span class="pcount">'+list.length+'</span>',iconSize:[34,44],iconAnchor:[17,43],popupAnchor:[0,-38]});
     omarks[s.id]=L.marker([s.lat,s.lng],{icon}).addTo(omap).bindPopup(d,{maxWidth:260})});
   const pts=g.map(x=>[x.s.lat,x.s.lng]);
   if(pts.length>1)omap.fitBounds(pts,{padding:[30,30],maxZoom:16});else if(pts.length)omap.setView(pts[0],15);
@@ -367,7 +374,7 @@ function chart(o){
     g+=`<path d="${d}" fill="none" stroke="${sr.c}" stroke-width="${sr.w||2}"${sr.dash?' stroke-dasharray="4 3"':''}/>`});
   (o.arrows||[]).forEach(r=>{if(r.t<ts[0]||r.t>ts[ts.length-1])return;const x=X(r.t);g+=`<g transform="translate(${x.toFixed(1)} ${TP-6}) rotate(${(r.dir+180)%360})"><path d="M0 -5 L3.5 4 L0 2 L-3.5 4z" fill="#cfd8de"/></g>`});
   (o.marks||[]).forEach(m=>{if(m.t<ts[0]||m.t>ts[ts.length-1])return;const x=X(m.t),y=Y(m.v);g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${m.c}"/><text x="${x.toFixed(1)}" y="${(m.up?y-6:y+13).toFixed(1)}" font-size="9.5" fill="#cfd8de" text-anchor="middle">${esc(m.l)}</text>`});
-  if(o.now&&o.now>=ts[0]&&o.now<=ts[ts.length-1]){const x=X(o.now).toFixed(1);g+=`<line x1="${x}" x2="${x}" y1="${TP-2}" y2="${H-B}" stroke="#F29A4A" stroke-dasharray="3 3"/>${o.nowL?`<text x="${x}" y="${TP-5}" font-size="9.5" fill="#F29A4A" text-anchor="middle">${esc(o.nowL)}</text>`:''}`}
+  if(o.now&&o.now>=ts[0]&&o.now<=ts[ts.length-1]){const x=X(o.now).toFixed(1);g+=`<line x1="${x}" x2="${x}" y1="${TP-2}" y2="${H-B}" stroke="${AC}" stroke-dasharray="3 3"/>${o.nowL?`<text x="${x}" y="${TP-5}" font-size="9.5" fill="${AC}" text-anchor="middle">${esc(o.nowL)}</text>`:''}`}
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(o.label||'Graf')}">${g}</svg>`;
 }
 const at=(T,V,t)=>{let bi=-1,bd=1e15;T.forEach((x,i)=>{const d=Math.abs(x-t);if(d<bd&&V[i]!=null){bd=d;bi=i}});return bi<0?null:V[bi]};
@@ -376,7 +383,7 @@ function condCharts(S,from,to,now,nowL){
   const out=[];const m=S.m,w=S.w;
   if(m&&m.sea_level_height_msl){const V=m.sea_level_height_msl,vv=V.filter(x=>x!=null),avg=vv.reduce((a,b)=>a+b,0)/(vv.length||1);const R=V.map(v=>v==null?null:Math.round((v-avg)*100));
     const ex=extremes(m.T,R.map(v=>v??0)).filter(e=>e.t>=from&&e.t<=to);const cur=at(m.T,R,now);
-    out.push(`<div class="card ch"><div class="top"><b>Plima i oseka <span class="lbl">cm</span></b><span class="lbl">${cur!=null?(cur>0?'+':'')+cur+' cm':''}</span></div>${chart({T:m.T,from,to,now,nowL,label:'Razina mora',fmt:v=>(v>0?'+':'')+Math.round(v),series:[{v:R,c:'#4FC3D9',fill:1}],marks:ex.map(e=>({t:e.t,v:e.v,c:e.hi?'#F29A4A':'#4FC3D9',l:hm(e.t),up:e.hi}))})}
+    out.push(`<div class="card ch"><div class="top"><b>Plima i oseka <span class="lbl">cm</span></b><span class="lbl">${cur!=null?(cur>0?'+':'')+cur+' cm':''}</span></div>${chart({T:m.T,from,to,now,nowL,label:'Razina mora',fmt:v=>(v>0?'+':'')+Math.round(v),series:[{v:R,c:'#4FC3D9',fill:1}],marks:ex.map(e=>({t:e.t,v:e.v,c:e.hi?AC:'#4FC3D9',l:hm(e.t),up:e.hi}))})}
     <div class="lbl">${ex.filter(e=>e.t>now).slice(0,4).map(e=>(e.hi?'Plima ':'Oseka ')+esc(DAYS[new Date(e.t).getDay()])+' '+hm(e.t)).join(' · ')}</div></div>`)}
   if(w&&w.wind_speed_10m){const cur=at(w.T,w.wind_speed_10m,now),dir=at(w.T,w.wind_direction_10m,now),gu=at(w.T,w.wind_gusts_10m,now);
     const arrows=w.T.map((t,i)=>({t,dir:w.wind_direction_10m[i]})).filter((r,i)=>new Date(r.t).getHours()%3===0&&r.dir!=null);
@@ -392,10 +399,10 @@ function condCharts(S,from,to,now,nowL){
 function moonCurve(){
   const t0=new Date();t0.setHours(0,0,0,0);const T=[],V=[];for(let h=0;h<=30*24;h+=3){const t=t0.getTime()+h*36e5;T.push(t);V.push(moon(t).ill)}
   const m=moon(Date.now()),end=T[T.length-1],marks=[];
-  for(let t=Date.now()+m.toFull*864e5;t<=end;t+=P*864e5)marks.push({t,v:100,c:'#F29A4A',l:'pun '+new Date(t).getDate()+'.',up:1});
+  for(let t=Date.now()+m.toFull*864e5;t<=end;t+=P*864e5)marks.push({t,v:100,c:AC,l:'pun '+new Date(t).getDate()+'.',up:1});
   for(let t=Date.now()+(P-m.age)*864e5;t<=end;t+=P*864e5)marks.push({t,v:0,c:'#8FA3B2',l:'mlađak '+new Date(t).getDate()+'.',up:0});
   const win=T.map((t,i)=>moon(t).inWin?V[i]:null);
-  return chart({T,from:T[0],to:end,now:Date.now(),h:120,days:false,label:'Osvijetljenost mjeseca',fmt:v=>Math.round(Math.min(100,Math.max(0,v)))+'%',series:[{v:V,c:'#EAF1F5',w:1.5},{v:win,c:'#F29A4A',w:4}],marks})
+  return chart({T,from:T[0],to:end,now:Date.now(),h:120,days:false,label:'Osvijetljenost mjeseca',fmt:v=>Math.round(Math.min(100,Math.max(0,v)))+'%',series:[{v:V,c:'#EAF1F5',w:1.5},{v:win,c:AC,w:4}],marks})
     +'<div class="lbl">Narančasto: tvoj prozor ±3 dana oko punog mjeseca</div>';
 }
 const WMO=c=>c==null?'':c===0?'Vedro':c<=2?'Djelomično oblačno':c===3?'Oblačno':c<=48?'Magla':c<=57?'Rosulja':c<=67?'Kiša':c<=77?'Snijeg':c<=82?'Pljuskovi':c<=86?'Snježni pljuskovi':'Grmljavina';
@@ -655,7 +662,7 @@ function setCoords(ll){const c=$('#co');if(!c)return;c.value=r5(ll.lat)+', '+r5(
 function formMap(pos){
   if(!window.L){$('#fmap').innerHTML='<div class="empty" style="margin:0;border:0">Karta se nije učitala. Provjeri internet ili zalijepi koordinate.</div>';return}
   fmap=L.map('fmap',{zoomControl:true,attributionControl:true}).setView(pos||PULA,pos?17:13);layers(fmap);
-  const mk=L.marker(pos||PULA,{draggable:true,icon:pinIcon('#F29A4A')}).addTo(fmap);
+  const mk=L.marker(pos||PULA,{draggable:true,icon:pinIcon(AC)}).addTo(fmap);
   fmap._pin=mk;
   mk.on('dragend',()=>setCoords(mk.getLatLng()));
   fmap.on('click',e=>{mk.setLatLng(e.latlng);setCoords(e.latlng)});
@@ -691,7 +698,7 @@ function bigMap(){
   if(!window.L){$('#bigmap').innerHTML='<div class="empty" style="margin:16px">Karta se nije učitala. Provjeri internet.</div>';return}
   bmap=L.map('bigmap',{zoomControl:false});L.control.zoom({position:'bottomright'}).addTo(bmap);layers(bmap);
   const pts=spots.filter(s=>s.lat!=null);
-  pts.forEach(s=>L.marker([s.lat,s.lng],{icon:pinIcon(s.secret?'#8FA3B2':'#F29A4A')}).addTo(bmap).bindPopup(spotPopup(s),{maxWidth:260}));
+  pts.forEach(s=>L.marker([s.lat,s.lng],{icon:pinIcon(s.secret?'#8FA3B2':AC)}).addTo(bmap).bindPopup(spotPopup(s),{maxWidth:260}));
   if(bmapView)bmap.setView(bmapView.c,bmapView.z);
   else if(pts.length>1)bmap.fitBounds(pts.map(s=>[s.lat,s.lng]),{padding:[40,40],maxZoom:16});
   else if(pts.length)bmap.setView([pts[0].lat,pts[0].lng],15);else bmap.setView(PULA,12);
@@ -710,7 +717,7 @@ function overview(){
   pts.forEach(s=>{const n=real().filter(c=>c.spotId===s.id).length;
     const div=document.createElement('div');const b=document.createElement('b');b.textContent=s.name;const t=document.createElement('div');t.textContent=n+' ulova';
     const btn=document.createElement('button');btn.textContent='Otvori';btn.onclick=()=>spotForm(spots.find(x=>x.id===s.id));div.append(b,t,btn);
-    L.marker([s.lat,s.lng],{icon:pinIcon(s.secret?'#8FA3B2':'#F29A4A')}).addTo(omap).bindPopup(div)});
+    L.marker([s.lat,s.lng],{icon:pinIcon(s.secret?'#8FA3B2':AC)}).addTo(omap).bindPopup(div)});
   omap.on('click',async e=>{if(!omap._depthOn)return;const m=await depthAt(e.latlng.lat,e.latlng.lng);if(m==null||!omap)return;L.popup().setLatLng(e.latlng).setContent(m?'Dubina oko '+m+' m':'Kopno / obala').openOn(omap)});
   if(pts.length>1)omap.fitBounds(pts.map(s=>[s.lat,s.lng]),{padding:[30,30],maxZoom:16});else if(pts.length)omap.setView([pts[0].lat,pts[0].lng],15);
   setTimeout(()=>omap&&omap.invalidateSize(),60);
