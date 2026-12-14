@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Adriano Fishing">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon2-180.png">
+<link rel="icon" href="icon2-192.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="preload" as="image" href="logo.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -140,6 +140,7 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 .leaflet-bar a,.leaflet-control-layers{background:var(--sf)!important;color:var(--ink)!important;border-color:var(--ln)!important}
 .leaflet-control-layers-expanded{color:var(--ink)}
 .pinic{background:none;border:0}
+.ch{margin-bottom:10px}.ch svg{display:block;margin:4px 0}
 .cond{font-size:12px;color:#9fb6c4;margin-top:3px;line-height:1.35}
 .phbox{text-align:center;background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:6px;margin-bottom:6px}
 .phin{position:relative;display:inline-block;max-width:100%;vertical-align:top}
@@ -278,44 +279,77 @@ function moonView(){
   for(let i=0;i<14;i++){const d=new Date();d.setHours(21,0,0,0);d.setDate(d.getDate()+i);const x=moon(d.getTime());
     cal+=`<div class="mday${x.inWin?' win':''}">${moonSvg(x).replace('width="42" height="42"','width="28" height="28"')}<b>${i===0?'Danas':esc(dShort(d))}</b><span>${x.ill}%</span><span>${x.inWin?'±3 prozor':''}</span></div>`}
   return `<div class="card moon" style="margin-bottom:12px">${moonSvg(m)}<div class="mid"><span class="lbl">Danas · ${esc(m.name)} · ${m.ill}%</span><b>${m.inWin?'U tvom prozoru (±3 dana)':'Izvan prozora ±3 dana'}</b><span class="lbl">Pun mjesec: ${esc(dShort(full))} · Mlađak: ${esc(dShort(nw))}</span></div></div>
-  <div class="sec">PLIMA I OSEKA · PULA</div>
-  <div class="card" id="tide"><div class="lbl">Učitavam…</div></div>
+  <div class="sec">MORE I VRIJEME · PULA · 2 DANA</div>
+  <div id="tide"><div class="card"><div class="lbl">Učitavam…</div></div></div>
+  <div class="sec">MJESEC · 30 DANA</div>
+  <div class="card">${moonCurve()}</div>
   <div class="sec">SLJEDEĆIH 14 DANA</div>
   <div class="mcal">${cal}</div>`;
 }
-let tideData=null,tideAt=0;
+const serCache={};
+function getSeries(lat,lng,start,end){
+  const key=[lat.toFixed(2),lng.toFixed(2),start,end].join();
+  if(serCache[key]&&Date.now()-serCache[key].at<3*36e5)return serCache[key].p;
+  const q='latitude='+lat+'&longitude='+lng+'&timezone=Europe%2FZagreb&start_date='+start+'&end_date='+end;
+  const j=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
+  const p=Promise.all([j('https://marine-api.open-meteo.com/v1/marine?'+q+'&hourly=sea_level_height_msl,sea_surface_temperature,wave_height'),
+    j('https://api.open-meteo.com/v1/forecast?'+q+'&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl&wind_speed_unit=kmh')])
+    .then(([m,w])=>({m:m&&m.hourly?{T:m.hourly.time.map(t=>new Date(t).getTime()),...m.hourly}:null,w:w&&w.hourly?{T:w.hourly.time.map(t=>new Date(t).getTime()),...w.hourly}:null}));
+  serCache[key]={at:Date.now(),p};return p;
+}
+function chart(o){
+  const W=340,H=o.h||110,L=34,R=6,TP=16,B=16;
+  const T=o.T,i0=T.findIndex(t=>t>=o.from),i1=T.findIndex(t=>t>o.to);const a=Math.max(0,i0),z=i1<0?T.length:i1;
+  const ts=T.slice(a,z);if(ts.length<2)return '<div class="lbl">Nema podataka.</div>';
+  let mn=Infinity,mx=-Infinity;o.series.forEach(sr=>sr.v.slice(a,z).forEach(v=>{if(v!=null){mn=Math.min(mn,v);mx=Math.max(mx,v)}}));
+  if(!isFinite(mn))return '<div class="lbl">Nema podataka.</div>';
+  const span=(mx-mn)||1;mn-=span*.08;mx+=span*.08;if(o.zero)mn=Math.min(0,Math.max(mn,0));
+  const X=t=>L+(t-ts[0])/(ts[ts.length-1]-ts[0])*(W-L-R),Y=v=>TP+(mx-v)/(mx-mn)*(H-TP-B);
+  let g='';
+  for(let k=0;k<ts.length&&o.days!==false;k++){const d=new Date(ts[k]);if(d.getHours()===0){const x=X(ts[k]).toFixed(1);g+=`<line x1="${x}" x2="${x}" y1="${TP}" y2="${H-B}" stroke="#223646"/><text x="${(+x+3)}" y="${H-4}" font-size="10" fill="#8FA3B2">${esc(DAYS[d.getDay()])}</text>`}
+    else if(d.getHours()===12&&o.hours!==false){g+=`<text x="${X(ts[k]).toFixed(1)}" y="${H-4}" font-size="9" fill="#5f7686" text-anchor="middle">12h</text>`}}
+  const f=o.fmt||(v=>Math.round(v));
+  g+=`<text x="${L-4}" y="${TP+4}" font-size="10" fill="#8FA3B2" text-anchor="end">${esc(f(mx))}</text><text x="${L-4}" y="${H-B}" font-size="10" fill="#8FA3B2" text-anchor="end">${esc(f(mn))}</text>`;
+  o.series.forEach((sr,si)=>{let d='',pen=false;for(let k=a;k<z;k++){const v=sr.v[k];if(v==null){pen=false;continue}d+=(pen?'L':'M')+X(T[k]).toFixed(1)+' '+Y(v).toFixed(1);pen=true}
+    if(sr.fill&&d)g+=`<path d="${d} L${X(ts[ts.length-1]).toFixed(1)} ${H-B} L${X(ts[0]).toFixed(1)} ${H-B}z" fill="${sr.c}" opacity=".14"/>`;
+    g+=`<path d="${d}" fill="none" stroke="${sr.c}" stroke-width="${sr.w||2}"${sr.dash?' stroke-dasharray="4 3"':''}/>`});
+  (o.arrows||[]).forEach(r=>{if(r.t<ts[0]||r.t>ts[ts.length-1])return;const x=X(r.t);g+=`<g transform="translate(${x.toFixed(1)} ${TP-6}) rotate(${(r.dir+180)%360})"><path d="M0 -5 L3.5 4 L0 2 L-3.5 4z" fill="#cfd8de"/></g>`});
+  (o.marks||[]).forEach(m=>{if(m.t<ts[0]||m.t>ts[ts.length-1])return;const x=X(m.t),y=Y(m.v);g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${m.c}"/><text x="${x.toFixed(1)}" y="${(m.up?y-6:y+13).toFixed(1)}" font-size="9.5" fill="#cfd8de" text-anchor="middle">${esc(m.l)}</text>`});
+  if(o.now&&o.now>=ts[0]&&o.now<=ts[ts.length-1]){const x=X(o.now).toFixed(1);g+=`<line x1="${x}" x2="${x}" y1="${TP-2}" y2="${H-B}" stroke="#F29A4A" stroke-dasharray="3 3"/>${o.nowL?`<text x="${x}" y="${TP-5}" font-size="9.5" fill="#F29A4A" text-anchor="middle">${esc(o.nowL)}</text>`:''}`}
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(o.label||'Graf')}">${g}</svg>`;
+}
+const at=(T,V,t)=>{let bi=-1,bd=1e15;T.forEach((x,i)=>{const d=Math.abs(x-t);if(d<bd&&V[i]!=null){bd=d;bi=i}});return bi<0?null:V[bi]};
+const fx=(v,n=1)=>String(Math.round(v*10**n)/10**n).replace('.',',');
+function condCharts(S,from,to,now,nowL){
+  const out=[];const m=S.m,w=S.w;
+  if(m&&m.sea_level_height_msl){const V=m.sea_level_height_msl,vv=V.filter(x=>x!=null),avg=vv.reduce((a,b)=>a+b,0)/(vv.length||1);const R=V.map(v=>v==null?null:Math.round((v-avg)*100));
+    const ex=extremes(m.T,R.map(v=>v??0)).filter(e=>e.t>=from&&e.t<=to);const cur=at(m.T,R,now);
+    out.push(`<div class="card ch"><div class="top"><b>Plima i oseka <span class="lbl">cm</span></b><span class="lbl">${cur!=null?(cur>0?'+':'')+cur+' cm':''}</span></div>${chart({T:m.T,from,to,now,nowL,label:'Razina mora',fmt:v=>(v>0?'+':'')+Math.round(v),series:[{v:R,c:'#4FC3D9',fill:1}],marks:ex.map(e=>({t:e.t,v:e.v,c:e.hi?'#F29A4A':'#4FC3D9',l:hm(e.t),up:e.hi}))})}
+    <div class="lbl">${ex.filter(e=>e.t>now).slice(0,4).map(e=>(e.hi?'Plima ':'Oseka ')+esc(DAYS[new Date(e.t).getDay()])+' '+hm(e.t)).join(' · ')}</div></div>`)}
+  if(w&&w.wind_speed_10m){const cur=at(w.T,w.wind_speed_10m,now),dir=at(w.T,w.wind_direction_10m,now),gu=at(w.T,w.wind_gusts_10m,now);
+    const arrows=w.T.map((t,i)=>({t,dir:w.wind_direction_10m[i]})).filter((r,i)=>new Date(r.t).getHours()%3===0&&r.dir!=null);
+    out.push(`<div class="card ch"><div class="top"><b>Vjetar</b><span class="lbl">${cur!=null?esc(windName(dir).replace(/^./,x=>x.toUpperCase()))+' '+Math.round(cur)+' km/h'+(gu?' · udari '+Math.round(gu):''):''}</span></div>${chart({T:w.T,from,to,now,nowL,label:'Vjetar',zero:true,fmt:v=>Math.round(v)+'',series:[{v:w.wind_gusts_10m,c:'#8FA3B2',dash:1,w:1.5},{v:w.wind_speed_10m,c:'#7FD8B0',fill:1}],arrows})}<div class="lbl">km/h · puna linija brzina, isprekidana udari, strelice smjer puhanja</div></div>`)}
+  if(m&&m.wave_height&&m.wave_height.some(v=>v!=null)){const cur=at(m.T,m.wave_height,now);
+    out.push(`<div class="card ch"><div class="top"><b>Valovi <span class="lbl">m</span></b><span class="lbl">${cur!=null?fx(cur)+' m':''}</span></div>${chart({T:m.T,from,to,now,nowL,label:'Visina valova',zero:true,fmt:v=>fx(v),series:[{v:m.wave_height,c:'#74c6ee',fill:1}]})}</div>`)}
+  if(w&&w.pressure_msl){const cur=at(w.T,w.pressure_msl,now),prev=at(w.T,w.pressure_msl,now-3*36e5);
+    out.push(`<div class="card ch"><div class="top"><b>Tlak zraka <span class="lbl">hPa</span></b><span class="lbl">${cur!=null?Math.round(cur)+' hPa'+(prev!=null?(cur-prev>0.7?' · raste':cur-prev<-0.7?' · pada':' · stabilan'):''):''}</span></div>${chart({T:w.T,from,to,now,nowL,label:'Tlak zraka',fmt:v=>Math.round(v)+'',series:[{v:w.pressure_msl,c:'#C9A0F2'}]})}</div>`)}
+  if(m&&m.sea_surface_temperature){const cur=at(m.T,m.sea_surface_temperature,now);
+    out.push(`<div class="card ch"><div class="top"><b>Temperatura mora <span class="lbl">°C</span></b><span class="lbl">${cur!=null?fx(cur)+' °C':''}</span></div>${chart({T:m.T,from,to,now,nowL,label:'Temperatura mora',fmt:v=>fx(v),series:[{v:m.sea_surface_temperature,c:'#F2C38F'}]})}</div>`)}
+  return out.join('')||'<div class="card"><div class="lbl">Podaci trenutno nisu dostupni. Provjeri internet.</div></div>';
+}
+function moonCurve(){
+  const t0=new Date();t0.setHours(0,0,0,0);const T=[],V=[];for(let h=0;h<=30*24;h+=3){const t=t0.getTime()+h*36e5;T.push(t);V.push(moon(t).ill)}
+  const m=moon(Date.now()),end=T[T.length-1],marks=[];
+  for(let t=Date.now()+m.toFull*864e5;t<=end;t+=P*864e5)marks.push({t,v:100,c:'#F29A4A',l:'pun '+new Date(t).getDate()+'.',up:1});
+  for(let t=Date.now()+(P-m.age)*864e5;t<=end;t+=P*864e5)marks.push({t,v:0,c:'#8FA3B2',l:'mlađak '+new Date(t).getDate()+'.',up:0});
+  const win=T.map((t,i)=>moon(t).inWin?V[i]:null);
+  return chart({T,from:T[0],to:end,now:Date.now(),h:120,days:false,label:'Osvijetljenost mjeseca',fmt:v=>Math.round(Math.min(100,Math.max(0,v)))+'%',series:[{v:V,c:'#EAF1F5',w:1.5},{v:win,c:'#F29A4A',w:4}],marks})
+    +'<div class="lbl">Narančasto: tvoj prozor ±3 dana oko punog mjeseca</div>';
+}
 async function loadTides(){
   const el=$('#tide');if(!el)return;
-  try{
-    if(!tideData||Date.now()-tideAt>3*36e5){
-      const r=await fetch('https://marine-api.open-meteo.com/v1/marine?latitude=44.86&longitude=13.80&hourly=sea_level_height_msl,sea_surface_temperature&timezone=Europe%2FZagreb&forecast_days=3');
-      if(!r.ok)throw 0;tideData=await r.json();tideAt=Date.now();
-    }
-    if($('#tide'))drawTides(tideData);
-  }catch(e){const t=$('#tide');if(t)t.innerHTML='<div class="lbl">Podaci o plimi trenutno nisu dostupni. Provjeri internet.</div>'}
-}
-function drawTides(j){
-  const T=j.hourly.time.map(t=>new Date(t).getTime()),V=j.hourly.sea_level_height_msl,ST=j.hourly.sea_surface_temperature;
-  const ex=[];
-  for(let i=2;i<V.length-2;i++){const w=V.slice(i-2,i+3);
-    const hi=V[i]===Math.max(...w)&&V[i]>V[i-1],lo=V[i]===Math.min(...w)&&V[i]<V[i-1];
-    if(!hi&&!lo)continue;const den=V[i-1]-2*V[i]+V[i+1];const off=den?Math.max(-.5,Math.min(.5,(V[i-1]-V[i+1])/(2*den))):0;
-    ex.push({t:T[i]+off*36e5,v:V[i],hi})}
-  const now=Date.now(),i0=Math.max(0,T.findIndex(t=>t>now-36e5*2)),n=Math.min(T.length,i0+36);
-  const ts=T.slice(i0,n),vs=V.slice(i0,n),mn=Math.min(...vs),mx=Math.max(...vs),W=340,H=120,pad=10;
-  const X=t=>pad+(t-ts[0])/(ts[ts.length-1]-ts[0])*(W-2*pad),Y=v=>20+(mx-v)/((mx-mn)||1)*(H-20-28);
-  const path=vs.map((v,k)=>(k?'L':'M')+X(ts[k]).toFixed(1)+' '+Y(v).toFixed(1)).join(' ');
-  const nx=X(Math.min(Math.max(now,ts[0]),ts[ts.length-1]));
-  let marks='';ex.filter(e=>e.t>=ts[0]&&e.t<=ts[ts.length-1]).forEach(e=>{const x=X(e.t),y=Y(e.v);const d=new Date(e.t);
-    marks+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${e.hi?'#F29A4A':'#4FC3D9'}"/><text x="${x.toFixed(1)}" y="${(e.hi?y-6:y+14).toFixed(1)}" text-anchor="middle" font-size="10" fill="#cfd8de">${pad2(d.getHours())}:${pad2(d.getMinutes())}</text>`});
-  const days=[];for(let k=0;k<ts.length;k++){const d=new Date(ts[k]);if(d.getHours()===0)days.push(`<line x1="${X(ts[k]).toFixed(1)}" x2="${X(ts[k]).toFixed(1)}" y1="0" y2="${H}" stroke="#223646"/><text x="${(X(ts[k])+3).toFixed(1)}" y="${H-2}" font-size="10" fill="#8FA3B2">${esc(DAYS[d.getDay()])}</text>`)}
-  const nextEx=ex.filter(e=>e.t>now).slice(0,6);const avg=V.reduce((a,b)=>a+b,0)/V.length;const cm=v=>{const c=Math.round((v-avg)*100);return (c>0?'+':'')+c+' cm'};
-  const ci=T.findIndex(t=>t>now)-1,cur=V[Math.max(0,ci)],trend=V[Math.max(0,ci)+1]>cur?'raste':'pada';
-  const sst=ST[Math.max(0,ci)];
-  $('#tide').innerHTML=`<div class="top" style="margin-bottom:6px"><b>Sada ${trend==='raste'?'raste ↑':'pada ↓'}</b><span class="lbl">More ${sst!=null?String(sst).replace('.',',')+' °C':''}</span></div>
-  <svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Graf razine mora za sljedeća 34 sata">${days.join('')}<path d="${path}" fill="none" stroke="#4FC3D9" stroke-width="2"/><line x1="${nx}" x2="${nx}" y1="0" y2="${H-12}" stroke="#F29A4A" stroke-dasharray="3 3"/>${marks}</svg>
-  <div class="tlist">${nextEx.map(e=>{const d=new Date(e.t);return `<div><span class="tg2 ${e.hi?'h':'l'}">${e.hi?'Plima':'Oseka'}</span><b>${esc(DAYS[d.getDay()])} ${pad2(d.getHours())}:${pad2(d.getMinutes())}</b><span class="lbl">${cm(e.v)}</span></div>`}).join('')}</div>
-  <div class="lbl" style="margin-top:8px">Model razine mora za more ispred Pule (Open-Meteo), uključuje i utjecaj tlaka zraka. Visine su u odnosu na srednju razinu tih dana. Vremena su približna, ±30 min.</div>`;
+  const d=new Date(),S=await getSeries(44.86,13.80,ymd(new Date(Date.now()-864e5)),ymd(new Date(Date.now()+2*864e5)));
+  const now=Date.now();if($('#tide'))$('#tide').innerHTML=condCharts(S,now-6*36e5,now+48*36e5,now,'sada');void d;
 }
 const pad2=n=>String(n).padStart(2,'0');
 
@@ -429,7 +463,7 @@ function catchForm(c){
   <div class="f"><label for="spot">Pozicija</label><select id="spot">${spOpts}</select><small id="spoth">${spots.length?'':'Pozicije dodaješ na kartici Pozicije.'}</small></div>
   <div class="f"><span class="l">Tehnika</span>${chips('tech',TECH,c.tech,false)}</div>
   <div class="f"><label for="bait">Mamac / varalica</label><input id="bait" value="${esc(c.bait)}" placeholder="npr. wobler 12 cm, srebrni"></div>
-  ${c.id&&!c.blank||c.id&&c.cond?`<div class="card" style="margin-bottom:14px"><div class="lbl" style="margin-bottom:4px">Uvjeti u trenutku ulova</div><div style="font-size:14px">${esc(condTxt(c,true))}</div></div>`:''}
+  ${c.id?`<div class="card" style="margin-bottom:10px"><div class="lbl" style="margin-bottom:4px">Uvjeti u trenutku ulova</div><div style="font-size:14px">${esc(condTxt(c,true))}</div></div><div id="ccharts" style="margin-bottom:14px"></div>`:''}
   <div class="f"><label for="at">Datum i vrijeme</label><input id="at" type="datetime-local" value="${esc(c.at)}"><small id="mn"></small><small id="exm" class="coords"></small></div>
   <div id="relpart" class="${c.blank?'hide':''}">${tgl('rel',c.released!==false,'Pušten (catch &amp; release)','Ugasi ako je riba zadržana')}</div>
   <div class="f"><label for="nt">Bilješka</label><textarea id="nt" placeholder="vjetar, more, što je radilo">${esc(c.note)}</textarea></div>
@@ -437,7 +471,14 @@ function catchForm(c){
   <div class="savebar"><button class="btn pri big" data-a="save-catch" data-id="${esc(c.id||'')}">Spremi</button></div>
   <div class="after">${c.id?`<div class="acts"><button class="btn del" data-a="ask-del:c:${esc(c.id)}">Obriši unos</button></div>`:''}</div>`);
   moonNote();renderPhoto();
+  if(c.id&&c.ts&&Date.now()-c.ts<85*864e5)catchCharts(c);
   if(!c.id)nearestSpot();
+}
+async function catchCharts(c){
+  const sp=spots.find(s=>s.id===c.spotId&&s.lat!=null);const el=$('#ccharts');if(!el)return;el.innerHTML='<div class="lbl">Učitavam grafove…</div>';
+  const S=await getSeries(sp?sp.lat:44.86,sp?sp.lng:13.80,ymd(new Date(c.ts-864e5)),ymd(new Date(c.ts+864e5)));
+  const e2=$('#ccharts');if(!e2||!pending||!pending.cur||pending.cur.id!==c.id)return;
+  e2.innerHTML='<div class="lbl" style="margin-bottom:6px">12 sati prije i poslije ulova</div>'+condCharts(S,c.ts-12*36e5,c.ts+12*36e5,c.ts,'ulov');
 }
 function renderPhoto(){
   const w=$('#phwrap');if(!w||!pending)return;
