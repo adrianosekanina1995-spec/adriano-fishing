@@ -97,11 +97,11 @@ h1{margin:2px 0 0;font-size:30px;line-height:1.05;letter-spacing:-.01em}
 
 <style>
 nav{position:fixed;left:0;right:0;bottom:0;background:#0E1B26;border-top:1px solid #1B2B38;padding:6px 8px calc(10px + env(safe-area-inset-bottom));z-index:3}
-nav .nv{max-width:560px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px}
+nav .nv{max-width:560px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:2px}
 nav .ns{display:flex;justify-content:space-evenly;align-items:center;gap:2px}
-nav .ns button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--mu);min-width:40px;min-height:48px;justify-content:center;padding:4px 4px;border-radius:14px;transition:background .2s,color .2s}
+nav .ns button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:700;color:var(--mu);min-width:36px;min-height:48px;justify-content:center;padding:4px 2px;border-radius:14px;transition:background .2s,color .2s}
 nav .ns button .nl{display:none;white-space:nowrap}
-nav .ns button.on{color:var(--ac);background:var(--acs);padding:4px 8px}
+nav .ns button.on{color:var(--ac);background:var(--acs);padding:4px 6px}
 nav .ns button.on .nl{display:inline}
 nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0B1620;margin-top:-22px;box-shadow:0 6px 18px rgba(0,0,0,.45);border:0;display:flex;align-items:center;justify-content:center}
 </style>
@@ -109,10 +109,11 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 <div class="ns">
   <button data-a="tab:log" class="on" id="t-log"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg><span class="nl">Dnevnik</span></button>
   <button data-a="tab:ulovi" id="t-ulovi"><svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 16c4-6 10-8 16-6 3 1 5 3 7 6-2 3-4 5-7 6-6 2-12 0-16-6z"/><path d="M26 16l4-4v8z"/></svg><span class="nl">Ulovi</span></button>
+  <button data-a="tab:map" id="t-map"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span class="nl">Mapa</span></button>
 </div>
   <button data-a="new-catch" class="add" aria-label="Novi ulov"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ns">
-  <button data-a="tab:map" id="t-map"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span class="nl">Mapa</span></button>
+  <button data-a="tab:wx" id="t-wx"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v1.5M3.5 7.5H2M4.6 4.1l1 1M12.4 4.1l-1 1"/><path d="M5.2 10.5a4 4 0 0 1 7.3-3.3"/><path d="M8.5 20h9a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.6 1.2A3 3 0 0 0 8.5 20z"/></svg><span class="nl">Vrijeme</span></button>
   <button data-a="tab:moon" id="t-moon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span class="nl">Mjesec</span></button>
   <button data-a="tab:stats" id="t-stats"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span class="nl">Statistika</span></button>
 </div>
@@ -155,6 +156,15 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 .leaflet-bar a,.leaflet-control-layers{background:var(--sf)!important;color:var(--ink)!important;border-color:var(--ln)!important}
 .leaflet-control-layers-expanded{color:var(--ink)}
 .pinic{background:none;border:0}
+.wxc{padding:6px 10px}
+.wxh,.wxr{display:grid;grid-template-columns:40px 26px 36px 58px minmax(0,1fr) 34px;gap:5px;align-items:center}
+.wxh{font-size:11px;color:var(--mu);font-weight:600;padding:6px 0;border-bottom:1px solid var(--ln)}
+.wxr{padding:6px 0;border-bottom:1px solid #182a37;font-size:13.5px}.wxr:last-child{border-bottom:0}
+.wxd{grid-template-columns:50px 26px 50px 56px minmax(0,1fr) 34px}
+.wxr small{display:block;font-size:10.5px;color:var(--mu);font-weight:500}
+.wxr .mu{color:var(--mu)}.rain{color:#8fd3f5}.wnd{display:flex;flex-direction:column;font-size:13px;overflow:hidden}.wnd small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wnd>span{display:flex;align-items:center;gap:3px}.wnd .mu{color:var(--mu);font-size:11.5px}.wnd svg{color:#cfd8de;flex:none}
+.sea{color:#F2C38F;font-size:12.5px;text-align:right}
+.wxday{font:700 13px 'Space Grotesk',sans-serif;color:var(--ac);padding:12px 0 4px;border-bottom:1px solid var(--ln)}
 .dcard{margin-top:10px;padding:10px 12px}.dcard b{font-size:14px}
 .dwarn{margin-top:10px;padding:10px 12px;background:rgba(242,139,130,.12);border:1px solid rgba(242,139,130,.45);border-radius:14px}.dwarn b{color:var(--bad);font-size:14px}
 .card .dwarn{margin-top:0}
@@ -263,16 +273,17 @@ const sizeTxt=c=>[c.kg!=null?fmtN(c.kg)+' kg':'',c.cm!=null?c.cm+' cm':''].filte
 const real=()=>catches.filter(c=>!c.blank);
 
 function render(){
-  const titles={log:'Dnevnik ulova',ulovi:'Ulovi',map:'Mapa',moon:'Mjesec i more',stats:'Statistika'};
+  const titles={log:'Dnevnik ulova',ulovi:'Ulovi',map:'Mapa',wx:'Vrijeme',moon:'Mjesec i more',stats:'Statistika'};
   document.body.classList.toggle('maptab',tab==='map');
   $('#title').textContent=titles[tab];
   $('#logo').classList.toggle('hide',tab!=='log');$('#brand').classList.toggle('hide',tab==='log');
-  for(const k of ['log','ulovi','map','moon','stats'])$('#t-'+k).classList.toggle('on',tab===k);
+  for(const k of ['log','ulovi','map','wx','moon','stats'])$('#t-'+k).classList.toggle('on',tab===k);
   $('#hdr').innerHTML='';
   if(omap){omap.remove();omap=null}
   if(bmap){bmapView={c:bmap.getCenter(),z:bmap.getZoom()};bmap.remove();bmap=null}
-  $('#view').innerHTML=tab==='log'?logView():tab==='ulovi'?uloviView():tab==='map'?'<div id="bigmap" class="bigmap"></div><div class="mapbtns"><button class="btn" data-a="bgps">Moja lokacija</button><button class="btn" data-a="new-spot">+ Pozicija</button><button class="btn" data-a="imp-spots">Uvezi</button><input type="file" id="impS" class="hide"></div>':tab==='moon'?moonView():statsView();
+  $('#view').innerHTML=tab==='wx'?wxView():tab==='log'?logView():tab==='ulovi'?uloviView():tab==='map'?'<div id="bigmap" class="bigmap"></div><div class="mapbtns"><button class="btn" data-a="bgps">Moja lokacija</button><button class="btn" data-a="new-spot">+ Pozicija</button><button class="btn" data-a="imp-spots">Uvezi</button><input type="file" id="impS" class="hide"></div>':tab==='moon'?moonView():statsView();
   if(tab==='map')bigMap();
+  if(tab==='wx')loadWx();
   if(tab==='moon')loadTides();
   if(tab==='log')loadToday();
   if(tab==='ulovi'&&$('#omap'))catchOverview();
@@ -517,6 +528,78 @@ function condTxt(c,long){
   if(!k&&c.ts&&Date.now()-c.ts<85*864e5)p.push('uvjeti se učitavaju…');
   return p.join(' · ');
 }
+
+let wxRes='1h';try{wxRes=localStorage.getItem('af_wxres')||'1h'}catch(e){}
+const RES={'30m':{l:'30 min',days:3},'1h':{l:'1 sat',days:7},'3h':{l:'3 sata',days:16},'d':{l:'Dnevno',days:16}};
+function wxView(){
+  return `<div class="secrow" style="margin-bottom:10px"><span class="lbl">Razmak u prognozi</span>${locBtn()}</div>
+  <div class="chips" style="margin-bottom:12px">${Object.entries(RES).map(([k,o])=>`<button class="chip${k===wxRes?' on':''}" data-a="wxres:${k}">${o.l}</button>`).join('')}</div>
+  <div id="wx"><div class="card"><div class="lbl">Učitavam prognozu…</div></div></div>`;
+}
+const fcCache={};
+function getForecast(lat,lng){
+  const key=lat.toFixed(2)+','+lng.toFixed(2);if(fcCache[key]&&Date.now()-fcCache[key].at<30*6e4)return fcCache[key].p;
+  const j=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);const q='latitude='+lat+'&longitude='+lng+'&timezone=Europe%2FZagreb';
+  const p=Promise.all([
+    j('https://api.open-meteo.com/v1/forecast?'+q+'&forecast_days=16&wind_speed_unit=kmh&hourly=temperature_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day'
+      +'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant'
+      +'&minutely_15=temperature_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day&forecast_minutely_15=288'),
+    j('https://marine-api.open-meteo.com/v1/marine?'+q+'&forecast_days=8&hourly=sea_surface_temperature')]);
+  fcCache[key]={at:Date.now(),p};return p;
+}
+function wxIcon(code,day){
+  const sun='<circle cx="12" cy="12" r="4.2" fill="#F7C948"/><g stroke="#F7C948" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g>';
+  const moonI='<path d="M17 14.5A6.5 6.5 0 0 1 9.5 7a6.5 6.5 0 1 0 7.5 7.5z" fill="#E6EDF2"/>';
+  const cloud=(c,y=0)=>`<path transform="translate(0 ${y})" d="M7.5 19h9.5a3.6 3.6 0 0 0 .3-7.2 5 5 0 0 0-9.6 1.4A2.9 2.9 0 0 0 7.5 19z" fill="${c}"/>`;
+  const drops='<g stroke="#4FC3F7" stroke-width="1.8" stroke-linecap="round"><path d="M9 20.5l-.8 2M13 20.5l-.8 2M17 20.5l-.8 2"/></g>';
+  let g;
+  if(code==null)g='';
+  else if(code===0)g=day===0?moonI:sun;
+  else if(code<=2)g=`<g transform="translate(-3 -3) scale(.8)">${day===0?moonI:sun}</g>`+cloud('#cfd9e0',1);
+  else if(code===3)g=cloud('#9fb0bc');
+  else if(code<=48)g='<g stroke="#9fb0bc" stroke-width="2" stroke-linecap="round"><path d="M4 9h16M3 13h18M5 17h14"/></g>';
+  else if(code<=67||(code>=80&&code<=82))g=cloud('#9fb0bc',-3)+drops;
+  else if(code<=77||code===85||code===86)g=cloud('#cfd9e0',-3)+'<g fill="#fff"><circle cx="9" cy="21" r="1.2"/><circle cx="13" cy="22" r="1.2"/><circle cx="17" cy="21" r="1.2"/></g>';
+  else g=cloud('#7f909c',-3)+'<path d="M12.5 15.5l-2.5 4h3l-2 4" stroke="#F7C948" stroke-width="1.8" fill="none" stroke-linejoin="round"/>';
+  return `<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">${g}</svg>`;
+}
+const arrow=d=>d==null?'':`<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${(d+180)%360}deg)"><path d="M12 3l5 16-5-4-5 4z" fill="currentColor"/></svg>`;
+const dayName=t=>{const d=new Date(t),n=new Date();const z=x=>{const y=new Date(x);y.setHours(0,0,0,0);return y.getTime()};const k=Math.round((z(d)-z(n))/864e5);return k===0?'Danas':k===1?'Sutra':DAYS[d.getDay()]+' '+d.getDate()+'. '+MON[d.getMonth()]};
+async function loadWx(){
+  const el=$('#wx');if(!el)return;
+  const [f,m]=await getForecast(LOC.lat,LOC.lng);
+  const e2=$('#wx');if(!e2||tab!=='wx')return;
+  if(!f){e2.innerHTML='<div class="card"><div class="lbl">Prognoza trenutno nije dostupna. Provjeri internet.</div></div>';return}
+  const mT=m&&m.hourly?m.hourly.time.map(t=>new Date(t).getTime()):[],mS=m&&m.hourly?m.hourly.sea_surface_temperature:[];
+  const sea=t=>{const v=at(mT,mS,t);return v==null?'':fx(v)+'°'};
+  const now=Date.now(),rows=[];let head='';
+  if(wxRes==='d'){const D=f.daily;
+    head='<div class="wxh wxd"><span>Dan</span><span></span><span>Temp.</span><span>Oborine</span><span>Vjetar</span><span>More</span></div>';
+    D.time.forEach((t,i)=>{const ts=new Date(t+'T12:00').getTime();
+      const dn=dayName(ts);rows.push(`<div class="wxr wxd"><b>${esc(dn.replace(/\. \S+$/,'.'))}</b>${wxIcon(D.weather_code[i],1)}<span><b>${Math.round(D.temperature_2m_max[i])}°</b> <span class="mu">${Math.round(D.temperature_2m_min[i])}°</span></span><span class="rain">${D.precipitation_sum[i]>=0.1?fx(D.precipitation_sum[i])+' mm':'–'}${D.precipitation_probability_max[i]?'<small>'+D.precipitation_probability_max[i]+'%</small>':''}</span><span class="wnd"><span>${arrow(D.wind_direction_10m_dominant[i])} <b>${Math.round(D.wind_speed_10m_max[i])}</b><span class="mu">/${Math.round(D.wind_gusts_10m_max[i])}</span></span><small>${esc(windName(D.wind_direction_10m_dominant[i]))}</small></span><span class="sea">${sea(ts)}</span></div>`)});
+    e2.innerHTML=`<div class="card wxc">${head}${rows.join('')}</div><div class="lbl" style="margin-top:8px">Vjetar u km/h. Temperatura mora do 8 dana unaprijed. ${wxNote()}</div>`;return}
+  let T,src,step,useH=true;
+  if(wxRes==='30m'&&f.minutely_15){src=f.minutely_15;T=src.time.map(t=>new Date(t).getTime());step=2;useH=false}
+  else{src=f.hourly;T=src.time.map(t=>new Date(t).getTime());step=wxRes==='3h'?3:1}
+  const H=f.hourly,HT=H.time.map(t=>new Date(t).getTime());
+  const end=now+RES[wxRes].days*864e5;let lastDay='';
+  head='<div class="wxh"><span>Sat</span><span></span><span>Temp.</span><span>Oborine</span><span>Vjetar</span><span>More</span></div>';
+  for(let i=0;i<T.length;i++){const t=T[i];if(t<now-(useH?36e5:18e5)||t>end)continue;const d=new Date(t);
+    if(useH&&step===3&&d.getHours()%3!==0)continue;if(!useH&&d.getMinutes()%30!==0)continue;
+    const dk=d.toDateString();if(dk!==lastDay){lastDay=dk;rows.push(`<div class="wxday">${esc(dayName(t))}</div>`)}
+    let pr=src.precipitation[i]||0;if(useH&&step===3){pr=(src.precipitation[i]||0)+(src.precipitation[i+1]||0)+(src.precipitation[i+2]||0)}else if(!useH){pr=(src.precipitation[i]||0)+(src.precipitation[i+1]||0)}
+    const pp=at(HT,H.precipitation_probability,t);
+    rows.push(`<div class="wxr"><b>${hm(t)}</b>${wxIcon(src.weather_code[i],src.is_day?src.is_day[i]:1)}<span><b>${src.temperature_2m[i]!=null?Math.round(src.temperature_2m[i])+'°':''}</b></span><span class="rain">${pr>=0.1?fx(pr)+' mm':'–'}${pp?'<small>'+pp+'%</small>':''}</span><span class="wnd"><span>${arrow(src.wind_direction_10m[i])} <b>${Math.round(src.wind_speed_10m[i]??0)}</b><span class="mu">/${Math.round(src.wind_gusts_10m[i]??0)}</span></span><small>${esc(windName(src.wind_direction_10m[i]??0))}</small></span><span class="sea">${sea(t)}</span></div>`)}
+  const S={w:{T:HT,wind_speed_10m:H.wind_speed_10m,wind_direction_10m:H.wind_direction_10m,wind_gusts_10m:H.wind_gusts_10m,temperature_2m:H.temperature_2m,precipitation:H.precipitation}};
+  const to=Math.min(end,now+3*864e5);
+  const tChart=chart({T:HT,from:now-2*36e5,to,now,nowL:'sada',label:'Temperatura zraka',fmt:v=>Math.round(v)+'°',series:[{v:H.temperature_2m,c:'#F2C38F',fill:1}]});
+  const pChart=chart({T:HT,from:now-2*36e5,to,now,label:'Oborine',zero:true,fmt:v=>fx(v),series:[{v:H.precipitation,c:'#4FC3F7',fill:1}]});
+  void S;
+  e2.innerHTML=`<div class="card ch"><div class="top"><b>Temperatura zraka <span class="lbl">°C</span></b><span class="lbl">3 dana</span></div>${tChart}</div>
+  <div class="card ch"><div class="top"><b>Oborine <span class="lbl">mm/h</span></b></div>${pChart}</div>
+  <div class="card wxc">${head}${rows.join('')}</div><div class="lbl" style="margin-top:8px">Vjetar u km/h: brzina / udari, strelica pokazuje kamo puše. ${wxRes==='30m'?'Prikaz po 30 min za 3 dana. ':''}${wxNote()}</div>`;
+}
+function wxNote(){return 'Izvor: Open-Meteo (ICON, ECMWF). Prva 2–3 dana su pouzdana, nakon 5 dana samo okvirno.'}
 
 function bars(obj){
   const e=Object.entries(obj).sort((a,b)=>b[1]-a[1]).slice(0,6);if(!e.length)return '<div class="lbl">Nema podataka.</div>';
@@ -917,6 +1000,7 @@ document.addEventListener('click',async e=>{
   else if(a==='gps')locate(false);
   else if(a==='bgps')bigGps();
   else if(a==='pick-loc')locSheet();
+  else if(a==='wxres'){wxRes=v;try{localStorage.setItem('af_wxres',v)}catch(e){}render()}
   else if(a==='loc-town'){const t=TOWNS[+v];applyLoc({name:t[0],lat:t[1],lng:t[2]})}
   else if(a==='loc-spot'){const s=spots.find(x=>x.id===v);if(s)applyLoc({name:s.name,lat:s.lat,lng:s.lng})}
   else if(a==='loc-gps'){const m=$('#locm');if(!navigator.geolocation){m.textContent='GPS nije dostupan.';return}m.textContent='Tražim GPS…';
