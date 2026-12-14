@@ -140,6 +140,15 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 .leaflet-bar a,.leaflet-control-layers{background:var(--sf)!important;color:var(--ink)!important;border-color:var(--ln)!important}
 .leaflet-control-layers-expanded{color:var(--ink)}
 .pinic{background:none;border:0}
+.phbox{text-align:center;background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:6px;margin-bottom:6px}
+.phin{position:relative;display:inline-block;max-width:100%;vertical-align:top}
+.phin img{display:block;max-width:100%;max-height:55vh;border-radius:12px;cursor:crosshair}
+.fpin{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:14px;background:var(--ac);color:#0B1620;font:700 14px 'Space Grotesk',sans-serif;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.5);pointer-events:none}
+.fpin.cur{background:#7FD8B0}.fpin.st{position:static;transform:none;flex:none}
+.phbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.frow{display:grid;grid-template-columns:28px minmax(0,1fr) 58px 58px 40px;gap:6px;align-items:center;margin-bottom:8px}
+.frow input{min-height:44px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);padding:8px 10px;font-size:16px;width:100%}
+.x.sm{width:40px;height:40px}
 .mcal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mday{display:grid;grid-template-columns:28px minmax(0,1fr) auto;column-gap:10px;align-items:center;background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:8px 10px;font-size:13px}.mday svg{grid-row:span 2}.mday span{color:var(--mu);font-size:12px}.mday span:last-child{grid-column:2/4;color:var(--ac);font-weight:600}.mday.win{border-color:var(--ac)}
 .tlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.tlist div{display:flex;flex-direction:column;background:var(--sf2);border-radius:10px;padding:8px 10px}.tg2{font-size:11px;font-weight:700}.tg2.h{color:var(--ac)}.tg2.l{color:#4FC3D9}
 .dleg{display:flex;align-items:flex-end;gap:0;background:rgba(11,22,32,.8);padding:5px 7px;border-radius:8px;font:600 10px Inter,sans-serif;color:#e6eef3}.dleg span{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:22px}.dleg i{display:block;width:22px;height:8px}.dleg b{margin-left:4px}
@@ -199,11 +208,11 @@ async function put(kind,obj){
 async function del(kind,id){
   const old=(kind==='c'?catches:spots).find(x=>x.id===id);
   await tx(kind,'readwrite',o=>o.delete(id));
-  if(old&&old.photo)await tx('p','readwrite',o=>o.delete(old.photo)).catch(()=>{});
+  if(old&&old.photo&&!catches.some(x=>x.id!==id&&x.photo===old.photo))await tx('p','readwrite',o=>o.delete(old.photo)).catch(()=>{});
   if(kind==='c')catches=catches.filter(x=>x.id!==id);else spots=spots.filter(x=>x.id!==id);render();
 }
 const purl={};
-function pic(id){if(!id)return null;if(purl[id])return purl[id];if(!(id in purl)){purl[id]=null;getP(id).then(b=>{if(b){purl[id]=URL.createObjectURL(b);render();const ph=$('#ph');if(ph&&pending&&pending.photo===id&&!ph.querySelector('img'))ph.insertAdjacentHTML('afterbegin',`<img src="${purl[id]}" alt="Fotka ulova">`)}})}return null}
+function pic(id){if(!id)return null;if(purl[id])return purl[id];if(!(id in purl)){purl[id]=null;getP(id).then(b=>{if(b){purl[id]=URL.createObjectURL(b);render();if(pending&&pending.photo===id&&$('#phwrap'))renderPhoto()}})}return null}
 
 const spotName=id=>(spots.find(s=>s.id===id)||{}).name||'';
 const sizeTxt=c=>[c.kg!=null?fmtN(c.kg)+' kg':'',c.cm!=null?c.cm+' cm':''].filter(Boolean).join(' · ');
@@ -358,15 +367,16 @@ function closeSheet(){if(fmap){fmap.remove();fmap=null}$('#sheet').classList.rem
 
 function catchForm(c){
   c=c||{id:null,at:localNow(),released:true,tech:'Spinning'};
-  pending={photo:c.photo||null};
+  pending={photo:c.photo||null,pins:[],edit:!!c.id,cur:c};
   const spOpts='<option value="">Bez pozicije</option>'+[...spots].sort((a,b)=>a.name.localeCompare(b.name,'hr')).map(s=>`<option value="${esc(s.id)}"${s.id===c.spotId?' selected':''}>${esc(s.name)}</option>`).join('');
   openSheet(`<div class="phead"><h2 id="ptitle">${c.id?'Uredi unos':'Novi ulov'}</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
   ${tgl('blank',!!c.blank,'Izlazak bez ulova','Upiši i prazne dane, zbog statistike')}
   <div id="fishpart" class="${c.blank?'hide':''}">
-    <label class="photo" id="ph">${pic(c.photo)?`<img src="${pic(c.photo)}" alt="Fotka ulova">`:'<span id="phl">Dodaj fotku ulova</span>'}<input type="file" accept="image/*" id="file" aria-label="Fotka ulova"></label>
-    <div class="f"><label for="sp">Vrsta</label><input id="sp" list="fish" value="${esc(c.species)}" placeholder="npr. Lubin" autocomplete="off"><datalist id="fish">${FISH.map(f=>`<option value="${f}">`).join('')}</datalist></div>
+    <div id="phwrap"></div>
+    <div id="fishlist"></div>
+    <div id="single"><div class="f"><label for="sp">Vrsta</label><input id="sp" list="fish" value="${esc(c.species)}" placeholder="npr. Lubin" autocomplete="off"><datalist id="fish">${FISH.map(f=>`<option value="${f}">`).join('')}</datalist></div>
     <div class="two"><div class="f"><label for="kg">Težina (kg)</label><input id="kg" inputmode="decimal" value="${esc(fmtN(c.kg))}"></div>
-    <div class="f"><label for="cm">Duljina (cm)</label><input id="cm" inputmode="numeric" value="${esc(c.cm)}"></div></div>
+    <div class="f"><label for="cm">Duljina (cm)</label><input id="cm" inputmode="numeric" value="${esc(c.cm)}"></div></div></div>
   </div>
   <div class="f"><label for="spot">Pozicija</label><select id="spot">${spOpts}</select><small id="spoth">${spots.length?'':'Pozicije dodaješ na kartici Pozicije.'}</small></div>
   <div class="f"><span class="l">Tehnika</span>${chips('tech',TECH,c.tech,false)}</div>
@@ -377,8 +387,32 @@ function catchForm(c){
   <div class="err" id="ferr"></div>
   <div class="savebar"><button class="btn pri big" data-a="save-catch" data-id="${esc(c.id||'')}">Spremi</button></div>
   <div class="after">${c.id?`<div class="acts"><button class="btn del" data-a="ask-del:c:${esc(c.id)}">Obriši unos</button></div>`:''}</div>`);
-  moonNote();
+  moonNote();renderPhoto();
   if(!c.id)nearestSpot();
+}
+function renderPhoto(){
+  const w=$('#phwrap');if(!w||!pending)return;
+  if(!pending.photo){w.innerHTML='<label class="photo" id="ph"><span id="phl">Dodaj fotku ulova</span><input type="file" accept="image/*" id="file" aria-label="Fotka ulova"></label>';renderFishList();return}
+  const u=pic(pending.photo);let pins='',hint;
+  if(pending.edit){const c=pending.cur;const grp=c.group?catches.filter(x=>x.group===c.group&&x.pin):[];
+    pins=grp.map(x=>`<span class="fpin${x.id===c.id?' cur':''}" style="left:${x.pin.x}%;top:${x.pin.y}%">${x.pin.n}</span>`).join('');
+    hint=c.pin?'Ova riba je na fotki označena brojem '+c.pin.n+'.':'';}
+  else{pins=pending.pins.map((p,i)=>`<span class="fpin" style="left:${p.x}%;top:${p.y}%">${i+1}</span>`).join('');
+    hint=pending.pins.length?'Dodirni još ribu ili upiši vrste ispod.':'Dodirni svaku ribu na fotki da je označiš (može i više).'}
+  w.innerHTML=`<div class="phbox"><div class="phin" id="ph">${u?`<img src="${u}" alt="Fotka ulova" id="phimg">`:'<span class="lbl" style="padding:40px;display:block">Učitavam fotku…</span>'}${pins}</div></div>
+  <div class="phbar"><span class="lbl">${esc(hint)}</span><label class="btn">Promijeni fotku<input type="file" accept="image/*" id="file" class="hide"></label></div>`;
+  renderFishList();
+}
+function renderFishList(){
+  const fl=$('#fishlist'),sg=$('#single');if(!fl)return;
+  const on=!pending.edit&&pending.pins.length>0;
+  sg.classList.toggle('hide',on);
+  if(!on){fl.innerHTML='';return}
+  fl.innerHTML='<div class="l" style="font-size:12px;font-weight:600;color:var(--mu);margin-bottom:6px">Ribe na fotki ('+pending.pins.length+')</div>'+pending.pins.map((p,i)=>`<div class="frow"><span class="fpin st">${i+1}</span>
+    <input list="fish" placeholder="Vrsta" value="${esc(p.species||'')}" data-pi="${i}" data-pf="species" aria-label="Vrsta ribe ${i+1}" autocomplete="off">
+    <input inputmode="decimal" placeholder="kg" value="${esc(p.kg||'')}" data-pi="${i}" data-pf="kg" aria-label="Težina ribe ${i+1}">
+    <input inputmode="numeric" placeholder="cm" value="${esc(p.cm||'')}" data-pi="${i}" data-pf="cm" aria-label="Duljina ribe ${i+1}">
+    <button type="button" class="x sm" data-a="pin-del:${i}" aria-label="Makni ribu ${i+1}">${X}</button></div>`).join('');
 }
 function moonNote(){const el=$('#mn'),v=$('#at')?.value;if(!el||!v)return;const m=moon(new Date(v).getTime());el.textContent=m.name+' · '+m.ill+'% · '+(m.inWin?'unutar ±3 dana od punog':'izvan ±3 dana')}
 
@@ -595,7 +629,16 @@ async function shrink(file){
 
 async function saveCatch(id){
   const blank=isOn('blank'), at=$('#at').value||localNow(), t=new Date(at).getTime();
-  const c={id:id||newId(),blank,at,ts:isFinite(t)?t:Date.now(),spotId:$('#spot').value||'',tech:getChips('tech')[0]||'',bait:$('#bait').value.trim(),note:$('#nt').value.trim(),moonIn:moon(t).inWin,moonIll:moon(t).ill};
+  if(!blank&&!id&&pending&&pending.pins.length){
+    if(pending.pins.some(p=>!String(p.species||'').trim())){$('#ferr').textContent='Upiši vrstu za svaku označenu ribu.';return}
+    const gid='g'+newId(),base={blank:false,at,ts:isFinite(t)?t:Date.now(),spotId:$('#spot').value||'',tech:getChips('tech')[0]||'',bait:$('#bait').value.trim(),note:$('#nt').value.trim(),moonIn:moon(t).inWin,moonIll:moon(t).ill,released:isOn('rel'),photo:pending.photo,group:gid};
+    try{for(let i=0;i<pending.pins.length;i++){const p=pending.pins[i];await put('c',{...base,id:newId(),species:p.species.trim(),kg:num(p.kg),cm:num(p.cm),pin:{x:p.x,y:p.y,n:i+1}})}closeSheet()}
+    catch(e){$('#ferr').textContent='Spremanje nije uspjelo. Pokušaj ponovno.'}
+    return;
+  }
+  const old=id?catches.find(x=>x.id===id)||{}:{};
+  const keep=pending&&pending.cur&&pending.cur.group?{group:pending.cur.group,pin:pending.cur.pin}:{};void old;
+  const c={...keep,id:id||newId(),blank,at,ts:isFinite(t)?t:Date.now(),spotId:$('#spot').value||'',tech:getChips('tech')[0]||'',bait:$('#bait').value.trim(),note:$('#nt').value.trim(),moonIn:moon(t).inWin,moonIll:moon(t).ill};
   if(!blank){c.species=$('#sp').value.trim();c.kg=num($('#kg').value);c.cm=num($('#cm').value);c.released=isOn('rel');c.photo=pending?.photo||null;
     if(!c.species){$('#ferr').textContent='Upiši vrstu ili uključi "Izlazak bez ulova".';return}}
   try{await put('c',c);closeSheet()}catch(e){$('#ferr').textContent='Spremanje nije uspjelo. Pokušaj ponovno.'}
@@ -629,12 +672,20 @@ document.addEventListener('click',async e=>{
   else if(a==='export')exportData();
   else if(a==='imp-spots')$('#impS').click();
   else if(a==='do-import')doImport();
+  else if(a==='pin-del'){pending.pins.splice(+v,1);renderPhoto()}
   else if(a==='import')$('#imp').click();
   else if(a==='copy'){const s=spots.find(x=>x.id===v);try{await navigator.clipboard.writeText(s.lat+', '+s.lng);b.textContent='Kopirano'}catch(err){b.textContent=s.lat+', '+s.lng}}
 });
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('open'))closeSheet()});
+document.addEventListener('click',e=>{
+  if(e.target.id!=='phimg'||!pending||pending.edit)return;
+  const r=e.target.getBoundingClientRect();const x=Math.round((e.clientX-r.left)/r.width*1000)/10,y=Math.round((e.clientY-r.top)/r.height*1000)/10;
+  pending.pins.push({x,y,species:'',kg:'',cm:''});renderPhoto();
+  const ins=document.querySelectorAll('[data-pf="species"]');ins[ins.length-1]?.focus();
+});
 document.addEventListener('input',e=>{
+  if(e.target.dataset&&e.target.dataset.pf&&pending){pending.pins[+e.target.dataset.pi][e.target.dataset.pf]=e.target.value;return}
   if(e.target.id==='at')moonNote();
   if(e.target.id==='co'){const c=parseCoords(e.target.value);if(c&&fmap){fmap._pin.setLatLng([c.lat,c.lng]);fmap.setView([c.lat,c.lng],17)}$('#coh').innerHTML=c?'<span class="coords">'+esc(c.lat+', '+c.lng)+'</span> prepoznato':e.target.value?'<span class="err">Još ne prepoznajem koordinate</span>':'U Google Mapsu drži prst na mjestu, kopiraj brojke i zalijepi ih ovdje.'}
 });
@@ -642,10 +693,11 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='imp'&&e.target.files[0]){importData(e.target.files[0]);return}
   if(e.target.id==='impS'&&e.target.files[0]){importSpotsFile(e.target.files[0]);e.target.value='';return}
   if(e.target.id!=='file'||!e.target.files[0])return;
-  const ph=$('#ph');const l=$('#phl');if(l)l.textContent='Učitavam fotku…';
-  readExif(e.target.files[0]).then(applyExif).catch(()=>{});
-  try{const blob=await shrink(e.target.files[0]);const id='p'+newId();await tx('p','readwrite',o=>o.put(blob,id));purl[id]=URL.createObjectURL(blob);pending.photo=id;
-    ph.querySelector('img')?.remove();l?.remove();ph.insertAdjacentHTML('afterbegin',`<img src="${purl[id]}" alt="Fotka ulova">`)}
+  const f=e.target.files[0];const l=$('#phl');if(l)l.textContent='Učitavam fotku…';
+  readExif(f).then(applyExif).catch(()=>{});
+  try{const blob=await shrink(f);const id='p'+newId();await tx('p','readwrite',o=>o.put(blob,id));purl[id]=URL.createObjectURL(blob);pending.photo=id;pending.pins=[];
+    if(pending.edit&&pending.cur){pending.cur={...pending.cur,group:null,pin:null}}
+    renderPhoto()}
   catch(err){if(l)l.textContent='Fotka se nije učitala. Pokušaj ponovno.'}
 });
 
