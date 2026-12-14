@@ -155,6 +155,11 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 .leaflet-bar a,.leaflet-control-layers{background:var(--sf)!important;color:var(--ink)!important;border-color:var(--ln)!important}
 .leaflet-control-layers-expanded{color:var(--ink)}
 .pinic{background:none;border:0}
+.dcard{margin-top:10px;padding:10px 12px}.dcard b{font-size:14px}
+.dwarn{margin-top:10px;padding:10px 12px;background:rgba(242,139,130,.12);border:1px solid rgba(242,139,130,.45);border-radius:14px}.dwarn b{color:var(--bad);font-size:14px}
+.card .dwarn{margin-top:0}
+.dtag{font-size:10px;font-weight:700;color:var(--ac);letter-spacing:.04em}
+.ptxt{font-size:14px;line-height:1.5;margin:4px 0 12px;color:#d6e1e8}
 .secrow{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .locb{display:inline-flex;align-items:center;gap:5px;background:var(--sf);border:1px solid var(--ln);color:var(--ink);border-radius:16px;min-height:34px;padding:0 12px;font-size:13px;font-weight:600;letter-spacing:0}
 .chips.wrap{flex-wrap:wrap;overflow:visible}
@@ -348,6 +353,7 @@ function moonView(){
   return `<div class="card moon" style="margin-bottom:12px">${moonSvg(m)}<div class="mid"><span class="lbl">Danas · ${esc(m.name)} · ${m.ill}%</span><b>${m.inWin?'U tvom prozoru (±3 dana)':'Izvan prozora ±3 dana'}</b><span class="lbl">Pun mjesec: ${esc(dShort(full))} · Mlađak: ${esc(dShort(nw))}</span></div></div>
   <div class="sec secrow"><span>MORE I VRIJEME · 2 DANA</span>${locBtn()}</div>
   <div id="tide"><div class="card"><div class="lbl">Učitavam…</div></div></div>
+  <div id="jadran"></div>
   <div class="sec">MJESEC · 30 DANA</div>
   <div class="card">${moonCurve()}</div>
   <div class="sec">SLJEDEĆIH 14 DANA</div>
@@ -423,6 +429,19 @@ function locSheet(){
   <div class="sec">MJESTA UZ OBALU</div><div class="chips wrap">${TOWNS.map((t,i)=>`<button class="chip${LOC.name===t[0]?' on':''}" data-a="loc-town:${i}">${esc(t[0])}</button>`).join('')}</div><div class="after"></div>`);
 }
 function applyLoc(l){setLoc(l);closeSheet();render()}
+let dhmz=null,dhmzAt=0;
+async function getDhmz(){if(dhmz&&Date.now()-dhmzAt<15*6e4)return dhmz;try{const r=await fetch('data/dhmz.json',{cache:'no-cache'});if(r.ok){dhmz=await r.json();dhmzAt=Date.now()}}catch(e){}return dhmz}
+const DIRN={N:'tramontana',NE:'bura',E:'levant',SE:'jugo',S:'oštro',SW:'lebić',W:'pulenat',NW:'maestral',NNE:'bura',ENE:'bura',ESE:'jugo',SSE:'jugo',SSW:'lebić',WSW:'lebić',WNW:'maestral',NNW:'maestral'};
+function nearest(list,lat,lng,max){let b=null,bd=max||1e9;(list||[]).forEach(x=>{const d=dist(lat,lng,x.lat,x.lon)/1000;if(d<bd){bd=d;b=x}});return b?{...b,km:Math.round(bd)}:null}
+function dhmzBlock(d){
+  if(!d)return '';const o=[];
+  const st=d.postaje&&nearest(d.postaje.lista,LOC.lat,LOC.lng,60);
+  if(st){const w=st.vjetarSmjer==='C'||!st.vjetarMs?'tiho':(DIRN[st.vjetarSmjer]||st.vjetarSmjer)+' '+Math.round(st.vjetarMs*3.6)+' km/h';
+    o.push(`<div class="card dcard"><div class="top"><b>DHMZ mjerenje · ${esc(st.ime)}</b><span class="lbl">${esc(d.postaje.sat)} h</span></div><div class="tsub">${[st.temp!=null?fx(st.temp)+' °C':'',w,st.tlak?Math.round(st.tlak)+' hPa'+(st.tlakTend>0.5?' ↑':st.tlakTend<-0.5?' ↓':''):'',st.vrijeme].filter(Boolean).map(esc).join(' · ')}</div></div>`)}
+  const j=d.jadran;if(j&&j.upozorenje)o.push(`<div class="card dwarn"><b>Upozorenje DHMZ za Jadran</b><div class="tsub">${esc(j.upozorenje)}</div></div>`);
+  return o.join('');
+}
+function seaMeasured(d){const m=d&&d.more&&nearest(d.more.postaje,LOC.lat,LOC.lng,60);return m}
 async function loadToday(){
   if(!$('#today'))return;
   const now=Date.now(),S=await getSeries(LOC.lat,LOC.lng,ymd(new Date(now-864e5)),ymd(new Date(now+2*864e5)));
@@ -430,8 +449,8 @@ async function loadToday(){
   const m=S.m,w=S.w,cards=[];
   if(m&&m.sea_level_height_msl){const T=m.T,V=m.sea_level_height_msl;const i=T.findIndex(t=>t>now)-1;const up=i>=0&&V[i+1]!=null&&V[i+1]>V[i];
     const ex=extremes(T,V.map(v=>v??0)).filter(e=>e.t>now).slice(0,2);
-    const sst=at(T,m.sea_surface_temperature||[],now);
-    cards.push(`<div class="card tcard"><span class="lbl">Plima i oseka</span><b>${up?'Raste ↑':'Pada ↓'}</b><span class="tsub">${ex.map(e=>(e.hi?'plima ':'oseka ')+hm(e.t)).join('<br>')}</span>${sst!=null?`<span class="tsub">more ${fx(sst)} °C</span>`:''}</div>`)}
+    const sst=at(T,m.sea_surface_temperature||[],now);const D=await getDhmz();const sm=seaMeasured(D);
+    cards.push(`<div class="card tcard"><span class="lbl">Plima i oseka</span><b>${up?'Raste ↑':'Pada ↓'}</b><span class="tsub">${ex.map(e=>(e.hi?'plima ':'oseka ')+hm(e.t)).join('<br>')}</span>${sm?`<span class="tsub">more ${fx(sm.temp)} °C <span class="dtag">DHMZ</span></span>`:sst!=null?`<span class="tsub">more ${fx(sst)} °C</span>`:''}</div>`)}
   if(w&&w.temperature_2m){const T=w.T,t0=new Date();t0.setHours(0,0,0,0);const t1=t0.getTime()+864e5;
     const idx=T.map((t,i)=>i).filter(i=>T[i]>=t0.getTime()&&T[i]<t1);const temps=idx.map(i=>w.temperature_2m[i]).filter(v=>v!=null);
     const cur=at(T,w.temperature_2m,now),code=at(T,w.weather_code||[],now);
@@ -439,9 +458,14 @@ async function loadToday(){
     cards.push(`<div class="card tcard"><span class="lbl">Vrijeme</span><b>${cur!=null?Math.round(cur)+' °C':''}</b><span class="tsub">${esc(WMO(code))}</span><span class="tsub">${temps.length?Math.round(Math.min(...temps))+'° / '+Math.round(Math.max(...temps))+'°':''}${rain?' · kiša '+rain+'%':''}</span></div>`);
     const ws=at(T,w.wind_speed_10m,now),wd=at(T,w.wind_direction_10m,now),gu=Math.max(0,...idx.map(i=>w.wind_gusts_10m[i]||0));
     if(ws!=null)cards.push(`<div class="card tcard"><span class="lbl">Vjetar</span><b>${ws<5?'Tiho':esc(windName(wd).replace(/^./,x=>x.toUpperCase()))}</b><span class="tsub">${Math.round(ws)} km/h</span><span class="tsub">danas udari do ${Math.round(gu)}</span></div>`)}
-  el.innerHTML=cards.length?`<div class="tgrid">${cards.join('')}</div><button class="tmore" data-a="tab:moon">Grafovi za 2 dana ›</button>`:'<div class="card"><div class="lbl">Prognoza trenutno nije dostupna. Provjeri internet.</div></div>';
+  const D2=await getDhmz();const el2=$('#today');if(!el2||tab!=='log')return;
+  el2.innerHTML=cards.length?`<div class="tgrid">${cards.join('')}</div>${dhmzBlock(D2)}<button class="tmore" data-a="tab:moon">Grafovi za 2 dana ›</button>`:'<div class="card"><div class="lbl">Prognoza trenutno nije dostupna. Provjeri internet.</div></div>';
 }
-async function loadTides(){
+async function loadJadran(){const d=await getDhmz();const el=$('#jadran');if(!el||!d)return;const j=d.jadran;let h='';
+  const sm=seaMeasured(d);if(sm)h+=`<div class="card dcard"><b>Izmjerena temperatura mora · ${esc(sm.ime)}</b><div class="tsub">${fx(sm.temp)} °C u ${esc(sm.sat)} h · DHMZ${sm.km>3?' · '+sm.km+' km od lokacije':''}</div></div>`;
+  if(j){h+=`<div class="sec">POMORSKA PROGNOZA DHMZ</div><div class="card"><div class="lbl" style="margin-bottom:8px">${esc(j.naslov)}</div>${j.upozorenje?`<div class="dwarn" style="margin-bottom:8px"><b>Upozorenje</b><div class="tsub">${esc(j.upozorenje)}</div></div>`:''}${(j.prognoza||[]).map(p=>`<b style="font-size:14px">${esc(p.naslov)}</b><p class="ptxt">${esc(p.tekst)}</p>`).join('')}${j.stanje?`<div class="lbl">${esc(j.stanje)}</div>`:''}</div>`}
+  el.innerHTML=h}
+async function loadTides(){loadJadran();
   const el=$('#tide');if(!el)return;
   const d=new Date(),S=await getSeries(LOC.lat,LOC.lng,ymd(new Date(Date.now()-864e5)),ymd(new Date(Date.now()+2*864e5)));
   const now=Date.now();if($('#tide'))$('#tide').innerHTML=condCharts(S,now-6*36e5,now+48*36e5,now,'sada');void d;
