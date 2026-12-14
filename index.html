@@ -139,6 +139,7 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 .leaflet-bar a,.leaflet-control-layers{background:var(--sf)!important;color:var(--ink)!important;border-color:var(--ln)!important}
 .leaflet-control-layers-expanded{color:var(--ink)}
 .pinic{background:none;border:0}
+.mapinfo{display:flex;align-items:flex-end;gap:6px;flex-direction:row-reverse}.mapinfo button{width:22px;height:22px;border-radius:11px;border:0;background:rgba(11,22,32,.7);color:#cfd8de;font:600 12px Inter,sans-serif;padding:0}.mapinfo-t{background:rgba(11,22,32,.85);color:#cfd8de;font-size:11px;padding:4px 8px;border-radius:8px;max-width:220px}
 </style>
 <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="ptitle"><div class="panel" id="panel"></div></div>
 
@@ -358,7 +359,12 @@ function spotForm(s){
 const PINSVG=c=>`<svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 43S2 27.5 2 17a15 15 0 0 1 30 0C32 27.5 17 43 17 43z" fill="${c}" stroke="#0B1620" stroke-width="3"/><circle cx="17" cy="17" r="5.5" fill="#0B1620"/></svg>`;
 const pinIcon=c=>window.L&&L.divIcon({className:'pinic',html:PINSVG(c),iconSize:[34,44],iconAnchor:[17,43],popupAnchor:[0,-38]});
 function layers(map){
-  map.attributionControl&&map.attributionControl.setPrefix(false);
+  if(map.attributionControl){map.attributionControl.remove()}
+  const Info=L.Control.extend({options:{position:'bottomright'},onAdd(){
+    const d=L.DomUtil.create('div','mapinfo');const b=L.DomUtil.create('button','',d);b.type='button';b.textContent='i';b.setAttribute('aria-label','Izvori karte');
+    const t=L.DomUtil.create('div','mapinfo-t hide',d);t.textContent='Karte: Esri, Maxar, Earthstar Geographics · © OpenStreetMap suradnici · EMODnet Bathymetry · OpenSeaMap';
+    L.DomEvent.disableClickPropagation(d);b.onclick=()=>t.classList.toggle('hide');return d}});
+  new Info().addTo(map);
   const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri, Maxar, Earthstar Geographics'});
   const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'});
   const depth=L.layerGroup([
