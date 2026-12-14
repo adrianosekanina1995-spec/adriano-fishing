@@ -139,6 +139,7 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 .leaflet-bar a,.leaflet-control-layers{background:var(--sf)!important;color:var(--ink)!important;border-color:var(--ln)!important}
 .leaflet-control-layers-expanded{color:var(--ink)}
 .pinic{background:none;border:0}
+.dleg{display:flex;align-items:flex-end;gap:0;background:rgba(11,22,32,.8);padding:5px 7px;border-radius:8px;font:600 10px Inter,sans-serif;color:#e6eef3}.dleg span{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:22px}.dleg i{display:block;width:22px;height:8px}.dleg b{margin-left:4px}
 .mapinfo{display:flex;align-items:flex-end;gap:6px;flex-direction:row-reverse}.mapinfo button{width:22px;height:22px;border-radius:11px;border:0;background:rgba(11,22,32,.7);color:#cfd8de;font:600 12px Inter,sans-serif;padding:0}.mapinfo-t{background:rgba(11,22,32,.85);color:#cfd8de;font-size:11px;padding:4px 8px;border-radius:8px;max-width:220px}
 </style>
 <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="ptitle"><div class="panel" id="panel"></div></div>
@@ -345,7 +346,7 @@ function spotForm(s){
     <small id="coh">${has?'<span class="coords">'+esc(s.lat+', '+s.lng)+'</span>':'Upisuje se samo kad pomakneš pin. Možeš i zalijepiti koordinate.'}</small></div>
   <div class="f"><span class="l">Tip pozicije</span>${chips('type',TYPES,s.type,false)}</div>
   <div class="f"><span class="l">Dno (može više)</span>${chips('bot',BOTT,s.bottom||[],true)}</div>
-  <div class="two"><div class="f"><label for="dp">Dubina (m)</label><input id="dp" value="${esc(s.depth)}" placeholder="npr. 6–8"></div>
+  <div class="two"><div class="f"><label for="dp">Dubina (m)</label><input id="dp" value="${esc(s.depth)}" placeholder="npr. 6–8"><small id="dpm"></small></div>
   <div class="f"><label for="ac">Pristup</label><input id="ac" value="${esc(s.access)}" placeholder="npr. 5 min pješke"></div></div>
   ${tgl('sec',s.secret!==false,'Tajna pozicija','Koordinate se ne prikazuju na popisu')}
   <div class="f"><label for="snt">Bilješka</label><textarea id="snt" placeholder="kad radi, na što paziti">${esc(s.note)}</textarea></div>
@@ -358,6 +359,24 @@ function spotForm(s){
 
 const PINSVG=c=>`<svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 43S2 27.5 2 17a15 15 0 0 1 30 0C32 27.5 17 43 17 43z" fill="${c}" stroke="#0B1620" stroke-width="3"/><circle cx="17" cy="17" r="5.5" fill="#0B1620"/></svg>`;
 const pinIcon=c=>window.L&&L.divIcon({className:'pinic',html:PINSVG(c),iconSize:[34,44],iconAnchor:[17,43],popupAnchor:[0,-38]});
+const DSTOPS=[[0,'#d4f1fc'],[5,'#a6e0f7'],[10,'#74c6ee'],[20,'#45a4dd'],[30,'#2a7fc4'],[50,'#185aa0'],[100,'#0d3b74']];
+const DEPTH_SLD='<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld"><NamedLayer><Name>emodnet:mean</Name><UserStyle><FeatureTypeStyle><Rule><RasterSymbolizer><ColorMap>'
+  +'<ColorMapEntry color="#061d40" quantity="-1000"/>'+DSTOPS.slice().reverse().map(([m,c])=>`<ColorMapEntry color="${c}" quantity="${-m}"/>`).join('')
+  +'<ColorMapEntry color="#000000" quantity="0.5" opacity="0"/><ColorMapEntry color="#000000" quantity="9000" opacity="0"/></ColorMap></RasterSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>';
+async function depthAt(lat,lng){
+  try{const d=.0005,u='https://ows.emodnet-bathymetry.eu/wms?service=WMS&version=1.1.1&request=GetFeatureInfo&layers=emodnet:mean&query_layers=emodnet:mean&styles=&srs=EPSG:4326&bbox='+(lng-d)+','+(lat-d)+','+(lng+d)+','+(lat+d)+'&width=11&height=11&x=5&y=5&info_format=application/json&feature_count=1';
+    const r=await fetch(u);if(!r.ok)return null;const j=await r.json();const pr=j.features&&j.features[0]&&j.features[0].properties;if(!pr)return null;
+    for(const v of Object.values(pr)){const n=Number(v);if(isFinite(n))return n<0?Math.round(-n):0}
+  }catch(e){}return null;
+}
+async function showDepth(ll){
+  const el=$('#dpm');if(!el)return;el.textContent='Dubina s karte: tražim…';
+  const m=await depthAt(ll.lat,ll.lng);if(!$('#dpm'))return;
+  if(m==null){el.textContent='';return}
+  el.textContent=m?'Dubina s karte: oko '+m+' m (grubo, mreža ~115 m)':'Karta ovdje pokazuje kopno ili samu obalu';
+  const dp=$('#dp');if(dp&&!dp.value&&m)dp.value=String(m);
+}
+
 function layers(map){
   if(map.attributionControl){map.attributionControl.remove()}
   const Info=L.Control.extend({options:{position:'bottomright'},onAdd(){
@@ -365,16 +384,21 @@ function layers(map){
     const t=L.DomUtil.create('div','mapinfo-t hide',d);t.textContent='Karte: Esri, Maxar, Earthstar Geographics · © OpenStreetMap suradnici · EMODnet Bathymetry · OpenSeaMap';
     L.DomEvent.disableClickPropagation(d);b.onclick=()=>t.classList.toggle('hide');return d}});
   new Info().addTo(map);
+  const Leg=L.Control.extend({options:{position:'bottomleft'},onAdd(){const d=L.DomUtil.create('div','dleg hide');
+    d.innerHTML=DSTOPS.map(([m,c])=>`<span><i style="background:${c}"></i>${m}</span>`).join('')+'<b>m</b>';return d}});
+  const leg=new Leg().addTo(map);map._leg=leg.getContainer();
+  map.on('baselayerchange',e=>{map._depthOn=!!e.layer._isDepth;map._leg.classList.toggle('hide',!map._depthOn)});
   const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri, Maxar, Earthstar Geographics'});
   const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'});
   const depth=L.layerGroup([
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri, Maxar, Earthstar Geographics'}),
-    L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{layers:'emodnet:mean_multicolour',format:'image/png',transparent:true,opacity:.75,maxZoom:19,attribution:'EMODnet Bathymetry'})]);
+    L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{layers:'emodnet:mean',styles:'',sld_body:DEPTH_SLD,format:'image/png',transparent:true,opacity:.85,maxZoom:19,attribution:'EMODnet Bathymetry'})]);
+  depth._isDepth=true;
   const seamarks=L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{maxZoom:18,attribution:'OpenSeaMap'});
   sat.addTo(map);L.control.layers({'Satelit':sat,'Karta':osm,'Dubine (nautička)':depth},{'Pomorske oznake':seamarks},{position:'topright'}).addTo(map);
 }
 const r5=n=>Math.round(n*1e5)/1e5;
-function setCoords(ll){const c=$('#co');if(!c)return;c.value=r5(ll.lat)+', '+r5(ll.lng);$('#coh').innerHTML='<span class="coords">'+esc(c.value)+'</span>'}
+function setCoords(ll){const c=$('#co');if(!c)return;c.value=r5(ll.lat)+', '+r5(ll.lng);$('#coh').innerHTML='<span class="coords">'+esc(c.value)+'</span>';showDepth(ll)}
 function formMap(pos){
   if(!window.L){$('#fmap').innerHTML='<div class="empty" style="margin:0;border:0">Karta se nije učitala. Provjeri internet ili zalijepi koordinate.</div>';return}
   fmap=L.map('fmap',{zoomControl:true,attributionControl:true}).setView(pos||PULA,pos?17:13);layers(fmap);
@@ -402,6 +426,7 @@ function overview(){
     const div=document.createElement('div');const b=document.createElement('b');b.textContent=s.name;const t=document.createElement('div');t.textContent=n+' ulova';
     const btn=document.createElement('button');btn.textContent='Otvori';btn.onclick=()=>spotForm(spots.find(x=>x.id===s.id));div.append(b,t,btn);
     L.marker([s.lat,s.lng],{icon:pinIcon(s.secret?'#8FA3B2':'#F29A4A')}).addTo(omap).bindPopup(div)});
+  omap.on('click',async e=>{if(!omap._depthOn)return;const m=await depthAt(e.latlng.lat,e.latlng.lng);if(m==null||!omap)return;L.popup().setLatLng(e.latlng).setContent(m?'Dubina oko '+m+' m':'Kopno / obala').openOn(omap)});
   if(pts.length>1)omap.fitBounds(pts.map(s=>[s.lat,s.lng]),{padding:[30,30],maxZoom:16});else if(pts.length)omap.setView([pts[0].lat,pts[0].lng],15);
   setTimeout(()=>omap&&omap.invalidateSize(),60);
 }
