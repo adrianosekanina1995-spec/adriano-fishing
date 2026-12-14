@@ -157,10 +157,10 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 .leaflet-control-layers-expanded{color:var(--ink)}
 .pinic{background:none;border:0}
 .wxc{padding:6px 10px}
-.wxh,.wxr{display:grid;grid-template-columns:40px 26px 36px 58px minmax(0,1fr) 34px;gap:5px;align-items:center}
+.wxh,.wxr{display:grid;grid-template-columns:40px 26px 46px 54px minmax(0,1fr) 32px;gap:5px;align-items:center}
 .wxh{font-size:11px;color:var(--mu);font-weight:600;padding:6px 0;border-bottom:1px solid var(--ln)}
 .wxr{padding:6px 0;border-bottom:1px solid #182a37;font-size:13.5px}.wxr:last-child{border-bottom:0}
-.wxd{grid-template-columns:50px 26px 50px 56px minmax(0,1fr) 34px}
+.wxd{grid-template-columns:48px 26px 58px 52px minmax(0,1fr) 32px}
 .wxr small{display:block;font-size:10.5px;color:var(--mu);font-weight:500}
 .wxr .mu{color:var(--mu)}.rain{color:#8fd3f5}.wnd{display:flex;flex-direction:column;font-size:13px;overflow:hidden}.wnd small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wnd>span{display:flex;align-items:center;gap:3px}.wnd .mu{color:var(--mu);font-size:11.5px}.wnd svg{color:#cfd8de;flex:none}
 .sea{color:#F2C38F;font-size:12.5px;text-align:right}
@@ -541,7 +541,7 @@ function getForecast(lat,lng){
   const key=lat.toFixed(2)+','+lng.toFixed(2);if(fcCache[key]&&Date.now()-fcCache[key].at<30*6e4)return fcCache[key].p;
   const j=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);const q='latitude='+lat+'&longitude='+lng+'&timezone=Europe%2FZagreb';
   const p=Promise.all([
-    j('https://api.open-meteo.com/v1/forecast?'+q+'&forecast_days=16&wind_speed_unit=kmh&hourly=temperature_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day'
+    j('https://api.open-meteo.com/v1/forecast?'+q+'&forecast_days=16&wind_speed_unit=kmh&hourly=temperature_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day,pressure_msl'
       +'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant'
       ),
     j('https://marine-api.open-meteo.com/v1/marine?'+q+'&forecast_days=8&hourly=sea_surface_temperature'),
@@ -575,31 +575,36 @@ async function loadWx(){
   const mT=m&&m.hourly?m.hourly.time.map(t=>new Date(t).getTime()):[],mS=m&&m.hourly?m.hourly.sea_surface_temperature:[];
   const sea=t=>{const v=at(mT,mS,t);return v==null?'':fx(v)+'°'};
   const now=Date.now(),rows=[];let head='';
+  const PT=f.hourly.time.map(t=>new Date(t).getTime()),PV=f.hourly.pressure_msl||[];
+  const prs=t=>{const v=at(PT,PV,t);if(v==null)return '';const v3=at(PT,PV,t-3*36e5);const tr=v3==null?'':v-v3>0.7?' ↑':v-v3<-0.7?' ↓':'';return `<small>${Math.round(v)}${tr}</small>`};
+  const prsDay=ds=>{const a=PT.map((t,i)=>new Date(t).toDateString()===ds?PV[i]:null).filter(v=>v!=null);return a.length?`<small>${Math.round(a.reduce((x,y)=>x+y,0)/a.length)} hPa</small>`:''};
   if(wxRes==='d'){const D=f.daily;
-    head='<div class="wxh wxd"><span>Dan</span><span></span><span>Temp.</span><span>Oborine</span><span>Vjetar</span><span>More</span></div>';
+    head='<div class="wxh wxd"><span>Dan</span><span></span><span>Temp. / hPa</span><span>Oborine</span><span>Vjetar</span><span>More</span></div>';
     D.time.forEach((t,i)=>{const ts=new Date(t+'T12:00').getTime();
-      const dn=dayName(ts);rows.push(`<div class="wxr wxd"><b>${esc(dn.replace(/\. \S+$/,'.'))}</b>${wxIcon(D.weather_code[i],1)}<span><b>${Math.round(D.temperature_2m_max[i])}°</b> <span class="mu">${Math.round(D.temperature_2m_min[i])}°</span></span><span class="rain">${D.precipitation_sum[i]>=0.1?fx(D.precipitation_sum[i])+' mm':'–'}${D.precipitation_probability_max[i]?'<small>'+D.precipitation_probability_max[i]+'%</small>':''}</span><span class="wnd"><span>${arrow(D.wind_direction_10m_dominant[i])} <b>${Math.round(D.wind_speed_10m_max[i])}</b><span class="mu">/${Math.round(D.wind_gusts_10m_max[i])}</span></span><small>${esc(windName(D.wind_direction_10m_dominant[i]))}</small></span><span class="sea">${sea(ts)}</span></div>`)});
+      const dn=dayName(ts);rows.push(`<div class="wxr wxd"><b>${esc(dn.replace(/\. \S+$/,'.'))}</b>${wxIcon(D.weather_code[i],1)}<span><b>${Math.round(D.temperature_2m_max[i])}°</b> <span class="mu">${Math.round(D.temperature_2m_min[i])}°</span>${prsDay(new Date(ts).toDateString())}</span><span class="rain">${D.precipitation_sum[i]>=0.1?fx(D.precipitation_sum[i])+' mm':'–'}${D.precipitation_probability_max[i]?'<small>'+D.precipitation_probability_max[i]+'%</small>':''}</span><span class="wnd"><span>${arrow(D.wind_direction_10m_dominant[i])} <b>${Math.round(D.wind_speed_10m_max[i])}</b><span class="mu">/${Math.round(D.wind_gusts_10m_max[i])}</span></span><small>${esc(windName(D.wind_direction_10m_dominant[i]))}</small></span><span class="sea">${sea(ts)}</span></div>`)});
     e2.innerHTML=`<div class="card wxc">${head}${rows.join('')}</div><div class="lbl" style="margin-top:8px">Vjetar u km/h. Temperatura mora do 8 dana unaprijed. ${wxNote()}</div>`;return}
   let T,src,step,useH=true;
   if(wxRes==='30m'&&f.minutely_15){src=f.minutely_15;T=src.time.map(t=>new Date(t).getTime());step=2;useH=false}
   else{src=f.hourly;T=src.time.map(t=>new Date(t).getTime());step=wxRes==='3h'?3:1}
   const H=f.hourly,HT=H.time.map(t=>new Date(t).getTime());
   const end=now+RES[wxRes].days*864e5;let lastDay='';
-  head='<div class="wxh"><span>Sat</span><span></span><span>Temp.</span><span>Oborine</span><span>Vjetar</span><span>More</span></div>';
+  head='<div class="wxh"><span>Sat</span><span></span><span>Temp. / hPa</span><span>Oborine</span><span>Vjetar</span><span>More</span></div>';
   for(let i=0;i<T.length;i++){const t=T[i];if(t<now-(useH?36e5:18e5)||t>end)continue;const d=new Date(t);
     if(useH&&step===3&&d.getHours()%3!==0)continue;if(!useH&&d.getMinutes()%30!==0)continue;
     const dk=d.toDateString();if(dk!==lastDay){lastDay=dk;rows.push(`<div class="wxday">${esc(dayName(t))}</div>`)}
     let pr=src.precipitation[i]||0;if(useH&&step===3){pr=(src.precipitation[i]||0)+(src.precipitation[i+1]||0)+(src.precipitation[i+2]||0)}else if(!useH){pr=(src.precipitation[i]||0)+(src.precipitation[i+1]||0)}
     const pp=at(HT,H.precipitation_probability,t);
-    rows.push(`<div class="wxr"><b>${hm(t)}</b>${wxIcon(src.weather_code[i],at(HT,H.is_day||[],t)??1)}<span><b>${src.temperature_2m[i]!=null?Math.round(src.temperature_2m[i])+'°':''}</b></span><span class="rain">${pr>=0.1?fx(pr)+' mm':'–'}${pp?'<small>'+pp+'%</small>':''}</span><span class="wnd"><span>${arrow(src.wind_direction_10m[i])} <b>${Math.round(src.wind_speed_10m[i]??0)}</b><span class="mu">/${Math.round(src.wind_gusts_10m[i]??0)}</span></span><small>${esc(windName(src.wind_direction_10m[i]??0))}</small></span><span class="sea">${sea(t)}</span></div>`)}
+    rows.push(`<div class="wxr"><b>${hm(t)}</b>${wxIcon(src.weather_code[i],at(HT,H.is_day||[],t)??1)}<span><b>${src.temperature_2m[i]!=null?Math.round(src.temperature_2m[i])+'°':''}</b>${prs(t)}</span><span class="rain">${pr>=0.1?fx(pr)+' mm':'–'}${pp?'<small>'+pp+'%</small>':''}</span><span class="wnd"><span>${arrow(src.wind_direction_10m[i])} <b>${Math.round(src.wind_speed_10m[i]??0)}</b><span class="mu">/${Math.round(src.wind_gusts_10m[i]??0)}</span></span><small>${esc(windName(src.wind_direction_10m[i]??0))}</small></span><span class="sea">${sea(t)}</span></div>`)}
   const S={w:{T:HT,wind_speed_10m:H.wind_speed_10m,wind_direction_10m:H.wind_direction_10m,wind_gusts_10m:H.wind_gusts_10m,temperature_2m:H.temperature_2m,precipitation:H.precipitation}};
   const to=Math.min(end,now+3*864e5);
   const tChart=chart({T:HT,from:now-2*36e5,to,now,nowL:'sada',label:'Temperatura zraka',fmt:v=>Math.round(v)+'°',series:[{v:H.temperature_2m,c:'#F2C38F',fill:1}]});
   const pChart=chart({T:HT,from:now-2*36e5,to,now,label:'Oborine',zero:true,fmt:v=>fx(v),series:[{v:H.precipitation,c:'#4FC3F7',fill:1}]});
   void S;
+  const prChart=chart({T:HT,from:now-2*36e5,to,now,label:'Tlak zraka',fmt:v=>Math.round(v)+'',series:[{v:PV,c:'#C9A0F2'}]});
   e2.innerHTML=`<div class="card ch"><div class="top"><b>Temperatura zraka <span class="lbl">°C</span></b><span class="lbl">3 dana</span></div>${tChart}</div>
+  <div class="card ch"><div class="top"><b>Tlak zraka <span class="lbl">hPa</span></b>${(()=>{const v=at(PT,PV,now),v3=at(PT,PV,now-3*36e5);return v==null?'':`<span class="lbl">${Math.round(v)} hPa${v3==null?'':v-v3>0.7?' · raste':v-v3<-0.7?' · pada':' · stabilan'}</span>`})()}</div>${prChart}</div>
   <div class="card ch"><div class="top"><b>Oborine <span class="lbl">mm/h</span></b></div>${pChart}</div>
-  <div class="card wxc">${head}${rows.join('')}</div><div class="lbl" style="margin-top:8px">Vjetar u km/h: brzina / udari, strelica pokazuje kamo puše. ${wxRes==='30m'?'Prikaz po 30 min za 3 dana. ':''}${wxNote()}</div>`;
+  <div class="card wxc">${head}${rows.join('')}</div><div class="lbl" style="margin-top:8px">Vjetar u km/h: brzina / udari, strelica pokazuje kamo puše. Tlak u hPa sa strelicom: raste ili pada u zadnja 3 sata. ${wxRes==='30m'?'Prikaz po 30 min za 3 dana. ':''}${wxNote()}</div>`;
 }
 function wxNote(){return 'Izvor: Open-Meteo (ICON, ECMWF). Prva 2–3 dana su pouzdana, nakon 5 dana samo okvirno.'}
 
