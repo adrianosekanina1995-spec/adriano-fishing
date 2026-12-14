@@ -235,8 +235,9 @@ function logView(){
 }
 
 function spotsView(){
-  if(!spots.length)return '<div class="empty"><b>Nema spremljenih pozicija</b>Dodaj prvu: na karti pomakneš pin na mjesto, upišeš naziv, tip i dno.</div>';
-  return '<div class="map big" id="omap"></div><div class="list">'+[...spots].sort((a,b)=>a.name.localeCompare(b.name,'hr')).map(s=>{
+  const imp='<button class="btn" data-a="imp-spots" style="width:100%;justify-content:center;margin-bottom:12px">Uvezi pozicije (Fishing Points, GPX, KML, KMZ)</button><input type="file" id="impS" class="hide">';
+  if(!spots.length)return imp+'<div class="empty" style="margin-top:0"><b>Nema spremljenih pozicija</b>Dodaj prvu: na karti pomakneš pin na mjesto, upišeš naziv, tip i dno. Ili uvezi pozicije iz druge aplikacije.</div>';
+  return '<div class="map big" id="omap"></div>'+imp+'<div class="list" style="margin-top:0">'+[...spots].sort((a,b)=>a.name.localeCompare(b.name,'hr')).map(s=>{
     const mine=real().filter(c=>c.spotId===s.id);
     const tc={};mine.forEach(c=>{if(c.tech)tc[c.tech]=(tc[c.tech]||0)+1});
     const best=Object.entries(tc).sort((a,b)=>b[1]-a[1])[0];
@@ -397,6 +398,61 @@ function nearestSpot(){
   },()=>{},{enableHighAccuracy:true,timeout:10000,maximumAge:60000});
 }
 
+const td=new TextDecoder();
+async function unzipKml(buf){
+  const dv=new DataView(buf);let e=buf.byteLength-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('zip');
+  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);
+  for(let i=0;i<n;i++){
+    if(dv.getUint32(p,true)!==0x02014b50)break;
+    const meth=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+    const name=td.decode(new Uint8Array(buf,p+46,nl));p+=46+nl+el+cl;
+    if(!/\.kml$/i.test(name))continue;
+    const data=new Uint8Array(buf,off+30+dv.getUint16(off+26,true)+dv.getUint16(off+28,true),cs);
+    if(meth===0)return td.decode(data);
+    if(meth===8)return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  }
+  throw new Error('nokml');
+}
+const kid=(el,t)=>{for(const c of el.children)if(c.localName===t)return c.textContent.trim();return ''};
+const plain=h=>h?new DOMParser().parseFromString(h,'text/html').body.textContent.trim():'';
+function parsePoints(text){
+  const x=new DOMParser().parseFromString(text,'application/xml');if(x.getElementsByTagName('parsererror').length)throw new Error('xml');
+  const out=[];
+  for(const w of x.getElementsByTagName('wpt'))out.push({name:kid(w,'name'),lat:+w.getAttribute('lat'),lng:+w.getAttribute('lon'),note:plain(kid(w,'desc')||kid(w,'cmt'))});
+  for(const pm of x.getElementsByTagName('Placemark')){
+    const pt=pm.getElementsByTagName('Point')[0];if(!pt)continue;const c=pt.getElementsByTagName('coordinates')[0];if(!c)continue;
+    const [lng,lat]=c.textContent.trim().split(/[\s,]+/).map(Number);out.push({name:kid(pm,'name'),lat,lng,note:plain(kid(pm,'description'))});
+  }
+  return out.filter(p=>isFinite(p.lat)&&isFinite(p.lng)&&Math.abs(p.lat)<=90&&Math.abs(p.lng)<=180&&!(p.lat===0&&p.lng===0));
+}
+let importList=[];
+const pl=n=>{const d=n%10,h=n%100;return n+' '+(d===1&&h!==11?'pozicija':d>=2&&d<=4&&(h<12||h>14)?'pozicije':'pozicija')};
+async function readSpotsFile(f){
+  const buf=await f.arrayBuffer();const u=new Uint8Array(buf);
+  const text=(u[0]===0x50&&u[1]===0x4b)?await unzipKml(buf):td.decode(u);
+  return parsePoints(text);
+}
+async function importSpotsFile(f){
+  let pts;try{pts=await readSpotsFile(f)}catch(e){openSheet(`<div class="phead"><h2 id="ptitle">Uvoz pozicija</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div><div class="empty" style="margin-top:0"><b>Ne mogu pročitati datoteku</b>Podržani su GPX, KML i KMZ. Izvezi pozicije iz Fishing Pointsa u jednom od tih formata.</div>`);return}
+  let n=0;importList=pts.map(p=>{n++;const name=p.name||('Uvezena pozicija '+n);
+    const dup=spots.some(s=>s.lat!=null&&dist(s.lat,s.lng,p.lat,p.lng)<15);
+    return {...p,name:name.slice(0,80),dup}});
+  const fresh=importList.filter(p=>!p.dup);
+  openSheet(`<div class="phead"><h2 id="ptitle">Uvoz pozicija</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
+  ${pts.length?`<div class="lbl" style="margin-bottom:10px">Pronađeno: ${pl(pts.length)}${importList.length-fresh.length?`, od toga ${importList.length-fresh.length} već imaš (preskačem ih)`:''}. Uvezene pozicije bit će označene kao tajne. Tip, dno i dubinu dodaš kasnije.</div>
+  <div class="list" style="margin:0 0 16px">${importList.slice(0,60).map(p=>`<div class="row" style="${p.dup?'opacity:.45':''}"><div class="ic sm">${PIN}</div><div class="mid"><b style="font-size:15px">${esc(p.name)}</b><span class="sub">${p.dup?'već postoji':esc(r5(p.lat)+', '+r5(p.lng))}</span></div></div>`).join('')}${importList.length>60?`<div class="lbl">…i još ${importList.length-60}</div>`:''}</div>
+  ${fresh.length?`<button class="btn pri big" data-a="do-import">Uvezi: ${pl(fresh.length)}</button>`:'<div class="lbl">Nema novih pozicija za uvoz.</div>'}`
+  :'<div class="empty" style="margin-top:0"><b>U datoteci nema pozicija</b>Nisam našao nijednu točku. Rute i tragovi se ne uvoze, samo spremljene točke.</div>'}
+  <div class="err" id="ferr"></div>`);
+}
+async function doImport(){
+  const fresh=importList.filter(p=>!p.dup);
+  try{for(const p of fresh){const s={id:newId(),name:p.name,lat:r5(p.lat),lng:r5(p.lng),type:'',bottom:[],depth:'',access:'',secret:true,note:p.note||'',source:'import'};
+      await tx('s','readwrite',o=>o.put(s));spots.push(s)}
+    closeSheet();tab='spots';render()}
+  catch(e){$('#ferr').textContent='Uvoz nije uspio. Pokušaj ponovno.'}
+}
+
 async function shrink(file){
   const img=await createImageBitmap(file);const k=Math.min(1,1400/Math.max(img.width,img.height));
   const cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);
@@ -438,6 +494,8 @@ document.addEventListener('click',async e=>{
   else if(a==='do-del'){try{await del(v,w);closeSheet()}catch(err){$('#ferr').textContent='Brisanje nije uspjelo.'}}
   else if(a==='gps')locate(false);
   else if(a==='export')exportData();
+  else if(a==='imp-spots')$('#impS').click();
+  else if(a==='do-import')doImport();
   else if(a==='import')$('#imp').click();
   else if(a==='copy'){const s=spots.find(x=>x.id===v);try{await navigator.clipboard.writeText(s.lat+', '+s.lng);b.textContent='Kopirano'}catch(err){b.textContent=s.lat+', '+s.lng}}
 });
@@ -449,6 +507,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',async e=>{
   if(e.target.id==='imp'&&e.target.files[0]){importData(e.target.files[0]);return}
+  if(e.target.id==='impS'&&e.target.files[0]){importSpotsFile(e.target.files[0]);e.target.value='';return}
   if(e.target.id!=='file'||!e.target.files[0])return;
   const ph=$('#ph');const l=$('#phl');if(l)l.textContent='Učitavam fotku…';
   try{const blob=await shrink(e.target.files[0]);const id='p'+newId();await tx('p','readwrite',o=>o.put(blob,id));purl[id]=URL.createObjectURL(blob);pending.photo=id;
