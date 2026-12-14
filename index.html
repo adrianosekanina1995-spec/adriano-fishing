@@ -97,7 +97,7 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 </style>
 <nav><div>
   <button data-a="tab:log" class="on" id="t-log"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg>Dnevnik</button>
-  <button data-a="tab:spots" id="t-spots"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Pozicije</button>
+  <button data-a="tab:ulovi" id="t-ulovi"><svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 16c4-6 10-8 16-6 3 1 5 3 7 6-2 3-4 5-7 6-6 2-12 0-16-6z"/><path d="M26 16l4-4v8z"/></svg>Ulovi</button>
   <button data-a="new-catch" class="add" aria-label="Novi ulov"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <button data-a="tab:map" id="t-map"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>Mapa</button>
   <button data-a="tab:moon" id="t-moon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>Mjesec</button>
@@ -141,6 +141,9 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 .leaflet-bar a,.leaflet-control-layers{background:var(--sf)!important;color:var(--ink)!important;border-color:var(--ln)!important}
 .leaflet-control-layers-expanded{color:var(--ink)}
 .pinic{background:none;border:0}
+.pcount{position:absolute;top:-4px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#0B1620;color:#fff;font:700 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 4px;border:1.5px solid #F29A4A}
+.mapbtns{position:fixed;left:12px;right:60px;top:calc(12px + env(safe-area-inset-top));z-index:2;display:flex;gap:8px;flex-wrap:wrap}.mapbtns .btn{box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.plink{display:block;width:100%;text-align:left;background:var(--sf2)!important;color:var(--ink)!important;font-weight:500!important;margin-top:4px!important;font-size:13px}
 .bigmap{position:fixed;left:0;right:0;top:0;bottom:calc(68px + env(safe-area-inset-bottom));z-index:1;background:#0F2636}
 body.maptab header,body.maptab #logo,body.maptab #note{display:none!important}
 body.maptab{overflow:hidden}
@@ -227,18 +230,18 @@ const sizeTxt=c=>[c.kg!=null?fmtN(c.kg)+' kg':'',c.cm!=null?c.cm+' cm':''].filte
 const real=()=>catches.filter(c=>!c.blank);
 
 function render(){
-  const titles={log:'Dnevnik ulova',spots:'Pozicije',map:'Mapa',moon:'Mjesec i more',stats:'Statistika'};
+  const titles={log:'Dnevnik ulova',ulovi:'Ulovi',map:'Mapa',moon:'Mjesec i more',stats:'Statistika'};
   document.body.classList.toggle('maptab',tab==='map');
   $('#title').textContent=titles[tab];
   $('#logo').classList.toggle('hide',tab!=='log');$('#brand').classList.toggle('hide',tab==='log');
-  for(const k of ['log','spots','map','moon','stats'])$('#t-'+k).classList.toggle('on',tab===k);
-  $('#hdr').innerHTML=tab==='spots'?'<button class="btn" data-a="new-spot">+ Nova pozicija</button>':'';
+  for(const k of ['log','ulovi','map','moon','stats'])$('#t-'+k).classList.toggle('on',tab===k);
+  $('#hdr').innerHTML='';
   if(omap){omap.remove();omap=null}
   if(bmap){bmapView={c:bmap.getCenter(),z:bmap.getZoom()};bmap.remove();bmap=null}
-  $('#view').innerHTML=tab==='log'?logView():tab==='spots'?spotsView():tab==='map'?'<div id="bigmap" class="bigmap"></div><button class="btn mapgps" data-a="bgps">Moja lokacija</button>':tab==='moon'?moonView():statsView();
+  $('#view').innerHTML=tab==='log'?logView():tab==='ulovi'?uloviView():tab==='map'?'<div id="bigmap" class="bigmap"></div><div class="mapbtns"><button class="btn" data-a="bgps">Moja lokacija</button><button class="btn" data-a="new-spot">+ Pozicija</button><button class="btn" data-a="imp-spots">Uvezi</button><input type="file" id="impS" class="hide"></div>':tab==='moon'?moonView():statsView();
   if(tab==='map')bigMap();
   if(tab==='moon')loadTides();
-  if(tab==='spots'&&$('#omap'))overview();
+  if(tab==='ulovi'&&$('#omap'))catchOverview();
 }
 
 function logView(){
@@ -255,7 +258,9 @@ function logView(){
   if(catches.length)h+='<div class="chips">'+used.map(t=>`<button class="chip${t===filter?' on':''}" data-a="filter:${esc(t)}">${esc(t)}</button>`).join('')+'</div>';
   const list=catches.filter(c=>filter==='Sve'||c.tech===filter).sort((a,b)=>(b.ts||0)-(a.ts||0));
   if(!catches.length)return h+'<div class="empty"><b>Još nema unosa</b>Pritisni + i upiši prvi ulov. Upiši i izlaske bez ulova, bez njih statistika laže.<div style="margin-top:14px"><button class="btn" data-a="tab:stats">Vrati podatke iz sigurnosne kopije</button></div></div>';
-  return h+'<div class="list">'+list.map(c=>{
+  return h+'<div class="list">'+list.map(catchRow).join('')+'</div>';
+}
+function catchRow(c){{
     const u=pic(c.photo);const pc=u?`<img src="${u}" alt="">`:FISHSVG;
     const sp=spotName(c.spotId);
     return `<button class="row" data-a="edit-catch:${esc(c.id)}"><div class="ic">${pc}</div><div class="mid">
@@ -263,9 +268,30 @@ function logView(){
       <div class="sub">${esc([sp,fmtDate(c.at)].filter(Boolean).join(' · '))}</div>
       <div class="tags">${c.tech?`<span class="tag">${esc(c.tech)}</span>`:''}${c.blank?'':c.released?'<span class="tag g">Pušten</span>':'<span class="tag z">Zadržan</span>'}${c.moonIn?'<span class="tag">±3 mjesec</span>':''}</div>
       <div class="cond">${esc(condTxt(c))}</div>
-    </div></button>`}).join('')+'</div>';
+    </div></button>`}
 }
 
+function uloviView(){
+  const r=real();
+  if(!r.length)return '<div class="empty" style="margin-top:0"><b>Još nema ulova</b>Kad upišeš ulov s pozicijom, pojavit će se na karti.</div>';
+  const onMap=r.filter(c=>{const s=spots.find(x=>x.id===c.spotId);return s&&s.lat!=null}).length;
+  return '<div class="map" id="omap"></div><div class="lbl" style="margin-bottom:10px">'+onMap+' od '+r.length+' ulova na karti. Ulovi bez pozicije su samo na popisu.</div><div class="list" style="margin-top:0">'+[...r].sort((a,b)=>(b.ts||0)-(a.ts||0)).map(catchRow).join('')+'</div>';
+}
+function catchOverview(){
+  if(!window.L)return;
+  omap=L.map('omap').setView(PULA,12);layers(omap);
+  const by={};real().forEach(c=>{const s=spots.find(x=>x.id===c.spotId);if(s&&s.lat!=null)(by[s.id]=by[s.id]||{s,list:[]}).list.push(c)});
+  const g=Object.values(by);
+  g.forEach(({s,list})=>{
+    const d=document.createElement('div');d.className='mpop';const b=document.createElement('b');b.textContent=s.name+' · '+list.length+' ulova';d.append(b);
+    list.sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,8).forEach(c=>{const bt=document.createElement('button');bt.className='plink';bt.textContent=(c.species||'')+(sizeTxt(c)?' '+sizeTxt(c):'')+' · '+fmtDate(c.at);bt.onclick=()=>catchForm(catches.find(x=>x.id===c.id));d.append(bt)});
+    if(list.length>8){const m=document.createElement('div');m.className='lbl';m.textContent='…i još '+(list.length-8);d.append(m)}
+    const icon=L.divIcon({className:'pinic',html:PINSVG('#F29A4A')+'<span class="pcount">'+list.length+'</span>',iconSize:[34,44],iconAnchor:[17,43],popupAnchor:[0,-38]});
+    L.marker([s.lat,s.lng],{icon}).addTo(omap).bindPopup(d,{maxWidth:260})});
+  const pts=g.map(x=>[x.s.lat,x.s.lng]);
+  if(pts.length>1)omap.fitBounds(pts,{padding:[30,30],maxZoom:16});else if(pts.length)omap.setView(pts[0],15);
+  setTimeout(()=>omap&&omap.invalidateSize(),60);
+}
 function spotsView(){
   const imp='<button class="btn" data-a="imp-spots" style="width:100%;justify-content:center;margin-bottom:12px">Uvezi pozicije (Fishing Points, GPX, KML, KMZ)</button><input type="file" id="impS" class="hide">';
   if(!spots.length)return imp+'<div class="empty" style="margin-top:0"><b>Nema spremljenih pozicija</b>Dodaj prvu: na karti pomakneš pin na mjesto, upišeš naziv, tip i dno. Ili uvezi pozicije iz druge aplikacije.</div>';
@@ -714,7 +740,7 @@ async function doImport(){
   const fresh=importList.filter(p=>!p.dup);
   try{for(const p of fresh){const s={id:newId(),name:p.name,lat:r5(p.lat),lng:r5(p.lng),type:'',bottom:[],depth:'',access:'',secret:true,note:p.note||'',source:'import'};
       await tx('s','readwrite',o=>o.put(s));spots.push(s)}
-    closeSheet();tab='spots';render()}
+    closeSheet();tab='map';bmapView=null;render()}
   catch(e){$('#ferr').textContent='Uvoz nije uspio. Pokušaj ponovno.'}
 }
 
