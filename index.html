@@ -310,7 +310,7 @@ function catchForm(c){
   <div class="f"><label for="spot">Pozicija</label><select id="spot">${spOpts}</select><small id="spoth">${spots.length?'':'Pozicije dodaješ na kartici Pozicije.'}</small></div>
   <div class="f"><span class="l">Tehnika</span>${chips('tech',TECH,c.tech,false)}</div>
   <div class="f"><label for="bait">Mamac / varalica</label><input id="bait" value="${esc(c.bait)}" placeholder="npr. wobler 12 cm, srebrni"></div>
-  <div class="f"><label for="at">Datum i vrijeme</label><input id="at" type="datetime-local" value="${esc(c.at)}"><small id="mn"></small></div>
+  <div class="f"><label for="at">Datum i vrijeme</label><input id="at" type="datetime-local" value="${esc(c.at)}"><small id="mn"></small><small id="exm" class="coords"></small></div>
   <div id="relpart" class="${c.blank?'hide':''}">${tgl('rel',c.released!==false,'Pušten (catch &amp; release)','Ugasi ako je riba zadržana')}</div>
   <div class="f"><label for="nt">Bilješka</label><textarea id="nt" placeholder="vjetar, more, što je radilo">${esc(c.note)}</textarea></div>
   <div class="err" id="ferr"></div>
@@ -453,6 +453,39 @@ async function doImport(){
   catch(e){$('#ferr').textContent='Uvoz nije uspio. Pokušaj ponovno.'}
 }
 
+async function readExif(file){
+  const b=new DataView(await file.slice(0,262144).arrayBuffer());
+  if(b.byteLength<4||b.getUint16(0)!==0xFFD8)return null;
+  let p=2,t=-1;
+  while(p+4<b.byteLength){const m=b.getUint16(p),len=b.getUint16(p+2);
+    if(m===0xFFE1&&b.getUint32(p+4)===0x45786966){t=p+10;break}
+    if((m&0xFF00)!==0xFF00||m===0xFFDA)break;p+=2+len}
+  if(t<0)return null;
+  const le=b.getUint16(t)===0x4949,u16=o=>b.getUint16(t+o,le),u32=o=>b.getUint32(t+o,le);
+  const ifd=o=>{const r={},n=u16(o);for(let i=0;i<n;i++){const e=o+2+i*12;r[u16(e)]={type:u16(e+2),cnt:u32(e+4),vo:e+8}}return r};
+  const str=en=>{if(!en)return '';const o=en.cnt>4?u32(en.vo):en.vo;let x='';for(let i=0;i<en.cnt-1;i++)x+=String.fromCharCode(b.getUint8(t+o+i));return x};
+  const rat=(en)=>{if(!en)return null;const o=u32(en.vo),v=[];for(let i=0;i<3;i++)v.push(u32(o+i*8)/(u32(o+i*8+4)||1));return v[0]+v[1]/60+v[2]/3600};
+  try{
+    const i0=ifd(u32(4)),out={};
+    const ex=i0[0x8769]?ifd(u32(i0[0x8769].vo)):{};
+    const d=str(ex[0x9003])||str(ex[0x9004])||str(i0[0x0132]);
+    const m=d.match(/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d)/);
+    if(m)out.at=m[1]+'-'+m[2]+'-'+m[3]+'T'+m[4]+':'+m[5];
+    if(i0[0x8825]){const g=ifd(u32(i0[0x8825].vo));let la=rat(g[2]),lo=rat(g[4]);
+      if(la!=null&&lo!=null&&(la||lo)){if(str(g[1])==='S')la=-la;if(str(g[3])==='W')lo=-lo;out.lat=la;out.lng=lo}}
+    return out;
+  }catch(e){return null}
+}
+function applyExif(x){
+  const msg=$('#exm');if(!msg)return;
+  if(!x||!x.at){msg.classList.remove('coords');msg.textContent='Fotka nema zapisano vrijeme, provjeri datum ručno.';return}
+  msg.classList.add('coords');$('#at').value=x.at;moonNote();
+  let t='Vrijeme preuzeto iz fotke: '+fmtDate(x.at);
+  if(x.lat!=null){let best=null,bd=400;spots.forEach(s=>{if(s.lat==null)return;const d=dist(x.lat,x.lng,s.lat,s.lng);if(d<bd){bd=d;best=s}});
+    if(best){$('#spot').value=best.id;const h=$('#spoth');if(h)h.textContent='Pozicija prema lokaciji fotke ('+Math.round(bd)+' m).';t+=' · pozicija: '+best.name}}
+  msg.textContent=t;
+}
+
 async function shrink(file){
   const img=await createImageBitmap(file);const k=Math.min(1,1400/Math.max(img.width,img.height));
   const cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);
@@ -510,6 +543,7 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='impS'&&e.target.files[0]){importSpotsFile(e.target.files[0]);e.target.value='';return}
   if(e.target.id!=='file'||!e.target.files[0])return;
   const ph=$('#ph');const l=$('#phl');if(l)l.textContent='Učitavam fotku…';
+  readExif(e.target.files[0]).then(applyExif).catch(()=>{});
   try{const blob=await shrink(e.target.files[0]);const id='p'+newId();await tx('p','readwrite',o=>o.put(blob,id));purl[id]=URL.createObjectURL(blob);pending.photo=id;
     ph.querySelector('img')?.remove();l?.remove();ph.insertAdjacentHTML('afterbegin',`<img src="${purl[id]}" alt="Fotka ulova">`)}
   catch(err){if(l)l.textContent='Fotka se nije učitala. Pokušaj ponovno.'}
