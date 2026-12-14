@@ -162,7 +162,7 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 <script>
 {
 const P=29.530588853, REF=Date.UTC(2000,0,6,18,14);
-const TECH=['Spinning','Ultralight','AJING','Eging','LRF','Surfcasting','Shore jigging','Lignjolov','Bolentin','Drugo'];
+const TECH=['Spinning','Ultralight','AJING','Eging','LRF','Surfcasting','Shore jigging','Sabiki','Bolentin','Drugo'];
 const TYPES=['Stijena','Lukobran','Mol','Plaža','Rt','Uvala','Riva'];
 const BOTT=['Kamen','Pijesak','Posidonija','Mulj','Šljunak'];
 const FISH=['Lubin','Orada','Lignja','Sipa','Hobotnica','Zubatac','Šarag','Fratar','Ušata','Gof','Lica','Palamida','Skuša','Trlja','Pic','Arbun','Kantar','Cipal','Ugor','Škarpina','Kirnja'];
@@ -795,7 +795,9 @@ document.addEventListener('change',async e=>{
 window.addEventListener('online',()=>fillConditions());
 render();
 (async()=>{
-  try{idb=await openDb();catches=await all('c');spots=await all('s');ready=true;render();fillConditions()}
+  try{idb=await openDb();catches=await all('c');spots=await all('s');
+    for(const c of catches.filter(x=>x.tech==='Lignjolov')){c.tech='Eging';await tx('c','readwrite',o=>o.put(c))}
+    ready=true;render();fillConditions()}
   catch(e){$('#note').textContent='Spremanje ne radi u ovom pregledniku (privatni način?).'}
   try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{});
