@@ -1,4 +1,0 @@
-<!DOCTYPE html><meta charset="utf-8"><title>t</title><pre id="o"></pre><script>
-const U=['https://vrijeme.hr/hrvatska_n.xml','https://vrijeme.hr/more_n.xml','https://prognoza.hr/jadran_h.xml','https://meteo.hr/7d_graf_i_simboli.xml','https://meteo.hr/upozorenja/cap_hr_today.xml','https://prognoza.hr/pomorci.xml'];
-(async()=>{for(const u of U){try{const r=await fetch(u);const t=await r.text();o.textContent+=u+' OK '+r.status+' '+t.length+' '+t.slice(0,200).replace(/\s+/g,' ')+'\n\n'}catch(e){o.textContent+=u+' BLOCKED '+e+'\n\n'}}})();
-</script>
