@@ -363,6 +363,9 @@ const DSTOPS=[[0,'#d4f1fc'],[5,'#a6e0f7'],[10,'#74c6ee'],[20,'#45a4dd'],[30,'#2a
 const DEPTH_SLD='<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld"><NamedLayer><Name>emodnet:mean</Name><UserStyle><FeatureTypeStyle><Rule><RasterSymbolizer><ColorMap>'
   +'<ColorMapEntry color="#061d40" quantity="-1000"/>'+DSTOPS.slice().reverse().map(([m,c])=>`<ColorMapEntry color="${c}" quantity="${-m}"/>`).join('')
   +'<ColorMapEntry color="#000000" quantity="0.5" opacity="0"/><ColorMapEntry color="#000000" quantity="9000" opacity="0"/></ColorMap></RasterSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>';
+const CONTOUR_SLD='<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>emodnet:mean</Name><UserStyle><FeatureTypeStyle><Transformation><ogc:Function name="ras:Contour"><ogc:Function name="parameter"><ogc:Literal>data</ogc:Literal></ogc:Function><ogc:Function name="parameter"><ogc:Literal>levels</ogc:Literal>'
+  +[-2,-5,-10,-15,-20,-30,-40,-50,-75,-100].map(v=>'<ogc:Literal>'+v+'</ogc:Literal>').join('')
+  +'</ogc:Function><ogc:Function name="parameter"><ogc:Literal>smooth</ogc:Literal><ogc:Literal>true</ogc:Literal></ogc:Function></ogc:Function></Transformation><Rule><LineSymbolizer><Stroke><CssParameter name="stroke">#0d3b74</CssParameter><CssParameter name="stroke-width">0.8</CssParameter><CssParameter name="stroke-opacity">0.7</CssParameter></Stroke></LineSymbolizer><TextSymbolizer><Label><ogc:Function name="abs"><ogc:PropertyName>value</ogc:PropertyName></ogc:Function></Label><Font><CssParameter name="font-family">SansSerif</CssParameter><CssParameter name="font-size">12</CssParameter><CssParameter name="font-weight">bold</CssParameter></Font><LabelPlacement><LinePlacement/></LabelPlacement><Halo><Radius>2</Radius><Fill><CssParameter name="fill">#FFFFFF</CssParameter></Fill></Halo><Fill><CssParameter name="fill">#0d3b74</CssParameter></Fill><VendorOption name="followLine">true</VendorOption><VendorOption name="repeat">180</VendorOption><VendorOption name="maxDisplacement">40</VendorOption></TextSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>';
 async function depthAt(lat,lng){
   try{const d=.0005,u='https://ows.emodnet-bathymetry.eu/wms?service=WMS&version=1.1.1&request=GetFeatureInfo&layers=emodnet:mean&query_layers=emodnet:mean&styles=&srs=EPSG:4326&bbox='+(lng-d)+','+(lat-d)+','+(lng+d)+','+(lat+d)+'&width=11&height=11&x=5&y=5&info_format=application/json&feature_count=1';
     const r=await fetch(u);if(!r.ok)return null;const j=await r.json();const pr=j.features&&j.features[0]&&j.features[0].properties;if(!pr)return null;
@@ -391,8 +394,9 @@ function layers(map){
   const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri, Maxar, Earthstar Geographics'});
   const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'});
   const depth=L.layerGroup([
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri, Maxar, Earthstar Geographics'}),
-    L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{layers:'emodnet:mean',styles:'',sld_body:DEPTH_SLD,format:'image/png',transparent:true,opacity:.85,maxZoom:19,attribution:'EMODnet Bathymetry'})]);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}),
+    L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{layers:'emodnet:mean',styles:'',sld_body:DEPTH_SLD,interpolations:'bicubic',format:'image/png',transparent:true,opacity:.85,maxZoom:19,attribution:'EMODnet Bathymetry'}),
+    L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{layers:'emodnet:mean',styles:'',sld_body:CONTOUR_SLD,format:'image/png',transparent:true,tileSize:512,zoomOffset:0,maxZoom:19})]);
   depth._isDepth=true;
   const seamarks=L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{maxZoom:18,attribution:'OpenSeaMap'});
   sat.addTo(map);L.control.layers({'Satelit':sat,'Karta':osm,'Dubine (nautička)':depth},{'Pomorske oznake':seamarks},{position:'topright'}).addTo(map);
