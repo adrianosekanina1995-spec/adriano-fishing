@@ -8,11 +8,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="A. Fishing">
+<meta name="apple-mobile-web-app-title" content="Adriano Fishing">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preload" as="image" href="logo.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -36,12 +37,14 @@ h1{margin:2px 0 0;font-size:30px;line-height:1.05;letter-spacing:-.01em}
 .btn.pri{background:var(--ac);color:#0B1620;border:0}
 .btn.big{width:100%;justify-content:center;min-height:54px;border-radius:16px;font:700 16px 'Space Grotesk',sans-serif}
 .btn.del{color:var(--bad)}
+.logo{display:block;width:100%;max-width:520px;height:auto;margin:-6px auto 6px;aspect-ratio:1100/550}
 #note{font-size:13px;color:var(--mu);margin:-6px 0 12px}
 #note:empty{display:none}
 </style>
 <div class="wrap">
+<img class="logo" id="logo" src="logo.webp" alt="Adriano Fishing" width="1100" height="550">
 <header>
-  <div><div class="brand">ADRIANO FISHING</div><h1 id="title">Dnevnik ulova</h1></div>
+  <div><div class="brand" id="brand">ADRIANO FISHING</div><h1 id="title">Dnevnik ulova</h1></div>
   <div id="hdr"></div>
 </header>
 <div id="note"></div>
@@ -199,6 +202,7 @@ const real=()=>catches.filter(c=>!c.blank);
 function render(){
   const titles={log:'Dnevnik ulova',spots:'Pozicije',stats:'Statistika'};
   $('#title').textContent=titles[tab];
+  $('#logo').classList.toggle('hide',tab!=='log');$('#brand').classList.toggle('hide',tab==='log');
   for(const k of ['log','spots','stats'])$('#t-'+k).classList.toggle('on',tab===k);
   $('#hdr').innerHTML=tab==='spots'?'<button class="btn" data-a="new-spot">+ Nova pozicija</button>':'';
   if(omap){omap.remove();omap=null}
