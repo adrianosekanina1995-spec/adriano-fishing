@@ -626,7 +626,7 @@ function bars(obj){
   const mx=e[0][1];return e.map(([k,v])=>`<div class="bar"><span class="sub">${esc(k)}</span><i style="width:${Math.max(4,v/mx*100)}%"></i><span>${v}</span></div>`).join('');
 }
 function statsView(){
-  if(!catches.length)return '<div class="empty"><b>Statistika čeka podatke</b>Nakon 20 do 30 unosa ovdje ćeš vidjeti koje pozicije, tehnike i mjesečeve faze stvarno donose ribu.</div>'+backup();
+  if(!catches.length)return '<div class="empty"><b>Statistika čeka podatke</b>Nakon 20 do 30 unosa ovdje ćeš vidjeti koje pozicije, tehnike i mjesečeve faze stvarno donose ribu.</div>'+backup()+installBlock();
   const grp=f=>{const g={};catches.filter(f).forEach(c=>{const k=c.moonIn?'in':'out';g[k]=g[k]||{n:0,b:0};c.blank?g[k].b++:g[k].n++});return g};
   const g=grp(()=>true), pct=x=>x&&(x.n+x.b)?Math.round(x.n/(x.n+x.b)*100)+'%':'–';
   const bySpot={},byTech={},bySp={};
@@ -637,7 +637,26 @@ function statsView(){
   <div class="lbl" style="margin-top:8px">${catches.length<30?'Premalo unosa za zaključak ('+catches.length+'). Pravi odgovor tek nakon 30+ izlazaka, uključujući one bez ulova.':'Usporedba se temelji na '+catches.length+' unosa.'}</div>
   <div class="sec">Pozicije po ulovu</div>${bars(bySpot)}
   <div class="sec">Tehnike</div>${bars(byTech)}
-  <div class="sec">Vrste</div>${bars(bySp)}${backup()}`;
+  <div class="sec">Vrste</div>${bars(bySp)}${backup()}${installBlock()}`;
+}
+let instP=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instP=e;if(tab==='stats')render()});
+window.addEventListener('appinstalled',()=>{instP=null;if(tab==='stats')render()});
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function installBlock(){
+  if(isStandalone())return '';
+  return `<div class="sec">Aplikacija na zaslonu</div><button class="btn big pri" data-a="install"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 8v6M9 11h6"/></svg>Dodaj app na zaslon</button><div class="lbl" style="margin-top:8px">Aplikacija se tada otvara preko ikone, preko cijelog zaslona i radi i bez interneta.</div>`;
+}
+function installSheet(){
+  const ig=/Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly/i.test(navigator.userAgent);
+  const step=(n,t,d)=>`<div style="display:flex;gap:12px;margin-bottom:16px"><span style="flex:none;width:28px;height:28px;border-radius:8px;background:var(--sf2);display:flex;align-items:center;justify-content:center;font-weight:600">${n}</span><div><b style="font-weight:500">${t}</b><div class="lbl">${d}</div></div></div>`;
+  const shareIc='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+  let b;
+  if(ig)b=step(1,'Otvori u pregledniku','Ova aplikacija (Instagram, Facebook, TikTok) ne može dodati ikonu. Dodirni ⋯ gore desno i odaberi „Otvori u pregledniku”, pa ponovo pritisni Dodaj app na zaslon.');
+  else if(isIOS())b=step(1,'Dodirni Podijeli '+shareIc,'Ikona kvadrata sa strelicom, dolje na sredini u Safariju (ili gore desno na iPadu).')+step(2,'Odaberi „Dodaj na početni zaslon”','Ako ga ne vidiš, pomakni popis prema dolje.')+step(3,'Dodirni „Dodaj”','Ikona Adriano Fishing pojavit će se na zaslonu.');
+  else b=step(1,'Otvori izbornik preglednika','Tri točkice ⋮ gore desno.')+step(2,'Odaberi „Instaliraj aplikaciju” ili „Dodaj na početni zaslon”','Naziv ovisi o pregledniku.')+step(3,'Potvrdi','Ikona Adriano Fishing pojavit će se na zaslonu.');
+  openSheet(`<div class="phead"><h2 id="ptitle">Dodaj app na zaslon</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>${b}<div class="after"></div>`);
 }
 function backup(){return `<div class="sec">Sigurnosna kopija</div><div class="card"><div class="lbl" style="margin-bottom:10px">Podaci su spremljeni na ovom mobitelu. Jednom mjesečno spremi kopiju (s fotkama) na Drive ili mail.</div><div class="acts"><button class="btn" data-a="export">Izvezi kopiju</button><button class="btn" data-a="import">Uvezi kopiju</button></div><input type="file" id="imp" accept="application/json,.json" class="hide"><div class="lbl" id="bkm" style="margin-top:8px"></div></div>`}
 const b2d=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
@@ -1020,6 +1039,7 @@ document.addEventListener('click',async e=>{
   else if(a==='gps')locate(false);
   else if(a==='bgps')bigGps();
   else if(a==='pick-loc')locSheet();
+  else if(a==='install'){if(instP){instP.prompt();instP.userChoice.finally(()=>{instP=null;render()})}else installSheet()}
   else if(a==='mrange'){mRange=+v;try{localStorage.setItem('af_mrange',v)}catch(e){}render()}
   else if(a==='wxres'){wxRes=v;try{localStorage.setItem('af_wxres',v)}catch(e){}render()}
   else if(a==='loc-town'){const t=TOWNS[+v];applyLoc({name:t[0],lat:t[1],lng:t[2]})}
