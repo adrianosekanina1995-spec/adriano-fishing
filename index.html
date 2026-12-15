@@ -110,12 +110,11 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 <div class="ns">
   <button data-a="tab:log" class="on" id="t-log"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg><span class="nl">Dnevnik</span></button>
   <button data-a="tab:ulovi" id="t-ulovi"><svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 16c4-6 10-8 16-6 3 1 5 3 7 6-2 3-4 5-7 6-6 2-12 0-16-6z"/><path d="M26 16l4-4v8z"/></svg><span class="nl">Ulovi</span></button>
-  <button data-a="tab:map" id="t-map"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span class="nl">Mapa</span></button>
 </div>
   <button data-a="new-catch" class="add" aria-label="Novi ulov"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <div class="ns">
+  <button data-a="tab:map" id="t-map"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span class="nl">Mapa</span></button>
   <button data-a="tab:wx" id="t-wx"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v1.5M3.5 7.5H2M4.6 4.1l1 1M12.4 4.1l-1 1"/><path d="M5.2 10.5a4 4 0 0 1 7.3-3.3"/><path d="M8.5 20h9a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.6 1.2A3 3 0 0 0 8.5 20z"/></svg><span class="nl">Uvjeti</span></button>
-  <button data-a="tab:stats" id="t-stats"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span class="nl">Statistika</span></button>
 </div>
 </div></nav>
 
@@ -275,11 +274,11 @@ const sizeTxt=c=>[c.kg!=null?fmtN(c.kg)+' kg':'',c.cm!=null?c.cm+' cm':''].filte
 const real=()=>catches.filter(c=>!c.blank);
 
 function render(){
-  const titles={log:'Dnevnik',ulovi:'Ulovi',map:'Mapa',wx:'Uvjeti',stats:'Statistika'};
+  const titles={log:'Dnevnik',ulovi:'Ulovi',map:'Mapa',wx:'Uvjeti',};
   document.body.classList.toggle('maptab',tab==='map');
   $('#title').textContent=titles[tab];
   $('#logo').classList.toggle('hide',tab!=='log');$('#brand').classList.toggle('hide',tab==='log');
-  for(const k of ['log','ulovi','map','wx','stats'])$('#t-'+k).classList.toggle('on',tab===k);
+  for(const k of ['log','ulovi','map','wx'])$('#t-'+k).classList.toggle('on',tab===k);
   $('#hdr').innerHTML='<div style="display:flex;gap:8px;align-items:center">'+((tab==='log'||tab==='wx')?locBtn():'')+'<button class="gear" data-a="settings" aria-label="Postavke"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>';
   if(omap){omap.remove();omap=null}
   if(bmap){bmapView={c:bmap.getCenter(),z:bmap.getZoom()};bmap.remove();bmap=null}
@@ -321,7 +320,12 @@ function catchRow(c,act){{
     </div></button>`}
 }
 
+let uloviMode='karta';try{uloviMode=localStorage.getItem('af_ulmode')||'karta'}catch(e){}
 function uloviView(){
+  const seg=`<div class="seg2">${[['karta','Karta'],['stat','Statistika']].map(([k,l])=>`<button class="${k===uloviMode?'on':''}" data-a="ulmode:${k}">${l}</button>`).join('')}</div>`;
+  return seg+(uloviMode==='stat'?statsView():uloviMap());
+}
+function uloviMap(){
   const r=real();
   if(!r.length)return '<div class="empty" style="margin-top:0"><b>Još nema ulova</b>Kad upišeš ulov s pozicijom, pojavit će se na karti.</div>';
   const onMap=r.filter(c=>{const s=spots.find(x=>x.id===c.spotId);return s&&s.lat!=null}).length;
@@ -655,8 +659,8 @@ function statsView(){
   <div class="sec">Vrste</div>${bars(bySp)}`;
 }
 let instP=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instP=e;if(tab==='stats')render()});
-window.addEventListener('appinstalled',()=>{instP=null;if(tab==='stats')render()});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instP=e;if(tab==='ulovi')render()});
+window.addEventListener('appinstalled',()=>{instP=null;if(tab==='ulovi')render()});
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function installBlock(){
@@ -1045,7 +1049,7 @@ async function saveSpot(id){
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const [a,v,w]=b.dataset.a.split(':');
-  if(a==='tab'){if(v==='moon'){v='wx';wxMode='mjesec';saveWxPrefs()}tab=v;render();window.scrollTo(0,0)}
+  if(a==='tab'){if(v==='stats'){v='ulovi';uloviMode='stat';try{localStorage.setItem('af_ulmode','stat')}catch(e){}}if(v==='moon'){v='wx';wxMode='mjesec';saveWxPrefs()}tab=v;render();window.scrollTo(0,0)}
   else if(a==='filter'){filter=b.dataset.a.slice(7);render()}
   else if(a==='new-catch')catchForm();
   else if(a==='new-spot')spotForm();
@@ -1069,6 +1073,7 @@ document.addEventListener('click',async e=>{
   else if(a==='hint-x'){try{localStorage.setItem('af_insthint','1')}catch(e){}render()}
   else if(a==='theme'){try{localStorage.setItem('af_tema',v)}catch(e){}document.documentElement.classList.toggle('blue',v!=='narancasta');AC=v==='narancasta'?'#F29A4A':'#12D6F5';settingsSheet();render()}
   else if(a==='install'){if(instP){instP.prompt();instP.userChoice.finally(()=>{instP=null;render()})}else installSheet()}
+  else if(a==='ulmode'){uloviMode=v;try{localStorage.setItem('af_ulmode',v)}catch(e){}render()}
   else if(a==='wxmode'){wxMode=v;saveWxPrefs();render()}
   else if(a==='wxchart'){wxChart=v;saveWxPrefs();loadWx()}
   else if(a==='mrange'){mRange=+v;try{localStorage.setItem('af_mrange',v)}catch(e){}render()}
