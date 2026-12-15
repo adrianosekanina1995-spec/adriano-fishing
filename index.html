@@ -313,7 +313,8 @@ function render(){
   $('#view').innerHTML=tab==='wx'?wxView():tab==='log'?logView():tab==='ulovi'?uloviView():tab==='map'?'<div id="bigmap" class="bigmap"></div><div class="mapbtns"><button class="btn" data-a="bgps">Moja lokacija</button><button class="btn" data-a="new-spot">+ Pozicija</button><button class="btn" data-a="imp-spots">Uvezi</button><input type="file" id="impS" class="hide"></div>':statsView();
   if(tab==='map')bigMap();
   if(tab==='wx')loadWx();
-  if(tab==='log')loadToday();
+  if(tab==='log'){loadToday();if(lastTab!=='log')animMoon()}
+  lastTab=tab;
   if(tab==='ulovi'&&$('#omap'))catchOverview();
 }
 
@@ -335,12 +336,21 @@ function logView(){
   if(!catches.length)return h+'<div class="empty"><b>Još nema unosa</b>Pritisni + i upiši prvi ulov. Upiši i izlaske bez ulova, bez njih statistika laže.<div style="margin-top:14px"><button class="btn" data-a="settings">Vrati podatke iz sigurnosne kopije</button></div></div>';
   return h+'<div class="list">'+list.map(catchRow).join('')+'</div>';
 }
+let moonAnim=null,lastTab=null;
+function animMoon(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const target=moon(Date.now()).age,dur=1400,t0=performance.now();moonAnim={age:0};
+  const step=now=>{const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3);moonAnim.age=target*e;
+    const el=$('#evmoon');if(el){el.innerHTML=moonSvg({age:moonAnim.age}).replace('width="42" height="42"','width="60" height="60"');el.style.transform=`rotate(${(-200*(1-e)).toFixed(1)}deg)`}
+    if(k<1&&tab==='log')requestAnimationFrame(step);else{moonAnim=null;if(el)el.style.transform=''}};
+  requestAnimationFrame(step);
+}
 function evHead(){
   const m=moon(Date.now()),full=new Date(Date.now()+m.toFull*864e5);
   const ws=new Date(full.getTime()-3*864e5),we=new Date(full.getTime()+3*864e5);
   const big=m.inWin?'U prozoru ±3 dana':m.toFull-3<1.5?'Prozor počinje sutra':'Prozor za '+Math.round(m.toFull-3)+' dana';
   const fullTxt=m.inWin&&m.age>P/2?'Pun mjesec je prošao':'Pun mjesec '+full.getDate()+'. '+MON[full.getMonth()];
-  return `<div class="evr">${moonSvg(m).replace('width="42" height="42"','width="60" height="60"')}<div><div class="k">Večeras · ${esc(m.name.toLowerCase())} ${m.ill}%</div><div class="big">${big}</div><div class="s">${fullTxt} · <span class="win">${ws.getDate()}.–${we.getDate()}. ${MON[we.getMonth()]}</span></div></div></div>`;
+  return `<div class="evr"><span id="evmoon" class="evmoon">${moonSvg(moonAnim?{age:moonAnim.age}:m).replace('width="42" height="42"','width="60" height="60"')}</span><div><div class="k">Večeras · ${esc(m.name.toLowerCase())} ${m.ill}%</div><div class="big">${big}</div><div class="s">${fullTxt} · <span class="win">${ws.getDate()}.–${we.getDate()}. ${MON[we.getMonth()]}</span></div></div></div>`;
 }
 function catchRow(c,act){{
     const u=pic(c.photo);const pc=u?`<img src="${u}" alt="">`:FISHSVG;
@@ -1436,6 +1446,7 @@ nav .add{width:52px;height:52px;border-radius:16px;background:var(--ink);color:v
 .wxday{font:500 13px Inter,sans-serif;color:var(--mu);display:flex;align-items:center;gap:6px;padding:14px 0 6px}
 </style>
 <style id="ink2">
+.evmoon{display:inline-flex;flex:none;will-change:transform}
 #shv{position:fixed;inset:0;z-index:1100;background:#0b0d14;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#shv .wfh{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--ln)}
 .shimg{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px}.shimg img{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.5);-webkit-user-select:none;pointer-events:none}
 .shacts{display:flex;gap:10px;padding:10px 16px}.shacts .btn.big{flex:1}
