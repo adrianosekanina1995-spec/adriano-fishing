@@ -313,7 +313,7 @@ function render(){
   $('#view').innerHTML=tab==='wx'?wxView():tab==='log'?logView():tab==='ulovi'?uloviView():tab==='map'?'<div id="bigmap" class="bigmap"></div><div class="mapbtns"><button class="btn" data-a="bgps">Moja lokacija</button><button class="btn" data-a="new-spot">+ Pozicija</button><button class="btn" data-a="imp-spots">Uvezi</button><input type="file" id="impS" class="hide"></div>':statsView();
   if(tab==='map')bigMap();
   if(tab==='wx')loadWx();
-  if(tab==='log'){loadToday();if(lastTab!=='log')animMoon()}
+  if(tab==='log'){if(lastTab!=='log'){tideAnim=true;animMoon()}loadToday()}
   lastTab=tab;
   if(tab==='ulovi'&&$('#omap'))catchOverview();
 }
@@ -336,7 +336,7 @@ function logView(){
   if(!catches.length)return h+'<div class="empty"><b>Još nema unosa</b>Pritisni + i upiši prvi ulov. Upiši i izlaske bez ulova, bez njih statistika laže.<div style="margin-top:14px"><button class="btn" data-a="settings">Vrati podatke iz sigurnosne kopije</button></div></div>';
   return h+'<div class="list">'+list.map(catchRow).join('')+'</div>';
 }
-let moonAnim=null,lastTab=null;
+let moonAnim=null,lastTab=null,tideAnim=false;
 function animMoon(){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const target=moon(Date.now()).age,dur=1400,t0=performance.now();moonAnim={age:0};
@@ -559,7 +559,7 @@ async function loadToday(){
       const X=t=>(t-a)/(b-a)*390,Y=v=>8+(mx-v)/sp*48;
       const d=idx.map((k,j)=>(j?'L':'M')+X(T[k]).toFixed(1)+' '+Y(V[k]).toFixed(1)).join('');
       const nv=at(T,V,now),nx=X(now).toFixed(1),ny=Y(nv).toFixed(1);
-      tide=`<svg viewBox="0 0 390 64" preserveAspectRatio="none"><path d="${d}L390 64L0 64z" fill="${AC}" opacity=".08"/><path d="${d}" fill="none" stroke="${AC}" stroke-width="2" vector-effect="non-scaling-stroke"/><line x1="${nx}" x2="${nx}" y1="0" y2="64" stroke="#eef0f5" stroke-opacity=".45" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/></svg><div style="position:relative;height:0"><span style="position:absolute;left:calc(${(now-a)/(b-a)*100}% - 4px);top:${-64+(+ny)-4}px;width:8px;height:8px;border-radius:4px;background:#eef0f5"></span></div>`;
+      const midY=((Y(mx)+Y(mn))/2).toFixed(1);tide=`<svg viewBox="0 0 390 64" preserveAspectRatio="none"${tideAnim?' class="tanim"':''}><g class="tg" style="transform-origin:0 ${midY}px"><path d="${d}L390 64L0 64z" fill="${AC}" opacity=".08"/><path d="${d}" fill="none" stroke="${AC}" stroke-width="2" vector-effect="non-scaling-stroke"/></g><line x1="${nx}" x2="${nx}" y1="0" y2="64" stroke="#eef0f5" stroke-opacity=".45" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/></svg><div style="position:relative;height:0"><span class="tdot" style="position:absolute;left:calc(${(now-a)/(b-a)*100}% - 4px);top:${-64+(+ny)-4}px;width:8px;height:8px;border-radius:4px;background:#eef0f5"></span></div>`;
       const ex=extremes(T,V.map(v=>v??0)).filter(e=>e.t>now).slice(0,3);
       tide+=`<div class="evtl"><span>Sada <b>${up?'raste':'pada'}</b></span>${ex.map(e=>`<span>${e.hi?'Plima':'Oseka'} <b>${hm(e.t)}</b></span>`).join('')}</div>`}
     const sm=seaMeasured(D),sst=at(T,m.sea_surface_temperature||[],now);
@@ -572,7 +572,7 @@ async function loadToday(){
   let extra='';
   if(j&&j.upozorenje)extra+=`<div class="card dwarn" style="margin:0 -18px;border-radius:0;border-width:1px 0 0"><b>Upozorenje DHMZ za Jadran</b><div class="tsub">${esc(j.upozorenje)}</div></div>`;
   if(!tide&&!facts.length){el.innerHTML=evHead()+'<div class="lbl" style="padding:16px 0">Plima i prognoza trenutno nisu dostupne. Provjeri internet.</div>';return}
-  el.innerHTML=evHead()+`${S.old?`<div class="lbl" style="margin-top:8px">Bez interneta · podaci od ${hm(S.old)}</div>`:''}<div class="evtide">${tide}</div>${facts.length?`<div class="facts">${facts.join('')}</div>`:''}${extra}<button class="evmore" data-a="tab:wx">Prognoza i DHMZ${st?' · '+esc(st.ime):''} ›</button>`;
+  if(tide)setTimeout(()=>{tideAnim=false},50);el.innerHTML=evHead()+`${S.old?`<div class="lbl" style="margin-top:8px">Bez interneta · podaci od ${hm(S.old)}</div>`:''}<div class="evtide">${tide}</div>${facts.length?`<div class="facts">${facts.join('')}</div>`:''}${extra}<button class="evmore" data-a="tab:wx">Prognoza i DHMZ${st?' · '+esc(st.ime):''} ›</button>`;
 }
 async function loadJadran(){const d=await getDhmz();const el=$('#jadran');if(!el||!d)return;const j=d.jadran;let h='';
   const sm=seaMeasured(d);if(sm)h+=`<div class="card dcard"><b>Izmjerena temperatura mora · ${esc(sm.ime)}</b><div class="tsub">${fx(sm.temp)} °C u ${esc(sm.sat)} h · DHMZ${sm.km>3?' · '+sm.km+' km od lokacije':''}</div></div>`;
@@ -1446,6 +1446,9 @@ nav .add{width:52px;height:52px;border-radius:16px;background:var(--ink);color:v
 .wxday{font:500 13px Inter,sans-serif;color:var(--mu);display:flex;align-items:center;gap:6px;padding:14px 0 6px}
 </style>
 <style id="ink2">
+.tanim .tg{animation:tgrow 1s cubic-bezier(.2,.8,.2,1) both .15s}@keyframes tgrow{from{transform:scaleY(.02)}to{transform:scaleY(1)}}
+.tanim~div .tdot,.evtide:has(.tanim) .tdot{animation:tfade .4s ease both 1.05s}@keyframes tfade{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.tanim .tg,.evtide .tdot{animation:none!important}}
 .evmoon{display:inline-flex;flex:none;will-change:transform}
 #shv{position:fixed;inset:0;z-index:1100;background:#0b0d14;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#shv .wfh{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px;border-bottom:1px solid var(--ln)}
 .shimg{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px}.shimg img{max-width:100%;max-height:100%;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.5);-webkit-user-select:none;pointer-events:none}
