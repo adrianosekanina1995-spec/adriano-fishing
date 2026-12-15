@@ -216,6 +216,13 @@ const BOTT=['Kamen','Pijesak','Posidonija','Mulj','Šljunak'];
 const FISH=['Lubin','Orada','Lignja','Sipa','Hobotnica','Škarpina','Ugor','Fratar','Šarag','Pic','Gof','Palamida','Luc','Tuna','Lokarda','Skuša','Ušata','Salpa','Cipal','Zubatac','Kantar','Arbun','Trlja','Iglica','Lica','Murina','Kirnja','Bukva','Knez','Pirka','Vrana','Kavala','Ovčica','Tabinja','Totan','Gavun','Strijelka','Lampuga','Ugotica'];
 const DUAL={Lubin:'Brancin',Orada:'Komarča',Trlja:'Barbun',Ušata:'Ukljata',Ugor:'Gruj',Tuna:'Tunj'};
 const fLbl=n=>DUAL[n]?n+' / '+DUAL[n]:n;
+const WU={kmh:['km/h',1],kn:['čv',1/1.852],ms:['m/s',1/3.6],bf:['Bf',0]};
+let UW='kmh';try{UW=localStorage.getItem('af_uw')||'kmh';if(!WU[UW])UW='kmh'}catch(e){}
+const BFT=[1,6,12,20,29,39,50,62,75,89,103,118];
+const wnum=k=>k==null?null:UW==='bf'?BFT.filter(x=>k>=x).length:k*WU[UW][1];
+const wv=k=>k==null?'':UW==='bf'?String(wnum(k)):String(Math.round(wnum(k)));
+const wl=()=>WU[UW][0];
+const wsU=k=>UW==='bf'?wv(k)+' Bf':wv(k)+' '+wl();
 const FALIAS={brancin:'Lubin',agač:'Lubin',komarča:'Orada',komarca:'Orada',barbun:'Trlja',ukljata:'Ušata',gruj:'Ugor',tunj:'Tuna',skarpina:'Škarpina',gavuni:'Gavun'};
 function myFish(){let a=[];try{a=JSON.parse(localStorage.getItem('af_fish')||'[]')}catch(e){}return a}
 function canonFish(n){n=String(n||'').trim().replace(/\s+/g,' ');if(!n)return '';const lo=n.toLowerCase();if(FALIAS[lo])return FALIAS[lo];
@@ -489,7 +496,7 @@ function condCharts(S,from,to,now,nowL,pick){
     <div class="lbl">${ex.filter(e=>e.t>now).slice(0,4).map(e=>(e.hi?'Plima ':'Oseka ')+esc(DAYS[new Date(e.t).getDay()])+' '+hm(e.t)).join(' · ')}</div></div>`)}
   if((!pick||pick==='vjetar')&&w&&w.wind_speed_10m){const cur=at(w.T,w.wind_speed_10m,now),dir=at(w.T,w.wind_direction_10m,now),gu=at(w.T,w.wind_gusts_10m,now);
     const arrows=w.T.map((t,i)=>({t,dir:w.wind_direction_10m[i]})).filter((r,i)=>new Date(r.t).getHours()%(to-from>3.2*864e5?12:3)===0&&r.dir!=null);
-    out.push(`<div class="card ch"><div class="top"><b>Vjetar</b><span class="lbl">${cur!=null?esc(windName(dir).replace(/^./,x=>x.toUpperCase()))+' '+Math.round(cur)+' km/h'+(gu?' · udari '+Math.round(gu):''):''}</span></div>${chart({T:w.T,from,to,now,nowL,label:'Vjetar',zero:true,fmt:v=>Math.round(v)+'',series:[{v:w.wind_gusts_10m,c:'#8FA3B2',dash:1,w:1.5,n:'Udari',u:' km/h'},{v:w.wind_speed_10m,c:'#7FD8B0',fill:1,n:'Vjetar',u:' km/h'}],tip:gi=>{const d=w.wind_direction_10m[gi];return [d==null?'':windName(d).replace(/^./,x=>x.toUpperCase())]},arrows})}<div class="lbl">km/h · puna linija brzina, isprekidana udari, strelice smjer puhanja</div></div>`)}
+    out.push(`<div class="card ch"><div class="top"><b>Vjetar</b><span class="lbl">${cur!=null?esc(windName(dir).replace(/^./,x=>x.toUpperCase()))+' '+wsU(cur)+(gu?' · udari '+wv(gu):''):''}</span></div>${chart({T:w.T,from,to,now,nowL,label:'Vjetar',zero:true,fmt:v=>Math.round(v)+'',series:[{v:w.wind_gusts_10m.map(wnum),c:'#8FA3B2',dash:1,w:1.5,n:'Udari',u:' '+wl()},{v:w.wind_speed_10m.map(wnum),c:'#7FD8B0',fill:1,n:'Vjetar',u:' '+wl()}],tip:gi=>{const d=w.wind_direction_10m[gi];return [d==null?'':windName(d).replace(/^./,x=>x.toUpperCase())]},arrows})}<div class="lbl">${wl()} · puna linija brzina, isprekidana udari, strelice smjer puhanja</div></div>`)}
   if((!pick||pick==='valovi')&&m&&m.wave_height&&m.wave_height.some(v=>v!=null)){const cur=at(m.T,m.wave_height,now);
     out.push(`<div class="card ch"><div class="top"><b>Valovi <span class="lbl">m</span></b><span class="lbl">${cur!=null?fx(cur)+' m':''}</span></div>${chart({T:m.T,from,to,now,nowL,label:'Visina valova',zero:true,fmt:v=>fx(v),series:[{v:m.wave_height,c:'#74c6ee',fill:1,n:'Valovi',f:v=>fx(v),u:' m'}]})}</div>`)}
   if((!pick||pick==='tlak')&&w&&w.pressure_msl){const cur=at(w.T,w.pressure_msl,now),prev=at(w.T,w.pressure_msl,now-3*36e5);
@@ -524,7 +531,7 @@ function nearest(list,lat,lng,max){let b=null,bd=max||1e9;(list||[]).forEach(x=>
 function dhmzBlock(d){
   if(!d)return '';const o=[];
   const st=d.postaje&&nearest(d.postaje.lista,LOC.lat,LOC.lng,60);
-  if(st){const w=st.vjetarSmjer==='C'||!st.vjetarMs?'tiho':(DIRN[st.vjetarSmjer]||st.vjetarSmjer)+' '+Math.round(st.vjetarMs*3.6)+' km/h';
+  if(st){const w=st.vjetarSmjer==='C'||!st.vjetarMs?'tiho':(DIRN[st.vjetarSmjer]||st.vjetarSmjer)+' '+wsU(st.vjetarMs*3.6);
     o.push(`<div class="card dcard"><div class="top"><b>DHMZ mjerenje · ${esc(st.ime)}</b><span class="lbl">${esc(d.postaje.sat)} h</span></div><div class="tsub">${[st.temp!=null?fx(st.temp)+' °C':'',w,st.tlak?Math.round(st.tlak)+' hPa'+(st.tlakTend>0.5?' ↑':st.tlakTend<-0.5?' ↓':''):'',st.vrijeme].filter(Boolean).map(esc).join(' · ')}</div></div>`)}
   const j=d.jadran;if(j&&j.upozorenje)o.push(`<div class="card dwarn"><b>Upozorenje DHMZ za Jadran</b><div class="tsub">${esc(j.upozorenje)}</div></div>`);
   return o.join('');
@@ -548,7 +555,7 @@ async function loadToday(){
     const sm=seaMeasured(D),sst=at(T,m.sea_surface_temperature||[],now);
     if(sm)facts.push(`<div><div class="v">${fx(sm.temp)} °C</div><div class="l">More · DHMZ</div></div>`);else if(sst!=null)facts.push(`<div><div class="v">${fx(sst)} °C</div><div class="l">More</div></div>`)}
   if(w&&w.wind_speed_10m){const T=w.T,ws=at(T,w.wind_speed_10m,now),wd=at(T,w.wind_direction_10m,now),gu=at(T,w.wind_gusts_10m,now);
-    if(ws!=null)facts.push(`<div><div class="v">${ws<5?'Tiho':esc(windName(wd).replace(/^./,x=>x.toUpperCase()))+' '+Math.round(ws)}</div><div class="l">${ws<5?Math.round(ws)+' km/h':'km/h'+(gu?' · udari '+Math.round(gu):'')}</div></div>`);
+    if(ws!=null)facts.push(`<div><div class="v">${ws<5?'Tiho':esc(windName(wd).replace(/^./,x=>x.toUpperCase()))+' '+wv(ws)}</div><div class="l">${ws<5?wsU(ws):wl()+(gu?' · udari '+wv(gu):'')}</div></div>`);
     const cur=at(T,w.temperature_2m||[],now),code=at(T,w.weather_code||[],now);
     if(cur!=null)facts.push(`<div><div class="v">${Math.round(cur)} °C</div><div class="l">${esc(WMO(code))}</div></div>`)}
   const st=D&&D.postaje&&nearest(D.postaje.lista,LOC.lat,LOC.lng,60),j=D&&D.jadran;
@@ -606,7 +613,7 @@ function condTxt(c,long){
   const k=c.cond;
   if(k&&k.tide){let t='More '+(k.tide.up?'raste ↑':'pada ↓');if(k.tide.next)t+=', '+(k.tide.next.hi?'plima':'oseka')+' '+hm(k.tide.next.t);if(long)t+=' ('+(k.tide.cm>0?'+':'')+k.tide.cm+' cm)';p.push(t)}
   if(k&&k.sst!=null)p.push(String(k.sst).replace('.',',')+' °C');
-  if(k&&k.wind){let t=(k.wind.kmh<5?'Bez vjetra':windName(k.wind.dir).replace(/^./,x=>x.toUpperCase())+' '+k.wind.kmh+' km/h');if(long&&k.wind.gust>k.wind.kmh+5)t+=' (udari '+k.wind.gust+')';p.push(t)}
+  if(k&&k.wind){let t=(k.wind.kmh<5?'Bez vjetra':windName(k.wind.dir).replace(/^./,x=>x.toUpperCase())+' '+wsU(k.wind.kmh));if(long&&k.wind.gust>k.wind.kmh+5)t+=' (udari '+wv(k.wind.gust)+')';p.push(t)}
   if(!k&&c.ts&&Date.now()-c.ts<85*864e5)p.push('uvjeti se učitavaju…');
   return p.join(' · ');
 }
@@ -686,10 +693,10 @@ async function loadWx(){
   if(wxRes==='d'){const D=f.daily;
     head='<div class="wxh wxd"><span>Dan</span><span></span><span>Temp.</span><span>Kiša mm</span><span>Vjetar</span><span>hPa</span><span>More</span></div>';
     D.time.forEach((t,i)=>{const ts=new Date(t+'T12:00').getTime();
-      const dn=dayName(ts);rows.push(`<div class="wxr wxd"><b>${esc(dn.replace(/\. \S+$/,'.'))}</b>${wxIcon(D.weather_code[i],1)}<span><b>${Math.round(D.temperature_2m_max[i])}°</b> <span class="mu">${Math.round(D.temperature_2m_min[i])}°</span></span><span class="rain">${D.precipitation_sum[i]>=0.1?fx(D.precipitation_sum[i]):'–'}${D.precipitation_probability_max[i]?'<small>'+D.precipitation_probability_max[i]+'%</small>':''}</span><span class="wnd"><span>${arrow(D.wind_direction_10m_dominant[i])} <b>${Math.round(D.wind_speed_10m_max[i])}</b><span class="mu">/${Math.round(D.wind_gusts_10m_max[i])}</span></span><small>${esc(windName(D.wind_direction_10m_dominant[i]))}</small></span><span class="prs">${prsDay(new Date(ts).toDateString())}</span><span class="sea">${sea(ts)}</span></div>`)});
+      const dn=dayName(ts);rows.push(`<div class="wxr wxd"><b>${esc(dn.replace(/\. \S+$/,'.'))}</b>${wxIcon(D.weather_code[i],1)}<span><b>${Math.round(D.temperature_2m_max[i])}°</b> <span class="mu">${Math.round(D.temperature_2m_min[i])}°</span></span><span class="rain">${D.precipitation_sum[i]>=0.1?fx(D.precipitation_sum[i]):'–'}${D.precipitation_probability_max[i]?'<small>'+D.precipitation_probability_max[i]+'%</small>':''}</span><span class="wnd"><span>${arrow(D.wind_direction_10m_dominant[i])} <b>${wv(D.wind_speed_10m_max[i])}</b><span class="mu">/${wv(D.wind_gusts_10m_max[i])}</span></span><small>${esc(windName(D.wind_direction_10m_dominant[i]))}</small></span><span class="prs">${prsDay(new Date(ts).toDateString())}</span><span class="sea">${sea(ts)}</span></div>`)});
     {const from=now-3*36e5,to=now+7*864e5,HT=f.hourly.time.map(t=>new Date(t).getTime());const pick=`<div class="chips" style="margin-bottom:8px">${WXC.map(([k,l])=>`<button class="chip${k===wxChart?' on':''}" data-a="wxchart:${k}">${l}</button>`).join('')}</div>`;
     const main=wxChart==='temp'?`<div class="card wxmain"><div class="top"><b>${sp[1]}</b><span class="lbl">temperatura i kiša</span></div>${chart({T:HT,from,to,now,nowL:'sada',h:150,label:'Temperatura i kiša',fmt:v=>Math.round(v)+'°',bars:{v:f.hourly.precipitation,c:'#a3a9b8',n:'Kiša'},series:[{v:f.hourly.temperature_2m,c:AC,w:2.2,n:'Zrak',f:v=>fx(v),u:' °C'}]})}</div>`:condCharts(S,from,to,now,'sada',wxChart).replace('<div class="card ch">','<div class="card ch wxmain">');
-    e2.innerHTML=`${f._old?oldNote(f._old):''}${pick}${main}${wxChart==='vjetar'||wxChart==='valovi'?windyBlock():''}<div class="card wxc">${head}${rows.join('')}</div><div class="lbl" style="margin-top:8px">Vjetar u km/h. Temperatura mora do 8 dana unaprijed. ${wxNote()}</div>`;return}}
+    e2.innerHTML=`${f._old?oldNote(f._old):''}${pick}${main}${wxChart==='vjetar'||wxChart==='valovi'?windyBlock():''}<div class="card wxc">${head}${rows.join('')}</div><div class="lbl" style="margin-top:8px">Vjetar u ${UW==='bf'?'Boforima':wl()}. Temperatura mora do 8 dana unaprijed. ${wxNote()}</div>`;return}}
   let T,src,step,useH=true;
   if(wxRes==='30m'&&f.minutely_15){src=f.minutely_15;T=src.time.map(t=>new Date(t).getTime());step=2;useH=false}
   else{src=f.hourly;T=src.time.map(t=>new Date(t).getTime());step=wxRes==='3h'?3:1}
@@ -707,17 +714,17 @@ async function loadWx(){
      after.forEach(e=>rows.push(tr(e)))}
     let pr=src.precipitation[i]||0;if(useH&&step===3){pr=(src.precipitation[i]||0)+(src.precipitation[i+1]||0)+(src.precipitation[i+2]||0)}else if(!useH){pr=(src.precipitation[i]||0)+(src.precipitation[i+1]||0)}
     const pp=at(HT,H.precipitation_probability,t);
-    rows.push(`<div class="wxr"><b>${hm(t)}</b>${wxIcon(src.weather_code[i],at(HT,H.is_day||[],t)??1)}<span><b>${src.temperature_2m[i]!=null?Math.round(src.temperature_2m[i])+'°':''}</b></span><span class="rain">${pr>=0.1?fx(pr):'–'}${pp?'<small>'+pp+'%</small>':''}</span><span class="wnd"><span>${arrow(src.wind_direction_10m[i])} <b>${Math.round(src.wind_speed_10m[i]??0)}</b><span class="mu">/${Math.round(src.wind_gusts_10m[i]??0)}</span></span><small>${esc(windName(src.wind_direction_10m[i]??0))}</small></span><span class="prs">${prs(t)}</span><span class="sea">${sea(t)}</span></div>`)}
+    rows.push(`<div class="wxr"><b>${hm(t)}</b>${wxIcon(src.weather_code[i],at(HT,H.is_day||[],t)??1)}<span><b>${src.temperature_2m[i]!=null?Math.round(src.temperature_2m[i])+'°':''}</b></span><span class="rain">${pr>=0.1?fx(pr):'–'}${pp?'<small>'+pp+'%</small>':''}</span><span class="wnd"><span>${arrow(src.wind_direction_10m[i])} <b>${wv(src.wind_speed_10m[i]??0)}</b><span class="mu">/${wv(src.wind_gusts_10m[i]??0)}</span></span><small>${esc(windName(src.wind_direction_10m[i]??0))}</small></span><span class="prs">${prs(t)}</span><span class="sea">${sea(t)}</span></div>`)}
   const to=now+sp[0]*864e5,from=now-3*36e5;
   const tChart=chart({T:HT,from,to,now,nowL:'sada',h:150,label:'Temperatura i kiša',fmt:v=>Math.round(v)+'°',bars:{v:H.precipitation,c:'#a3a9b8',n:'Kiša'},series:[{v:H.temperature_2m,c:AC,w:2.2,n:'Zrak',f:v=>fx(v),u:' °C'}]});
   const pv=at(PT,PV,now),pv3=at(PT,PV,now-3*36e5),ws=at(HT,H.wind_speed_10m,now),wd=at(HT,H.wind_direction_10m,now),gu=at(HT,H.wind_gusts_10m,now);
   const D=await getDhmz();const sm=seaMeasured(D);const sv=sm?sm.temp:at(mT,mS,now);
-  const mini=`<div class="card mini"><div><div class="v">${ws==null?'–':ws<5?'Tiho':esc(windName(wd).replace(/^./,x=>x.toUpperCase()))+' '+Math.round(ws)}</div><div class="l">${gu!=null?'udari '+Math.round(gu)+' km/h':'km/h'}</div></div><div><div class="v">${pv!=null?Math.round(pv)+' hPa':'–'}</div><div class="l">${pv3==null?'tlak':pv-pv3>0.7?'raste':pv-pv3<-0.7?'pada':'stabilan'}</div></div><div><div class="v">${sv!=null?fx(sv)+' °C':'–'}</div><div class="l">more${sm?' · DHMZ':''}</div></div></div>`;
+  const mini=`<div class="card mini"><div><div class="v">${ws==null?'–':ws<5?'Tiho':esc(windName(wd).replace(/^./,x=>x.toUpperCase()))+' '+wv(ws)}</div><div class="l">${gu!=null?'udari '+wsU(gu):wl()}</div></div><div><div class="v">${pv!=null?Math.round(pv)+' hPa':'–'}</div><div class="l">${pv3==null?'tlak':pv-pv3>0.7?'raste':pv-pv3<-0.7?'pada':'stabilan'}</div></div><div><div class="v">${sv!=null?fx(sv)+' °C':'–'}</div><div class="l">more${sm?' · DHMZ':''}</div></div></div>`;
   if(!$('#wx')||tab!=='wx')return;
   const pick=`<div class="chips" style="margin-bottom:8px">${WXC.map(([k,l])=>`<button class="chip${k===wxChart?' on':''}" data-a="wxchart:${k}">${l}</button>`).join('')}</div>`;
   const main=wxChart==='temp'?`<div class="card wxmain"><div class="top"><b>${sp[1]}</b><span class="lbl">temperatura i kiša</span></div>${tChart}<div class="wxleg"><span><i style="background:${AC}"></i>Temperatura</span><span><i style="background:#a3a9b8;opacity:.6"></i>Kiša mm/h</span></div></div>`:condCharts(S,from,to,now,'sada',wxChart).replace('<div class="card ch"><div class="top"><b>',`<div class="card ch wxmain"><div class="lbl" style="margin-bottom:2px">${sp[1]}</div><div class="top"><b>`);
   e2.innerHTML=`${f._old?oldNote(f._old):''}${pick}${main}${wxChart==='vjetar'||wxChart==='valovi'?windyBlock():''}
-  ${mini}<div class="card wxc">${head}${rows.join('')}</div><div class="lbl" style="margin-top:8px">Vjetar u km/h: brzina / udari, strelica pokazuje kamo puše. Tlak u hPa, strelica pokazuje raste li ili pada u zadnja 3 sata. ${wxRes==='30m'?'Prikaz po 30 min za 3 dana. ':''}${wxNote()}</div>`;
+  ${mini}<div class="card wxc">${head}${rows.join('')}</div><div class="lbl" style="margin-top:8px">Vjetar u ${UW==='bf'?'Boforima':wl()}: brzina / udari, strelica pokazuje kamo puše. Tlak u hPa, strelica pokazuje raste li ili pada u zadnja 3 sata. ${wxRes==='30m'?'Prikaz po 30 min za 3 dana. ':''}${wxNote()}</div>`;
 }
 const oldNote=at=>{const d=new Date(at);return `<div class="card oldn">Nema interneta. Prikazana je zadnja spremljena prognoza od ${esc(dayName(at).toLowerCase())} u ${hm(at)}.</div>`};
 function wxNote(){return 'Izvor: Open-Meteo (ICON, ECMWF). Prva 2–3 dana su pouzdana, nakon 5 dana samo okvirno.'}
@@ -803,7 +810,7 @@ async function shareCatch(id){
   const k=c.cond||{},pills=[];
   if(c.moonIll!=null)pills.push({moon:moon(c.ts),t:c.moonIll+'%'});
   if(k.tide)pills.push({t:k.tide.up?'Plima raste':'More pada'});
-  if(k.wind)pills.push({t:k.wind.kmh<5?'Bez vjetra':windName(k.wind.dir).replace(/^./,x=>x.toUpperCase())+' '+k.wind.kmh+' km/h'});
+  if(k.wind)pills.push({t:k.wind.kmh<5?'Bez vjetra':windName(k.wind.dir).replace(/^./,x=>x.toUpperCase())+' '+wsU(k.wind.kmh)});
   if(k.sst!=null)pills.push({t:'More '+fx(k.sst)+' °C'});
   g.font='500 36px '+F;const ph=72,gap=14;const rows=[[]];let rw=0;
   for(const p of pills){p.w=g.measureText(p.t).width+48+(p.moon?52:0);if(rw+p.w>W-2*L&&rows[rows.length-1].length){rows.push([]);rw=0}rows[rows.length-1].push(p);rw+=p.w+gap}
@@ -846,6 +853,7 @@ function settingsSheet(){
   <div class="sec">Uvoz pozicija</div><div class="card"><div class="lbl" style="margin-bottom:10px">Iz Fishing Pointsa ili druge aplikacije izvezi pozicije kao GPX, KML ili KMZ datoteku, pa je ovdje odaberi.</div><button class="btn" data-a="imp-spots">Odaberi datoteku</button><input type="file" id="impS" class="hide"></div>
   ${backup()}
   <div class="sec">Lokacija prognoze</div><div class="card"><div class="top"><span>${esc(LOC.name)}</span><button class="btn" data-a="pick-loc">Promijeni</button></div></div>
+  <div class="sec">Jedinica za vjetar</div><div class="chips">${[['kmh','km/h'],['kn','Čvorovi'],['ms','m/s'],['bf','Bofori']].map(([k,l])=>`<button class="chip${k===UW?' on':''}" data-a="unit-w:${k}">${l}</button>`).join('')}</div><div class="lbl" style="margin-top:6px">DHMZ pomorska prognoza piše vjetar u čvorovima.</div>
   <div class="sec">Tema</div><div class="chips"><button class="chip${blue?' on':''}" data-a="theme:plava">Plava</button><button class="chip${blue?'':' on'}" data-a="theme:narancasta">Narančasta</button></div>
   <div class="after"></div>`);
 }
@@ -1266,6 +1274,7 @@ document.addEventListener('click',async e=>{
   else if(a==='bgps')bigGps();
   else if(a==='pick-loc')locSheet();
   else if(a==='settings')settingsSheet();
+  else if(a==='unit-w'){UW=v;try{localStorage.setItem('af_uw',v)}catch(e){}settingsSheet();render()}
   else if(a==='hint-x'){try{localStorage.setItem('af_insthint','1')}catch(e){}render()}
   else if(a==='theme'){try{localStorage.setItem('af_tema',v)}catch(e){}document.documentElement.classList.toggle('blue',v!=='narancasta');AC=v==='narancasta'?'#F29A4A':'#12D6F5';settingsSheet();render()}
   else if(a==='install'){if(instP){instP.prompt();instP.userChoice.finally(()=>{instP=null;render()})}else installSheet()}
