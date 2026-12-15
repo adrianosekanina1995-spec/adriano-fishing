@@ -281,7 +281,7 @@ function render(){
   $('#title').textContent=titles[tab];
   $('#logo').classList.toggle('hide',tab!=='log');$('#brand').classList.toggle('hide',tab==='log');
   for(const k of ['log','ulovi','map','wx','moon','stats'])$('#t-'+k).classList.toggle('on',tab===k);
-  $('#hdr').innerHTML=(tab==='log'||tab==='wx')?locBtn():'';
+  $('#hdr').innerHTML='<div style="display:flex;gap:8px;align-items:center">'+((tab==='log'||tab==='wx')?locBtn():'')+'<button class="gear" data-a="settings" aria-label="Postavke"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>';
   if(omap){omap.remove();omap=null}
   if(bmap){bmapView={c:bmap.getCenter(),z:bmap.getZoom()};bmap.remove();bmap=null}
   $('#view').innerHTML=tab==='wx'?wxView():tab==='log'?logView():tab==='ulovi'?uloviView():tab==='map'?'<div id="bigmap" class="bigmap"></div><div class="mapbtns"><button class="btn" data-a="bgps">Moja lokacija</button><button class="btn" data-a="new-spot">+ Pozicija</button><button class="btn" data-a="imp-spots">Uvezi</button><input type="file" id="impS" class="hide"></div>':tab==='moon'?moonView():statsView();
@@ -296,11 +296,13 @@ function logView(){
   const r=real(), rel=r.filter(c=>c.released).length;
   let h=`<div class="card ev" id="today">${evHead()}<div class="evtide"><div class="lbl" style="padding:20px 18px">Učitavam plimu, vjetar i more…</div></div></div>`;
   if(r.length)h+=`<div class="srow"><span><b>${r.length}</b>${r.length%10===1&&r.length%100!==11?'ulov':'ulova'}</span><span><b>${new Set(r.map(c=>c.spotId).filter(Boolean)).size}</b>${(n=>n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'pozicije':'pozicija')(new Set(r.map(c=>c.spotId).filter(Boolean)).size)}</span><span><b>${Math.round(rel/r.length*100)} %</b>pušteno</span></div>`;
+  let hid=false;try{hid=!!localStorage.getItem('af_insthint')}catch(e){}
+  if(!isStandalone()&&!hid)h+=`<div class="card hint"><button class="hintb" data-a="install"><b>Dodaj app na zaslon</b><span class="lbl">Otvara se preko ikone, preko cijelog zaslona</span></button><button class="x sm" data-a="hint-x" aria-label="Zatvori">${X}</button></div>`;
   const used=['Sve',...TECH.filter(t=>catches.some(c=>c.tech===t))];
   if(!used.includes(filter))filter='Sve';
   if(catches.length)h+='<div class="chips">'+used.map(t=>`<button class="chip${t===filter?' on':''}" data-a="filter:${esc(t)}">${esc(t)}</button>`).join('')+'</div>';
   const list=catches.filter(c=>filter==='Sve'||c.tech===filter).sort((a,b)=>(b.ts||0)-(a.ts||0));
-  if(!catches.length)return h+'<div class="empty"><b>Još nema unosa</b>Pritisni + i upiši prvi ulov. Upiši i izlaske bez ulova, bez njih statistika laže.<div style="margin-top:14px"><button class="btn" data-a="tab:stats">Vrati podatke iz sigurnosne kopije</button></div></div>';
+  if(!catches.length)return h+'<div class="empty"><b>Još nema unosa</b>Pritisni + i upiši prvi ulov. Upiši i izlaske bez ulova, bez njih statistika laže.<div style="margin-top:14px"><button class="btn" data-a="settings">Vrati podatke iz sigurnosne kopije</button></div></div>';
   return h+'<div class="list">'+list.map(catchRow).join('')+'</div>';
 }
 function evHead(){
@@ -626,7 +628,7 @@ function bars(obj){
   const mx=e[0][1];return e.map(([k,v])=>`<div class="bar"><span class="sub">${esc(k)}</span><i style="width:${Math.max(4,v/mx*100)}%"></i><span>${v}</span></div>`).join('');
 }
 function statsView(){
-  if(!catches.length)return '<div class="empty"><b>Statistika čeka podatke</b>Nakon 20 do 30 unosa ovdje ćeš vidjeti koje pozicije, tehnike i mjesečeve faze stvarno donose ribu.</div>'+backup()+installBlock();
+  if(!catches.length)return '<div class="empty"><b>Statistika čeka podatke</b>Nakon 20 do 30 unosa ovdje ćeš vidjeti koje pozicije, tehnike i mjesečeve faze stvarno donose ribu.</div>';
   const grp=f=>{const g={};catches.filter(f).forEach(c=>{const k=c.moonIn?'in':'out';g[k]=g[k]||{n:0,b:0};c.blank?g[k].b++:g[k].n++});return g};
   const g=grp(()=>true), pct=x=>x&&(x.n+x.b)?Math.round(x.n/(x.n+x.b)*100)+'%':'–';
   const bySpot={},byTech={},bySp={};
@@ -637,7 +639,7 @@ function statsView(){
   <div class="lbl" style="margin-top:8px">${catches.length<30?'Premalo unosa za zaključak ('+catches.length+'). Pravi odgovor tek nakon 30+ izlazaka, uključujući one bez ulova.':'Usporedba se temelji na '+catches.length+' unosa.'}</div>
   <div class="sec">Pozicije po ulovu</div>${bars(bySpot)}
   <div class="sec">Tehnike</div>${bars(byTech)}
-  <div class="sec">Vrste</div>${bars(bySp)}${backup()}${installBlock()}`;
+  <div class="sec">Vrste</div>${bars(bySp)}`;
 }
 let instP=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instP=e;if(tab==='stats')render()});
@@ -657,6 +659,17 @@ function installSheet(){
   else if(isIOS())b=step(1,'Dodirni Podijeli '+shareIc,'Ikona kvadrata sa strelicom, dolje na sredini u Safariju (ili gore desno na iPadu).')+step(2,'Odaberi „Dodaj na početni zaslon”','Ako ga ne vidiš, pomakni popis prema dolje.')+step(3,'Dodirni „Dodaj”','Ikona Adriano Fishing pojavit će se na zaslonu.');
   else b=step(1,'Otvori izbornik preglednika','Tri točkice ⋮ gore desno.')+step(2,'Odaberi „Instaliraj aplikaciju” ili „Dodaj na početni zaslon”','Naziv ovisi o pregledniku.')+step(3,'Potvrdi','Ikona Adriano Fishing pojavit će se na zaslonu.');
   openSheet(`<div class="phead"><h2 id="ptitle">Dodaj app na zaslon</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>${b}<div class="after"></div>`);
+}
+function settingsSheet(){
+  const blue=document.documentElement.classList.contains('blue');
+  const inst=isStandalone()?'<div class="card"><div class="lbl">Aplikacija je već dodana na zaslon.</div></div>':`<button class="btn big pri" data-a="install">Dodaj app na zaslon</button><div class="lbl" style="margin-top:8px">Otvara se preko ikone, preko cijelog zaslona i radi i bez interneta.</div>`;
+  openSheet(`<div class="phead"><h2 id="ptitle">Postavke</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
+  <div class="sec" style="margin-top:0">Aplikacija na zaslonu</div>${inst}
+  <div class="sec">Uvoz pozicija</div><div class="card"><div class="lbl" style="margin-bottom:10px">Iz Fishing Pointsa ili druge aplikacije izvezi pozicije kao GPX, KML ili KMZ datoteku, pa je ovdje odaberi.</div><button class="btn" data-a="imp-spots">Odaberi datoteku</button><input type="file" id="impS" class="hide"></div>
+  ${backup()}
+  <div class="sec">Lokacija prognoze</div><div class="card"><div class="top"><span>${esc(LOC.name)}</span><button class="btn" data-a="pick-loc">Promijeni</button></div></div>
+  <div class="sec">Tema</div><div class="chips"><button class="chip${blue?' on':''}" data-a="theme:plava">Plava</button><button class="chip${blue?'':' on'}" data-a="theme:narancasta">Narančasta</button></div>
+  <div class="after"></div>`);
 }
 function backup(){return `<div class="sec">Sigurnosna kopija</div><div class="card"><div class="lbl" style="margin-bottom:10px">Podaci su spremljeni na ovom mobitelu. Jednom mjesečno spremi kopiju (s fotkama) na Drive ili mail.</div><div class="acts"><button class="btn" data-a="export">Izvezi kopiju</button><button class="btn" data-a="import">Uvezi kopiju</button></div><input type="file" id="imp" accept="application/json,.json" class="hide"><div class="lbl" id="bkm" style="margin-top:8px"></div></div>`}
 const b2d=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
@@ -1039,6 +1052,9 @@ document.addEventListener('click',async e=>{
   else if(a==='gps')locate(false);
   else if(a==='bgps')bigGps();
   else if(a==='pick-loc')locSheet();
+  else if(a==='settings')settingsSheet();
+  else if(a==='hint-x'){try{localStorage.setItem('af_insthint','1')}catch(e){}render()}
+  else if(a==='theme'){try{localStorage.setItem('af_tema',v)}catch(e){}document.documentElement.classList.toggle('blue',v!=='narancasta');AC=v==='narancasta'?'#F29A4A':'#12D6F5';settingsSheet();render()}
   else if(a==='install'){if(instP){instP.prompt();instP.userChoice.finally(()=>{instP=null;render()})}else installSheet()}
   else if(a==='mrange'){mRange=+v;try{localStorage.setItem('af_mrange',v)}catch(e){}render()}
   else if(a==='wxres'){wxRes=v;try{localStorage.setItem('af_wxres',v)}catch(e){}render()}
@@ -1178,6 +1194,10 @@ nav .add{width:52px;height:52px;border-radius:16px;background:var(--ink);color:v
 .wxday{font:500 13px Inter,sans-serif;color:var(--mu);display:flex;align-items:center;gap:6px;padding:14px 0 6px}
 </style>
 <style id="ink2">
+.gear{width:36px;height:36px;border-radius:8px;border:1px solid var(--ln);background:var(--sf2);color:var(--mu);display:flex;align-items:center;justify-content:center}
+.hint{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;margin:0 0 14px}
+.hintb{flex:1;background:none;border:0;text-align:left;display:flex;flex-direction:column;gap:2px;padding:4px 0}.hintb b{font-weight:500;font-size:14px}
+.top>span{font-size:15px}
 .mday.win{border-color:rgba(18,214,245,.35)}
 .card.moon .pill.in{background:var(--sf2);color:var(--ac)}
 .tlist div{background:var(--sf2)}
