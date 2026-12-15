@@ -213,7 +213,26 @@ const P=29.530588853, REF=Date.UTC(2000,0,6,18,14);
 const TECH=['Spinning','Ultralight','AJING','Eging','LRF','Surfcasting','Shore jigging','Sabiki','Bolentin','Drugo'];
 const TYPES=['Stijena','Lukobran','Mol','Plaža','Rt','Uvala','Riva'];
 const BOTT=['Kamen','Pijesak','Posidonija','Mulj','Šljunak'];
-const FISH=['Lubin','Orada','Lignja','Sipa','Hobotnica','Zubatac','Šarag','Fratar','Ušata','Gof','Lica','Palamida','Skuša','Trlja','Pic','Arbun','Kantar','Cipal','Ugor','Škarpina','Kirnja'];
+const FISH=['Lubin','Orada','Lignja','Sipa','Hobotnica','Škarpina','Ugor','Fratar','Šarag','Pic','Gof','Palamida','Lokarda','Skuša','Ušata','Salpa','Cipal','Zubatac','Kantar','Arbun','Trlja','Ukljata','Iglica','Lica','Murina','Kirnja','Komarča','Bukva','Knez','Pirka','Vrana','Kavala','Konj','Grb','Ovčica','Tabinja','Totan','Gavuni','Strijelka','Lampuga','Ugotica'];
+const FALIAS={brancin:'Lubin',agac:'Lubin',luben:'Lubin',orada:'Orada',lignja:'Lignja',lignje:'Lignja',sipe:'Sipa',hobotnice:'Hobotnica',polip:'Hobotnica',škrpun:'Škarpina',skarpina:'Škarpina',cipli:'Cipal',zubaci:'Zubatac'};
+function myFish(){let a=[];try{a=JSON.parse(localStorage.getItem('af_fish')||'[]')}catch(e){}return a}
+function canonFish(n){n=String(n||'').trim().replace(/\s+/g,' ');if(!n)return '';const lo=n.toLowerCase();if(FALIAS[lo])return FALIAS[lo];
+  const all=[...FISH,...myFish(),...catches.map(c=>c.species).filter(Boolean)];const hit=all.find(x=>x.toLowerCase()===lo);return hit||n.charAt(0).toUpperCase()+n.slice(1)}
+function rememberFish(n){if(!n||FISH.includes(n))return;const a=myFish();if(!a.includes(n)){a.push(n);try{localStorage.setItem('af_fish',JSON.stringify(a))}catch(e){}}}
+function fishOrder(){
+  const R=real().filter(c=>c.species).sort((a,b)=>(b.ts||0)-(a.ts||0));const recent=[];
+  for(const c of R){if(!recent.includes(c.species))recent.push(c.species);if(recent.length===3)break}
+  const cnt={};R.forEach(c=>cnt[c.species]=(cnt[c.species]||0)+1);
+  const base=[...new Set([...FISH,...myFish(),...Object.keys(cnt)])].filter(x=>!recent.includes(x));
+  base.sort((a,b)=>(cnt[b]||0)-(cnt[a]||0)||(FISH.indexOf(a)<0?999:FISH.indexOf(a))-(FISH.indexOf(b)<0?999:FISH.indexOf(b)));
+  return [...recent,...base];
+}
+let fishMore=false;
+function fishChips(sel,act){
+  const all=fishOrder(),top=all.slice(0,8),rest=all.slice(8);
+  const ch=n=>`<button type="button" class="chip${n===sel?' on':''}" data-a="${act}:${esc(n)}">${esc(n)}</button>`;
+  return `<div class="chips wrap fchips">${top.map(ch).join('')}<button type="button" class="chip more" data-a="fish-more">${fishMore?'Manje ▴':'Još vrsta ▾'}</button></div>${fishMore?`<div class="chips wrap fchips">${rest.map(ch).join('')}</div>`:''}`;
+}
 const MON=['sij','velj','ožu','tra','svi','lip','srp','kol','ruj','lis','stu','pro'];
 const FISHSVG='<svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 16c4-6 10-8 16-6 3 1 5 3 7 6-2 3-4 5-7 6-6 2-12 0-16-6z"/><path d="M26 16l4-4v8z"/><circle cx="9" cy="15" r="1" fill="currentColor"/></svg>';
 const PIN='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
@@ -818,7 +837,7 @@ function catchForm(c){
   <div id="fishpart" class="${c.blank?'hide':''}">
     <div id="phwrap"></div>
     <div id="fishlist"></div>
-    <div id="single"><div class="f"><label for="sp">Vrsta</label><input id="sp" list="fish" value="${esc(c.species)}" placeholder="npr. Lubin" autocomplete="off"><datalist id="fish">${FISH.map(f=>`<option value="${f}">`).join('')}</datalist></div>
+    <div id="single"><div class="f"><label for="sp">Vrsta</label><div id="spchips">${fishChips(c.species,'spk')}</div><input id="sp" list="fish" value="${esc(c.species)}" placeholder="+ Dodaj svoju vrstu" autocomplete="off"><datalist id="fish">${fishOrder().map(f=>`<option value="${esc(f)}">`).join('')}</datalist></div>
     <div class="two"><div class="f"><label for="kg">Težina (kg)</label><input id="kg" inputmode="decimal" value="${esc(fmtN(c.kg))}"></div>
     <div class="f"><label for="cm">Duljina (cm)</label><input id="cm" inputmode="numeric" value="${esc(c.cm)}"></div></div></div>
   </div>
@@ -860,8 +879,12 @@ function renderFishList(){
   const on=!pending.edit&&pending.pins.length>0;
   sg.classList.toggle('hide',on);
   if(!on){fl.innerHTML='';return}
-  fl.innerHTML='<div class="l" style="font-size:12px;font-weight:600;color:var(--mu);margin-bottom:6px">Ribe na fotki ('+pending.pins.length+')</div>'+pending.pins.map((p,i)=>`<div class="frow"><span class="fpin st">${i+1}</span>
-    <input list="fish" placeholder="Vrsta" value="${esc(p.species||'')}" data-pi="${i}" data-pf="species" aria-label="Vrsta ribe ${i+1}" autocomplete="off">
+  if(pending.ap==null||pending.ap>=pending.pins.length){const e=pending.pins.findIndex(p=>!String(p.species||'').trim());pending.ap=e<0?0:e}
+  const ap=pending.ap;
+  fl.innerHTML='<div class="l" style="font-size:12px;font-weight:600;color:var(--mu);margin-bottom:6px">Ribe na fotki ('+pending.pins.length+')</div>'
+   +`<div class="lbl" style="margin-bottom:4px">Vrsta za ribu ${ap+1}</div>${fishChips(pending.pins[ap].species,'pinsp')}`
+   +pending.pins.map((p,i)=>`<div class="frow${i===ap?' act':''}"><span class="fpin st">${i+1}</span>
+    <input list="fish" placeholder="Vrsta" value="${esc(p.species||'')}" data-pa="${i}" data-pi="${i}" data-pf="species" aria-label="Vrsta ribe ${i+1}" autocomplete="off">
     <input inputmode="decimal" placeholder="kg" value="${esc(p.kg||'')}" data-pi="${i}" data-pf="kg" aria-label="Težina ribe ${i+1}">
     <input inputmode="numeric" placeholder="cm" value="${esc(p.cm||'')}" data-pi="${i}" data-pf="cm" aria-label="Duljina ribe ${i+1}">
     <button type="button" class="x sm" data-a="pin-del:${i}" aria-label="Makni ribu ${i+1}">${X}</button></div>`).join('');
@@ -1116,7 +1139,7 @@ async function saveCatch(id){
   if(!blank&&!id&&pending&&pending.pins.length){
     if(pending.pins.some(p=>!String(p.species||'').trim())){$('#ferr').textContent='Upiši vrstu za svaku označenu ribu.';return}
     const gid='g'+newId(),base={blank:false,at,ts:isFinite(t)?t:Date.now(),spotId:$('#spot').value||'',tech:getChips('tech')[0]||'',bait:$('#bait').value.trim(),note:$('#nt').value.trim(),moonIn:moon(t).inWin,moonIll:moon(t).ill,released:isOn('rel'),photo:pending.photo,group:gid};
-    try{for(let i=0;i<pending.pins.length;i++){const p=pending.pins[i];await put('c',{...base,id:newId(),species:p.species.trim(),kg:num(p.kg),cm:num(p.cm),pin:{x:p.x,y:p.y,n:i+1}})}closeSheet();fillConditions()}
+    try{for(let i=0;i<pending.pins.length;i++){const p=pending.pins[i];const spn=canonFish(p.species);rememberFish(spn);await put('c',{...base,id:newId(),species:spn,kg:num(p.kg),cm:num(p.cm),pin:{x:p.x,y:p.y,n:i+1}})}closeSheet();fillConditions()}
     catch(e){$('#ferr').textContent='Spremanje nije uspjelo. Pokušaj ponovno.'}
     return;
   }
@@ -1124,7 +1147,7 @@ async function saveCatch(id){
   const keep=pending&&pending.cur&&pending.cur.group?{group:pending.cur.group,pin:pending.cur.pin}:{};void old;
   if(old.cond&&old.at===at&&old.spotId===($('#spot').value||''))keep.cond=old.cond;
   const c={...keep,id:id||newId(),blank,at,ts:isFinite(t)?t:Date.now(),spotId:$('#spot').value||'',tech:getChips('tech')[0]||'',bait:$('#bait').value.trim(),note:$('#nt').value.trim(),moonIn:moon(t).inWin,moonIll:moon(t).ill};
-  if(!blank){c.species=$('#sp').value.trim();c.kg=num($('#kg').value);c.cm=num($('#cm').value);c.released=isOn('rel');c.photo=pending?.photo||null;
+  if(!blank){c.species=canonFish($('#sp').value);rememberFish(c.species);c.kg=num($('#kg').value);c.cm=num($('#cm').value);c.released=isOn('rel');c.photo=pending?.photo||null;
     if(!c.species){$('#ferr').textContent='Upiši vrstu ili uključi "Izlazak bez ulova".';return}}
   try{await put('c',c);closeSheet();fillConditions()}catch(e){$('#ferr').textContent='Spremanje nije uspjelo. Pokušaj ponovno.'}
 }
@@ -1167,6 +1190,9 @@ document.addEventListener('click',async e=>{
   else if(a==='bk-snooze'){try{localStorage.setItem('af_bksnooze',Date.now())}catch(e){}render()}
   else if(a==='quick-blank')quickBlank();
   else if(a==='undo-blank'){await del('c',v);catches=catches.filter(x=>x.id!==v);toast('');render()}
+  else if(a==='spk'){const n=b.dataset.a.slice(4);$('#sp').value=n;$('#spchips').innerHTML=fishChips(n,'spk')}
+  else if(a==='fish-more'){fishMore=!fishMore;if($('#spchips'))$('#spchips').innerHTML=fishChips($('#sp').value,'spk');if(pending&&pending.pins&&pending.pins.length&&$('#fishlist')&&!$('#single:not(.hide)'))renderFishList()}
+  else if(a==='pinsp'){const n=b.dataset.a.slice(6);pending.pins[pending.ap].species=n;const nx=pending.pins.findIndex((p,i)=>i>pending.ap&&!String(p.species||'').trim());if(nx>=0)pending.ap=nx;renderFishList()}
   else if(a==='ulmode'){uloviMode=v;try{localStorage.setItem('af_ulmode',v)}catch(e){}render()}
   else if(a==='wxmode'){wxMode=v;saveWxPrefs();render()}
   else if(a==='windy-on'){windyFull();try{history.pushState({w:1},'')}catch(e){}}
@@ -1191,11 +1217,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classLi
 document.addEventListener('click',e=>{
   if(e.target.id!=='phimg'||!pending||pending.edit)return;
   const r=e.target.getBoundingClientRect();const x=Math.round((e.clientX-r.left)/r.width*1000)/10,y=Math.round((e.clientY-r.top)/r.height*1000)/10;
-  pending.pins.push({x,y,species:'',kg:'',cm:''});renderPhoto();
-  const ins=document.querySelectorAll('[data-pf="species"]');ins[ins.length-1]?.focus();
+  pending.pins.push({x,y,species:'',kg:'',cm:''});pending.ap=pending.pins.length-1;renderPhoto();
 });
+document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.pa!=null&&pending&&pending.ap!==+t.dataset.pa){pending.ap=+t.dataset.pa;const pos=t.selectionStart;renderFishList();const n=document.querySelector(`[data-pa="${pending.ap}"]`);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}});
 document.addEventListener('input',e=>{
   if(e.target.dataset&&e.target.dataset.pf&&pending){pending.pins[+e.target.dataset.pi][e.target.dataset.pf]=e.target.value;return}
+  if(e.target.id==='sp'&&$('#spchips'))$('#spchips').innerHTML=fishChips(canonFish(e.target.value),'spk');
   if(e.target.id==='at')moonNote();
   if(e.target.id==='co'){const c=parseCoords(e.target.value);if(c&&fmap){fmap._pin.setLatLng([c.lat,c.lng]);fmap.setView([c.lat,c.lng],17)}$('#coh').innerHTML=c?'<span class="coords">'+esc(c.lat+', '+c.lng)+'</span> prepoznato':e.target.value?'<span class="err">Još ne prepoznajem koordinate</span>':'U Google Mapsu drži prst na mjestu, kopiraj brojke i zalijepi ih ovdje.'}
 });
@@ -1311,6 +1338,8 @@ nav .add{width:52px;height:52px;border-radius:16px;background:var(--ink);color:v
 .wxday{font:500 13px Inter,sans-serif;color:var(--mu);display:flex;align-items:center;gap:6px;padding:14px 0 6px}
 </style>
 <style id="ink2">
+.fchips{margin:2px 0 8px;gap:6px;height:auto!important;max-height:none;flex:none!important;align-content:flex-start;align-items:center}#spchips{flex:none}.fchips .chip{border-color:var(--ln);min-height:36px}.fchips .chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.fchips .chip.more{color:var(--ac);border-style:dashed}
+.frow.act{outline:1px solid rgba(18,214,245,.45);border-radius:10px}
 #wfull{position:fixed;inset:0;z-index:40;background:#0b0d14;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
 #wfull .wfh{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-bottom:1px solid var(--ln)}
 #wfull .wfh .chips{flex:1;margin:0}
@@ -1332,7 +1361,7 @@ svg[data-ch]{touch-action:pan-y;cursor:crosshair}
 .wxtide{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ac);padding:5px 0 5px 4px;border-bottom:1px solid var(--ln)}
 .wxtide .dot{width:6px;height:6px;border-radius:3px;background:#4FC3D9;opacity:.7}.wxtide .dot.hi{background:var(--ac);opacity:1}
 html,body{overscroll-behavior:none;overscroll-behavior-y:none}
-.wrap{min-height:100vh;min-height:100dvh}
+body>.wrap,#app{min-height:100vh;min-height:100dvh}
 nav{transform:translateZ(0)}
 .gear{width:36px;height:36px;border-radius:8px;border:1px solid var(--ln);background:var(--sf2);color:var(--mu);display:flex;align-items:center;justify-content:center}
 .hint{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 14px;margin:0 0 14px}
