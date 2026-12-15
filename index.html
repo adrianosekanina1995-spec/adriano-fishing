@@ -213,8 +213,10 @@ const P=29.530588853, REF=Date.UTC(2000,0,6,18,14);
 const TECH=['Spinning','Ultralight','AJING','Eging','LRF','Surfcasting','Shore jigging','Sabiki','Bolentin','Drugo'];
 const TYPES=['Stijena','Lukobran','Mol','Plaža','Rt','Uvala','Riva'];
 const BOTT=['Kamen','Pijesak','Posidonija','Mulj','Šljunak'];
-const FISH=['Lubin','Orada','Lignja','Sipa','Hobotnica','Škarpina','Ugor','Fratar','Šarag','Pic','Gof','Palamida','Lokarda','Skuša','Ušata','Salpa','Cipal','Zubatac','Kantar','Arbun','Trlja','Ukljata','Iglica','Lica','Murina','Kirnja','Komarča','Bukva','Knez','Pirka','Vrana','Kavala','Konj','Grb','Ovčica','Tabinja','Totan','Gavuni','Strijelka','Lampuga','Ugotica'];
-const FALIAS={brancin:'Lubin',agac:'Lubin',luben:'Lubin',orada:'Orada',lignja:'Lignja',lignje:'Lignja',sipe:'Sipa',hobotnice:'Hobotnica',polip:'Hobotnica',škrpun:'Škarpina',skarpina:'Škarpina',cipli:'Cipal',zubaci:'Zubatac'};
+const FISH=['Lubin','Orada','Lignja','Sipa','Hobotnica','Škarpina','Ugor','Fratar','Šarag','Pic','Gof','Palamida','Lokarda','Skuša','Ušata','Salpa','Cipal','Zubatac','Kantar','Arbun','Trlja','Iglica','Lica','Murina','Kirnja','Bukva','Knez','Pirka','Vrana','Kavala','Ovčica','Tabinja','Totan','Gavun','Strijelka','Lampuga','Ugotica'];
+const DUAL={Lubin:'Brancin',Orada:'Komarča',Trlja:'Barbun',Ušata:'Ukljata',Ugor:'Gruj'};
+const fLbl=n=>DUAL[n]?n+' / '+DUAL[n]:n;
+const FALIAS={brancin:'Lubin',agač:'Lubin',komarča:'Orada',komarca:'Orada',barbun:'Trlja',ukljata:'Ušata',gruj:'Ugor',skarpina:'Škarpina',gavuni:'Gavun'};
 function myFish(){let a=[];try{a=JSON.parse(localStorage.getItem('af_fish')||'[]')}catch(e){}return a}
 function canonFish(n){n=String(n||'').trim().replace(/\s+/g,' ');if(!n)return '';const lo=n.toLowerCase();if(FALIAS[lo])return FALIAS[lo];
   const all=[...FISH,...myFish(),...catches.map(c=>c.species).filter(Boolean)];const hit=all.find(x=>x.toLowerCase()===lo);return hit||n.charAt(0).toUpperCase()+n.slice(1)}
@@ -230,7 +232,7 @@ function fishOrder(){
 let fishMore=false;
 function fishChips(sel,act){
   const all=fishOrder(),top=all.slice(0,8),rest=all.slice(8);
-  const ch=n=>`<button type="button" class="chip${n===sel?' on':''}" data-a="${act}:${esc(n)}">${esc(n)}</button>`;
+  const ch=n=>`<button type="button" class="chip${n===sel?' on':''}" data-a="${act}:${esc(n)}">${esc(fLbl(n))}</button>`;
   return `<div class="chips wrap fchips">${top.map(ch).join('')}<button type="button" class="chip more" data-a="fish-more">${fishMore?'Manje ▴':'Još vrsta ▾'}</button></div>${fishMore?`<div class="chips wrap fchips">${rest.map(ch).join('')}</div>`:''}`;
 }
 const MON=['sij','velj','ožu','tra','svi','lip','srp','kol','ruj','lis','stu','pro'];
@@ -837,7 +839,7 @@ function catchForm(c){
   <div id="fishpart" class="${c.blank?'hide':''}">
     <div id="phwrap"></div>
     <div id="fishlist"></div>
-    <div id="single"><div class="f"><label for="sp">Vrsta</label><div id="spchips">${fishChips(c.species,'spk')}</div><input id="sp" list="fish" value="${esc(c.species)}" placeholder="+ Dodaj svoju vrstu" autocomplete="off"><datalist id="fish">${fishOrder().map(f=>`<option value="${esc(f)}">`).join('')}</datalist></div>
+    <div id="single"><div class="f"><label for="sp">Vrsta</label><div id="spchips">${fishChips(c.species,'spk')}</div><input id="sp" list="fish" value="${esc(c.species)}" placeholder="+ Dodaj svoju vrstu" autocomplete="off"><datalist id="fish">${fishOrder().map(f=>`<option value="${esc(f)}">${esc(fLbl(f))}</option>`).join('')}${Object.entries(DUAL).map(([a,b])=>`<option value="${esc(b)}">${esc(a)}</option>`).join('')}</datalist></div>
     <div class="two"><div class="f"><label for="kg">Težina (kg)</label><input id="kg" inputmode="decimal" value="${esc(fmtN(c.kg))}"></div>
     <div class="f"><label for="cm">Duljina (cm)</label><input id="cm" inputmode="numeric" value="${esc(c.cm)}"></div></div></div>
   </div>
