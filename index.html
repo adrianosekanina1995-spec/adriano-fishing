@@ -653,7 +653,7 @@ async function loadWx(){
   let TX=[];if(S.m&&S.m.sea_level_height_msl){const V=S.m.sea_level_height_msl;TX=extremes(S.m.T,V.map(v=>v??0)).filter(e=>e.t>now0-36e5)}
   let txi=0;const tideRows=t=>{let h='';while(txi<TX.length&&TX[txi].t<=t){const e=TX[txi++];h+=`<div class="wxtide"><span class="dot${e.hi?' hi':''}"></span>${e.hi?'Plima':'Oseka'} ${hm(e.t)}</div>`}return h};
   const e2=$('#wx');if(!e2||tab!=='wx')return;
-  if(!f){e2.innerHTML='<div class="card"><div class="lbl">Prognoza trenutno nije dostupna. Provjeri internet.</div></div>';return}
+  if(!f){e2.innerHTML='<div class="card" style="margin-bottom:12px"><div class="lbl">Prognoza trenutno nije dostupna. Provjeri internet.</div></div>'+windyBlock();return}
   const mT=m&&m.hourly?m.hourly.time.map(t=>new Date(t).getTime()):[],mS=m&&m.hourly?m.hourly.sea_surface_temperature:[];
   const sea=t=>{const v=at(mT,mS,t);return v==null?'':fx(v)+'°'};
   const now=Date.now(),rows=[];let head='';
