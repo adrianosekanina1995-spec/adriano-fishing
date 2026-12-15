@@ -365,7 +365,8 @@ function moonView(){
   for(let i=0;i<14;i++){const d=new Date();d.setHours(21,0,0,0);d.setDate(d.getDate()+i);const x=moon(d.getTime());
     cal+=`<div class="mday${x.inWin?' win':''}">${moonSvg(x).replace('width="42" height="42"','width="28" height="28"')}<b>${i===0?'Danas':esc(dShort(d))}</b><span>${x.ill}%</span><span>${x.inWin?'±3 prozor':''}</span></div>`}
   return `<div class="card moon" style="margin-bottom:12px">${moonSvg(m)}<div class="mid"><span class="lbl">Danas · ${esc(m.name)} · ${m.ill}%</span><b>${m.inWin?'U tvom prozoru (±3 dana)':'Izvan prozora ±3 dana'}</b><span class="lbl">Pun mjesec: ${esc(dShort(full))} · Mlađak: ${esc(dShort(nw))}</span></div></div>
-  <div class="sec secrow"><span>More i vrijeme · 2 dana</span>${locBtn()}</div>
+  <div class="sec secrow"><span>More i vrijeme</span>${locBtn()}</div>
+  <div class="chips" style="margin-bottom:12px">${MR.map(([k,l])=>`<button class="chip${k===mRange?' on':''}" data-a="mrange:${k}">${l}</button>`).join('')}</div>
   <div id="tide"><div class="card"><div class="lbl">Učitavam…</div></div></div>
   <div id="jadran"></div>
   <div class="sec">Mjesec · 30 dana</div>
@@ -395,7 +396,7 @@ function chart(o){
   let g='';
   if(o.bars){const bv=o.bars.v.slice(a,z),bm=Math.max(.5,...bv.map(v=>v||0)),bw=Math.max(1.5,(W-L-R)/ts.length*.7);bv.forEach((v,k)=>{if(!v||v<0.05)return;const hgt=v/bm*(H-TP-B)*.45;g+=`<rect x="${(X(ts[k])-bw/2).toFixed(1)}" y="${(H-B-hgt).toFixed(1)}" width="${bw.toFixed(1)}" height="${hgt.toFixed(1)}" rx="1" fill="${o.bars.c}" opacity=".4"/>`});if(bm>.5)g+=`<text x="${W-R}" y="${H-B-(H-TP-B)*.45-3}" font-size="9" fill="#7a8296" text-anchor="end">${esc(fx(bm))} mm</text>`}
   for(let k=0;k<ts.length&&o.days!==false;k++){const d=new Date(ts[k]);if(d.getHours()===0){const x=X(ts[k]).toFixed(1);g+=`<line x1="${x}" x2="${x}" y1="${TP}" y2="${H-B}" stroke="rgba(238,240,245,.08)"/><text x="${(+x+3)}" y="${H-4}" font-size="10" fill="#7a8296">${esc(DAYS[d.getDay()])}</text>`}
-    else if(d.getHours()===12&&o.hours!==false){g+=`<text x="${X(ts[k]).toFixed(1)}" y="${H-4}" font-size="9" fill="#4d5466" text-anchor="middle">12h</text>`}}
+    else if(o.hours!==false&&ts[ts.length-1]-ts[0]<3.5*864e5&&(d.getHours()===12||(ts[ts.length-1]-ts[0]<1.5*864e5&&d.getHours()%6===0))){g+=`<text x="${X(ts[k]).toFixed(1)}" y="${H-4}" font-size="9" fill="#4d5466" text-anchor="middle">${d.getHours()}h</text>`}}
   const f=o.fmt||(v=>Math.round(v));
   g+=`<text x="${L-4}" y="${TP+4}" font-size="10" fill="#7a8296" text-anchor="end">${esc(f(mx))}</text><text x="${L-4}" y="${H-B}" font-size="10" fill="#7a8296" text-anchor="end">${esc(f(mn))}</text>`;
   o.series.forEach((sr,si)=>{let d='',pen=false;for(let k=a;k<z;k++){const v=sr.v[k];if(v==null){pen=false;continue}d+=(pen?'L':'M')+X(T[k]).toFixed(1)+' '+Y(v).toFixed(1);pen=true}
@@ -412,10 +413,10 @@ function condCharts(S,from,to,now,nowL){
   const out=[];const m=S.m,w=S.w;
   if(m&&m.sea_level_height_msl){const V=m.sea_level_height_msl,vv=V.filter(x=>x!=null),avg=vv.reduce((a,b)=>a+b,0)/(vv.length||1);const R=V.map(v=>v==null?null:Math.round((v-avg)*100));
     const ex=extremes(m.T,R.map(v=>v??0)).filter(e=>e.t>=from&&e.t<=to);const cur=at(m.T,R,now);
-    out.push(`<div class="card ch"><div class="top"><b>Plima i oseka <span class="lbl">cm</span></b><span class="lbl">${cur!=null?(cur>0?'+':'')+cur+' cm':''}</span></div>${chart({T:m.T,from,to,now,nowL,label:'Razina mora',fmt:v=>(v>0?'+':'')+Math.round(v),series:[{v:R,c:'#4FC3D9',fill:1}],marks:ex.map(e=>({t:e.t,v:e.v,c:e.hi?AC:'#4FC3D9',l:hm(e.t),up:e.hi}))})}
+    out.push(`<div class="card ch"><div class="top"><b>Plima i oseka <span class="lbl">cm</span></b><span class="lbl">${cur!=null?(cur>0?'+':'')+cur+' cm':''}</span></div>${chart({T:m.T,from,to,now,nowL,label:'Razina mora',fmt:v=>(v>0?'+':'')+Math.round(v),series:[{v:R,c:'#4FC3D9',fill:1}],marks:ex.map(e=>({t:e.t,v:e.v,c:e.hi?AC:'#4FC3D9',l:to-from>3.2*864e5?'':hm(e.t),up:e.hi}))})}
     <div class="lbl">${ex.filter(e=>e.t>now).slice(0,4).map(e=>(e.hi?'Plima ':'Oseka ')+esc(DAYS[new Date(e.t).getDay()])+' '+hm(e.t)).join(' · ')}</div></div>`)}
   if(w&&w.wind_speed_10m){const cur=at(w.T,w.wind_speed_10m,now),dir=at(w.T,w.wind_direction_10m,now),gu=at(w.T,w.wind_gusts_10m,now);
-    const arrows=w.T.map((t,i)=>({t,dir:w.wind_direction_10m[i]})).filter((r,i)=>new Date(r.t).getHours()%3===0&&r.dir!=null);
+    const arrows=w.T.map((t,i)=>({t,dir:w.wind_direction_10m[i]})).filter((r,i)=>new Date(r.t).getHours()%(to-from>3.2*864e5?12:3)===0&&r.dir!=null);
     out.push(`<div class="card ch"><div class="top"><b>Vjetar</b><span class="lbl">${cur!=null?esc(windName(dir).replace(/^./,x=>x.toUpperCase()))+' '+Math.round(cur)+' km/h'+(gu?' · udari '+Math.round(gu):''):''}</span></div>${chart({T:w.T,from,to,now,nowL,label:'Vjetar',zero:true,fmt:v=>Math.round(v)+'',series:[{v:w.wind_gusts_10m,c:'#8FA3B2',dash:1,w:1.5},{v:w.wind_speed_10m,c:'#7FD8B0',fill:1}],arrows})}<div class="lbl">km/h · puna linija brzina, isprekidana udari, strelice smjer puhanja</div></div>`)}
   if(m&&m.wave_height&&m.wave_height.some(v=>v!=null)){const cur=at(m.T,m.wave_height,now);
     out.push(`<div class="card ch"><div class="top"><b>Valovi <span class="lbl">m</span></b><span class="lbl">${cur!=null?fx(cur)+' m':''}</span></div>${chart({T:m.T,from,to,now,nowL,label:'Visina valova',zero:true,fmt:v=>fx(v),series:[{v:m.wave_height,c:'#74c6ee',fill:1}]})}</div>`)}
@@ -490,8 +491,9 @@ async function loadJadran(){const d=await getDhmz();const el=$('#jadran');if(!el
   el.innerHTML=h}
 async function loadTides(){loadJadran();
   const el=$('#tide');if(!el)return;
-  const d=new Date(),S=await getSeries(LOC.lat,LOC.lng,ymd(new Date(Date.now()-864e5)),ymd(new Date(Date.now()+2*864e5)));
-  const now=Date.now();if($('#tide'))$('#tide').innerHTML=condCharts(S,now-6*36e5,now+48*36e5,now,'sada');void d;
+  const now=Date.now(),days=mRange;
+  const S=await getSeries(LOC.lat,LOC.lng,ymd(new Date(now-864e5)),ymd(new Date(now+(days+1)*864e5)));
+  if($('#tide')&&tab==='moon'&&days===mRange)$('#tide').innerHTML=condCharts(S,now-(days>1?6:3)*36e5,now+days*864e5,now,'sada');
 }
 const pad2=n=>String(n).padStart(2,'0');
 
@@ -541,6 +543,8 @@ function condTxt(c,long){
   return p.join(' · ');
 }
 
+const MR=[[1,'24 h'],[2,'2 dana'],[3,'3 dana'],[5,'5 dana'],[7,'7 dana']];
+let mRange=1;try{mRange=+localStorage.getItem('af_mrange')||1}catch(e){}
 let wxRes='1h';try{wxRes=localStorage.getItem('af_wxres')||'1h'}catch(e){}
 const RES={'30m':{l:'30 min',days:3},'1h':{l:'1 sat',days:7},'3h':{l:'3 sata',days:16},'d':{l:'Dnevno',days:16}};
 function wxView(){
@@ -1016,6 +1020,7 @@ document.addEventListener('click',async e=>{
   else if(a==='gps')locate(false);
   else if(a==='bgps')bigGps();
   else if(a==='pick-loc')locSheet();
+  else if(a==='mrange'){mRange=+v;try{localStorage.setItem('af_mrange',v)}catch(e){}render()}
   else if(a==='wxres'){wxRes=v;try{localStorage.setItem('af_wxres',v)}catch(e){}render()}
   else if(a==='loc-town'){const t=TOWNS[+v];applyLoc({name:t[0],lat:t[1],lng:t[2]})}
   else if(a==='loc-spot'){const s=spots.find(x=>x.id===v);if(s)applyLoc({name:s.name,lat:s.lat,lng:s.lng})}
