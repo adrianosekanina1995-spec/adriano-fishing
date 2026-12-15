@@ -781,8 +781,10 @@ function installSheet(){
 let shFile=null;
 const svgUrl=x=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x.includes('xmlns=')?x:x.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '));
 const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+const SHLOGO=[['wide','Široki'],['round','Okrugli'],['af','AF'],['none','Bez loga']];
+let shLogo='wide',shId=null;try{shLogo=localStorage.getItem('af_shlogo')||'wide'}catch(e){}
 async function shareCatch(id){
-  const c=catches.find(x=>x.id===id);if(!c)return;
+  const c=catches.find(x=>x.id===id);if(!c)return;shId=id;
   toast('Pripremam sliku…',4000);
   const W=1080,H=1920,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
   const F='Inter, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -793,7 +795,9 @@ async function shareCatch(id){
     try{const fi=await loadImg(svgUrl(FISHSVG.replace('width="30" height="30"','width="600" height="600"').replace(/currentColor/g,'rgba(238,240,245,.18)')));g.drawImage(fi,240,520,600,600)}catch(e){}}
   let gr=g.createLinearGradient(0,0,0,380);gr.addColorStop(0,'rgba(5,6,10,.65)');gr.addColorStop(1,'rgba(5,6,10,0)');g.fillStyle=gr;g.fillRect(0,0,W,380);
   gr=g.createLinearGradient(0,H-900,0,H);gr.addColorStop(0,'rgba(5,6,10,0)');gr.addColorStop(.45,'rgba(5,6,10,.78)');gr.addColorStop(1,'rgba(5,6,10,.96)');g.fillStyle=gr;g.fillRect(0,H-900,W,900);
-  try{const lg=await loadImg('logo.webp');const lw=520,lh=lw*lg.height/lg.width;g.drawImage(lg,(W-lw)/2,56,lw,lh)}catch(e){}
+  if(shLogo!=='none'){try{const src={wide:'logo.webp',round:'logo-round.webp',af:'logo-af.webp'}[shLogo];const lg=await loadImg(src);
+    const box=shLogo==='wide'?{w:520,h:400}:shLogo==='round'?{w:380,h:380}:{w:300,h:330};const r=Math.min(box.w/lg.width,box.h/lg.height),lw=lg.width*r,lh=lg.height*r;
+    g.save();if(shLogo==='af'){g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=24}g.drawImage(lg,(W-lw)/2,56,lw,lh);g.restore()}catch(e){}}
   const L=72;let y=H-150;
   // conditions pills
   const k=c.cond||{},pills=[];
@@ -822,7 +826,7 @@ async function shareCatch(id){
   shFile=new File([blob],fn,{type:'image/jpeg'});
   toast('');
   let o=$('#shv');if(!o){o=document.createElement('div');o.id='shv';document.body.append(o)}
-  o.innerHTML=`<div class="wfh"><b style="flex:1;font-weight:600">Slika za Instagram</b><button class="x" data-a="sh-x" aria-label="Zatvori">${X}</button></div><div class="shimg"><img src="${URL.createObjectURL(blob)}" alt="Slika ulova"></div><div class="shacts"><button class="btn big pri" data-a="sh-go">Podijeli</button><button class="btn" data-a="sh-save">Spremi</button></div>${sp&&sp.secret?'<div class="lbl" style="text-align:center;padding:0 16px 10px">Pozicija je tajna, pa njen naziv nije na slici.</div>':''}`;
+  o.innerHTML=`<div class="wfh"><b style="flex:1;font-weight:600">Slika za Instagram</b><button class="x" data-a="sh-x" aria-label="Zatvori">${X}</button></div><div class="shimg"><img src="${URL.createObjectURL(blob)}" alt="Slika ulova"></div><div class="chips" style="justify-content:center;padding:4px 12px 0">${SHLOGO.map(([k,l])=>`<button class="chip${k===shLogo?' on':''}" data-a="sh-logo:${k}">${l}</button>`).join('')}</div><div class="shacts"><button class="btn big pri" data-a="sh-go">Podijeli</button><button class="btn" data-a="sh-save">Spremi</button></div>${sp&&sp.secret?'<div class="lbl" style="text-align:center;padding:0 16px 10px">Pozicija je tajna, pa njen naziv nije na slici.</div>':''}`;
 }
 function toast(html,ms){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.append(t)}clearTimeout(t._t);if(!html){t.classList.remove('on');return}t.innerHTML=html;t.classList.add('on');t._t=setTimeout(()=>t.classList.remove('on'),ms||5000)}
 async function quickBlank(){
@@ -1274,6 +1278,7 @@ document.addEventListener('click',async e=>{
   else if(a==='ns-gps')nsGps();
   else if(a==='ns-use'){$('#spot').value=v;closeNewSpot();const h=$('#spoth');if(h)h.textContent=''}
   else if(a==='share-catch')shareCatch(v);
+  else if(a==='sh-logo'){shLogo=v;try{localStorage.setItem('af_shlogo',v)}catch(e){}if(shId)shareCatch(shId)}
   else if(a==='sh-x'){const o=$('#shv');if(o)o.remove()}
   else if(a==='sh-go'){if(shFile&&navigator.canShare&&navigator.canShare({files:[shFile]})){navigator.share({files:[shFile]}).catch(()=>{})}else{const u=URL.createObjectURL(shFile),l=document.createElement('a');l.href=u;l.download=shFile.name;document.body.append(l);l.click();l.remove()}}
   else if(a==='sh-save'){const u=URL.createObjectURL(shFile),l=document.createElement('a');l.href=u;l.download=shFile.name;document.body.append(l);l.click();l.remove();toast('Slika spremljena: '+esc(shFile.name),3000)}
