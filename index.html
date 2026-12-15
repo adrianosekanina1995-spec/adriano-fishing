@@ -597,7 +597,15 @@ const MR=[[1,'24 h'],[2,'2 dana'],[3,'3 dana'],[5,'5 dana'],[7,'7 dana']];
 let mRange=1;try{mRange=+localStorage.getItem('af_mrange')||1}catch(e){}
 let wxRes='1h';try{wxRes=localStorage.getItem('af_wxres')||'1h'}catch(e){}
 const RES={'30m':{l:'30 min',days:3},'1h':{l:'1 sat',days:7},'3h':{l:'3 sata',days:16},'d':{l:'Dnevno',days:16}};
-let wxMode='prognoza',wxChart='temp';try{wxMode=localStorage.getItem('af_wxmode')||'prognoza';wxChart=localStorage.getItem('af_wxchart')||'temp'}catch(e){}
+let wxMode='prognoza',wxChart='temp',windyOn=false,windyOv='wind';try{wxMode=localStorage.getItem('af_wxmode')||'prognoza';wxChart=localStorage.getItem('af_wxchart')||'temp'}catch(e){}
+const WOV=[['wind','Vjetar'],['gust','Udari'],['waves','Valovi'],['rain','Kiša']];
+function windyBlock(){
+  const u=`https://embed.windy.com/embed2.html?lat=${LOC.lat.toFixed(3)}&lon=${LOC.lng.toFixed(3)}&detailLat=${LOC.lat.toFixed(3)}&detailLon=${LOC.lng.toFixed(3)}&zoom=8&level=surface&overlay=${windyOv}&product=${windyOv==='waves'?'ecmwfWaves':'ecmwf'}&menu=&message=true&marker=true&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=km%2Fh&metricTemp=%C2%B0C&radarRange=-1`;
+  const open=`https://www.windy.com/${windyOv}?${LOC.lat.toFixed(3)},${LOC.lng.toFixed(3)},9`;
+  return `<div class="card wmap"><div class="top"><b>Karta vjetra</b><a class="lbl" href="${open}" target="_blank" rel="noopener">Otvori Windy ›</a></div>
+  ${windyOn?`<div class="chips" style="margin:8px 0">${WOV.map(([k,l])=>`<button class="chip${k===windyOv?' on':''}" data-a="windyov:${k}">${l}</button>`).join('')}</div><div class="wframe"><iframe src="${u}" title="Windy karta" loading="lazy" allowfullscreen></iframe></div><div class="lbl" style="margin-top:6px">Animacija i vremenska traka su na dnu karte (▶ i dani). Karta: Windy.com, model ECMWF.</div>`
+  :`<div class="lbl" style="margin:6px 0 10px">Animirana karta vjetra, udara, valova i kiše za ${esc(LOC.name)}, s vremenskom trakom za sljedeće dane.</div><button class="btn" data-a="windy-on" style="width:100%;justify-content:center">Prikaži kartu</button>`}</div>`;
+}
 function saveWxPrefs(){try{localStorage.setItem('af_wxmode',wxMode);localStorage.setItem('af_wxchart',wxChart)}catch(e){}}
 const WXC=[['temp','Temp.'],['plima','Plima'],['vjetar','Vjetar'],['valovi','Valovi'],['tlak','Tlak'],['more','More']];
 const SPAN={'30m':[1,'Sljedeća 24 h'],'1h':[2,'Sljedeća 2 dana'],'3h':[5,'Sljedećih 5 dana'],'d':[7,'Sljedećih 7 dana']};
@@ -658,7 +666,7 @@ async function loadWx(){
       const dn=dayName(ts);rows.push(`<div class="wxr wxd"><b>${esc(dn.replace(/\. \S+$/,'.'))}</b>${wxIcon(D.weather_code[i],1)}<span><b>${Math.round(D.temperature_2m_max[i])}°</b> <span class="mu">${Math.round(D.temperature_2m_min[i])}°</span></span><span class="rain">${D.precipitation_sum[i]>=0.1?fx(D.precipitation_sum[i]):'–'}${D.precipitation_probability_max[i]?'<small>'+D.precipitation_probability_max[i]+'%</small>':''}</span><span class="wnd"><span>${arrow(D.wind_direction_10m_dominant[i])} <b>${Math.round(D.wind_speed_10m_max[i])}</b><span class="mu">/${Math.round(D.wind_gusts_10m_max[i])}</span></span><small>${esc(windName(D.wind_direction_10m_dominant[i]))}</small></span><span class="prs">${prsDay(new Date(ts).toDateString())}</span><span class="sea">${sea(ts)}</span></div>`)});
     {const from=now-3*36e5,to=now+7*864e5,HT=f.hourly.time.map(t=>new Date(t).getTime());const pick=`<div class="chips" style="margin-bottom:8px">${WXC.map(([k,l])=>`<button class="chip${k===wxChart?' on':''}" data-a="wxchart:${k}">${l}</button>`).join('')}</div>`;
     const main=wxChart==='temp'?`<div class="card wxmain"><div class="top"><b>${sp[1]}</b><span class="lbl">temperatura i kiša</span></div>${chart({T:HT,from,to,now,nowL:'sada',h:150,label:'Temperatura i kiša',fmt:v=>Math.round(v)+'°',bars:{v:f.hourly.precipitation,c:'#a3a9b8',n:'Kiša'},series:[{v:f.hourly.temperature_2m,c:AC,w:2.2,n:'Zrak',f:v=>fx(v),u:' °C'}]})}</div>`:condCharts(S,from,to,now,'sada',wxChart).replace('<div class="card ch">','<div class="card ch wxmain">');
-    e2.innerHTML=`${pick}${main}<div class="card wxc">${head}${rows.join('')}</div><div class="lbl" style="margin-top:8px">Vjetar u km/h. Temperatura mora do 8 dana unaprijed. ${wxNote()}</div>`;return}}
+    e2.innerHTML=`${pick}${main}${wxChart==='vjetar'||wxChart==='valovi'?windyBlock():''}<div class="card wxc">${head}${rows.join('')}</div><div class="lbl" style="margin-top:8px">Vjetar u km/h. Temperatura mora do 8 dana unaprijed. ${wxNote()}</div>`;return}}
   let T,src,step,useH=true;
   if(wxRes==='30m'&&f.minutely_15){src=f.minutely_15;T=src.time.map(t=>new Date(t).getTime());step=2;useH=false}
   else{src=f.hourly;T=src.time.map(t=>new Date(t).getTime());step=wxRes==='3h'?3:1}
@@ -685,7 +693,7 @@ async function loadWx(){
   if(!$('#wx')||tab!=='wx')return;
   const pick=`<div class="chips" style="margin-bottom:8px">${WXC.map(([k,l])=>`<button class="chip${k===wxChart?' on':''}" data-a="wxchart:${k}">${l}</button>`).join('')}</div>`;
   const main=wxChart==='temp'?`<div class="card wxmain"><div class="top"><b>${sp[1]}</b><span class="lbl">temperatura i kiša</span></div>${tChart}<div class="wxleg"><span><i style="background:${AC}"></i>Temperatura</span><span><i style="background:#a3a9b8;opacity:.6"></i>Kiša mm/h</span></div></div>`:condCharts(S,from,to,now,'sada',wxChart).replace('<div class="card ch"><div class="top"><b>',`<div class="card ch wxmain"><div class="lbl" style="margin-bottom:2px">${sp[1]}</div><div class="top"><b>`);
-  e2.innerHTML=`${pick}${main}
+  e2.innerHTML=`${pick}${main}${wxChart==='vjetar'||wxChart==='valovi'?windyBlock():''}
   ${mini}<div class="card wxc">${head}${rows.join('')}</div><div class="lbl" style="margin-top:8px">Vjetar u km/h: brzina / udari, strelica pokazuje kamo puše. Tlak u hPa, strelica pokazuje raste li ili pada u zadnja 3 sata. ${wxRes==='30m'?'Prikaz po 30 min za 3 dana. ':''}${wxNote()}</div>`;
 }
 function wxNote(){return 'Izvor: Open-Meteo (ICON, ECMWF). Prva 2–3 dana su pouzdana, nakon 5 dana samo okvirno.'}
@@ -1157,7 +1165,9 @@ document.addEventListener('click',async e=>{
   else if(a==='undo-blank'){await del('c',v);catches=catches.filter(x=>x.id!==v);toast('');render()}
   else if(a==='ulmode'){uloviMode=v;try{localStorage.setItem('af_ulmode',v)}catch(e){}render()}
   else if(a==='wxmode'){wxMode=v;saveWxPrefs();render()}
-  else if(a==='wxchart'){wxChart=v;saveWxPrefs();loadWx()}
+  else if(a==='windy-on'){windyOn=true;loadWx()}
+  else if(a==='windyov'){windyOv=v;loadWx()}
+  else if(a==='wxchart'){if(v==='valovi'&&windyOv==='wind')windyOv='waves';else if(v==='vjetar'&&windyOv==='waves')windyOv='wind';wxChart=v;saveWxPrefs();loadWx()}
   else if(a==='mrange'){mRange=+v;try{localStorage.setItem('af_mrange',v)}catch(e){}render()}
   else if(a==='wxres'){wxRes=v;try{localStorage.setItem('af_wxres',v)}catch(e){}render()}
   else if(a==='loc-town'){const t=TOWNS[+v];applyLoc({name:t[0],lat:t[1],lng:t[2]})}
@@ -1296,6 +1306,9 @@ nav .add{width:52px;height:52px;border-radius:16px;background:var(--ink);color:v
 .wxday{font:500 13px Inter,sans-serif;color:var(--mu);display:flex;align-items:center;gap:6px;padding:14px 0 6px}
 </style>
 <style id="ink2">
+.wmap{margin-bottom:12px}.wmap a{text-decoration:none;color:var(--ac)}
+.wframe{position:relative;height:62vh;min-height:360px;border-radius:12px;overflow:hidden;margin:0 -4px;background:#0a0c12}
+.wframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 svg[data-ch]{touch-action:pan-y;cursor:crosshair}
 .ctit{font-size:12px;color:var(--mu);font-weight:500;margin:12px 4px 4px}
 .bar.cb{grid-template-columns:7em minmax(0,1fr) 1.6em 4.6em}.bar.cb>span:nth-of-type(2){text-align:right;font-weight:600}.bar .cpct{text-align:right;font-size:11px;color:var(--mu3);white-space:nowrap}
