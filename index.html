@@ -1262,7 +1262,7 @@ document.addEventListener('input',e=>{
   if(e.target.id==='co'){const c=parseCoords(e.target.value);if(c&&fmap){fmap._pin.setLatLng([c.lat,c.lng]);fmap.setView([c.lat,c.lng],17)}$('#coh').innerHTML=c?'<span class="coords">'+esc(c.lat+', '+c.lng)+'</span> prepoznato':e.target.value?'<span class="err">Još ne prepoznajem koordinate</span>':'U Google Mapsu drži prst na mjestu, kopiraj brojke i zalijepi ih ovdje.'}
 });
 document.addEventListener('change',async e=>{
-  if(e.target.id==='spot'){if(e.target.value==='__new')openNewSpot(null);else closeNewSpot();return}
+  if(e.target.id==='spot'){const h=$('#spoth');if(h)h.textContent='';if(e.target.value==='__new')openNewSpot(null);else closeNewSpot();return}
   if(e.target.id==='imp'&&e.target.files[0]){importData(e.target.files[0]);return}
   if(e.target.id==='impS'&&e.target.files[0]){importSpotsFile(e.target.files[0]);e.target.value='';return}
   if(e.target.id!=='file'||!e.target.files[0])return;
