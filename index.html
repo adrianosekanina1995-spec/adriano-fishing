@@ -293,6 +293,11 @@ function logView(){
   const r=real(), rel=r.filter(c=>c.released).length;
   let h=`<div class="card ev" id="today">${evHead()}<div class="evtide"><div class="lbl" style="padding:20px 18px">Učitavam plimu, vjetar i more…</div></div></div>`;
   if(r.length)h+=`<div class="srow"><span><b>${r.length}</b>${r.length%10===1&&r.length%100!==11?'ulov':'ulova'}</span><span><b>${new Set(r.map(c=>c.spotId).filter(Boolean)).size}</b>${(n=>n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'pozicije':'pozicija')(new Set(r.map(c=>c.spotId).filter(Boolean)).size)}</span><span><b>${Math.round(rel/r.length*100)} %</b>pušteno</span></div>`;
+  h+=`<button class="btn qb" data-a="quick-blank"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Bio sam, bez ulova</button>`;
+  {let lb=0,sn=0;try{lb=+localStorage.getItem('af_lastbk')||0;sn=+localStorage.getItem('af_bksnooze')||0}catch(e){}
+   const first=Math.min(...catches.map(c=>c.ts||Date.now()),Date.now());
+   if(catches.length>=3&&Date.now()-sn>7*864e5&&(lb?Date.now()-lb>30*864e5:Date.now()-first>7*864e5))
+     h+=`<div class="card hint bk"><button class="hintb" data-a="settings"><b>${lb?'Zadnja kopija prije '+Math.floor((Date.now()-lb)/864e5)+' dana':'Još nemaš sigurnosnu kopiju'}</b><span class="lbl">Podaci su samo na ovom mobitelu. Spremi kopiju na Drive ili mail.</span></button><button class="x sm" data-a="bk-snooze" aria-label="Podsjeti za tjedan">${X}</button></div>`}
   let hid=false;try{hid=!!localStorage.getItem('af_insthint')}catch(e){}
   if(!isStandalone()&&!hid)h+=`<div class="card hint"><button class="hintb" data-a="install"><b>Dodaj app na zaslon</b><span class="lbl">Otvara se preko ikone, preko cijelog zaslona</span></button><button class="x sm" data-a="hint-x" aria-label="Zatvori">${X}</button></div>`;
   const used=['Sve',...TECH.filter(t=>catches.some(c=>c.tech===t))];
@@ -374,6 +379,16 @@ function moonPart(){
   <div class="sec">Sljedećih 14 dana</div>
   <div class="mcal">${cal}</div>`;
 }
+function sunTimes(day,lat,lng){
+  const rad=Math.PI/180,d0=new Date(day);d0.setHours(12,0,0,0);
+  const J=d0.getTime()/864e5+2440587.5-2451545,n=Math.round(J-0.0009+lng/360);
+  const Js=n+0.0009-lng/360,M=(357.5291+0.98560028*Js)%360,C=1.9148*Math.sin(M*rad)+0.02*Math.sin(2*M*rad)+0.0003*Math.sin(3*M*rad);
+  const Lm=(M+C+180+102.9372)%360,Jt=2451545+Js+0.0053*Math.sin(M*rad)-0.0069*Math.sin(2*Lm*rad);
+  const dec=Math.asin(Math.sin(Lm*rad)*Math.sin(23.44*rad));
+  const cw=(Math.sin(-0.833*rad)-Math.sin(lat*rad)*Math.sin(dec))/(Math.cos(lat*rad)*Math.cos(dec));
+  if(cw<-1||cw>1)return null;const w=Math.acos(cw)/rad/360;
+  const toMs=j=>(j-2440587.5)*864e5;return {rise:toMs(Jt-w),set:toMs(Jt+w)};
+}
 const serCache={};
 function getSeries(lat,lng,start,end){
   const key=[lat.toFixed(2),lng.toFixed(2),start,end].join();
@@ -385,6 +400,7 @@ function getSeries(lat,lng,start,end){
     .then(([m,w])=>({m:m&&m.hourly?{T:m.hourly.time.map(t=>new Date(t).getTime()),...m.hourly}:null,w:w&&w.hourly?{T:w.hourly.time.map(t=>new Date(t).getTime()),...w.hourly}:null}));
   serCache[key]={at:Date.now(),p};return p;
 }
+const CH={};let chN=0;
 function chart(o){
   const W=340,H=o.h||110,L=34,R=6,TP=16,B=16;
   const T=o.T,i0=T.findIndex(t=>t>=o.from),i1=T.findIndex(t=>t>o.to);const a=Math.max(0,i0),z=i1<0?T.length:i1;
@@ -394,6 +410,10 @@ function chart(o){
   const span=(mx-mn)||1;mn-=span*.08;mx+=span*.08;if(o.zero)mn=Math.min(0,Math.max(mn,0));
   const X=t=>L+(t-ts[0])/(ts[ts.length-1]-ts[0])*(W-L-R),Y=v=>TP+(mx-v)/(mx-mn)*(H-TP-B);
   let g='';
+  if(o.night!==false&&o.days!==false&&ts[ts.length-1]-ts[0]<9*864e5&&typeof LOC!=='undefined'){
+    const t0=ts[0],t1=ts[ts.length-1];const d=new Date(t0);d.setHours(12,0,0,0);d.setDate(d.getDate()-1);
+    for(;d.getTime()<t1+864e5;d.setDate(d.getDate()+1)){const a1=sunTimes(d,LOC.lat,LOC.lng),nx=new Date(d);nx.setDate(nx.getDate()+1);const a2=sunTimes(nx,LOC.lat,LOC.lng);if(!a1||!a2)continue;
+      const s0=Math.max(a1.set,t0),s1=Math.min(a2.rise,t1);if(s1>s0)g+=`<rect x="${X(s0).toFixed(1)}" y="${TP}" width="${(X(s1)-X(s0)).toFixed(1)}" height="${H-TP-B}" fill="#000" opacity=".28"/>`}}
   if(o.bars){const bv=o.bars.v.slice(a,z),bm=Math.max(.5,...bv.map(v=>v||0)),bw=Math.max(1.5,(W-L-R)/ts.length*.7);bv.forEach((v,k)=>{if(!v||v<0.05)return;const hgt=v/bm*(H-TP-B)*.45;g+=`<rect x="${(X(ts[k])-bw/2).toFixed(1)}" y="${(H-B-hgt).toFixed(1)}" width="${bw.toFixed(1)}" height="${hgt.toFixed(1)}" rx="1" fill="${o.bars.c}" opacity=".4"/>`});if(bm>.5)g+=`<text x="${W-R}" y="${H-B-(H-TP-B)*.45-3}" font-size="9" fill="#7a8296" text-anchor="end">${esc(fx(bm))} mm</text>`}
   for(let k=0;k<ts.length&&o.days!==false;k++){const d=new Date(ts[k]);if(d.getHours()===0){const x=X(ts[k]).toFixed(1);g+=`<line x1="${x}" x2="${x}" y1="${TP}" y2="${H-B}" stroke="rgba(238,240,245,.08)"/><text x="${(+x+3)}" y="${H-4}" font-size="10" fill="#7a8296">${esc(DAYS[d.getDay()])}</text>`}
     else if(o.hours!==false&&ts[ts.length-1]-ts[0]<3.5*864e5&&!(o.marks||[]).some(m=>!m.up&&m.l&&Math.abs(X(m.t)-X(ts[k]))<24)&&(d.getHours()===12||(ts[ts.length-1]-ts[0]<1.5*864e5&&d.getHours()%6===0))){g+=`<text x="${X(ts[k]).toFixed(1)}" y="${H-4}" font-size="9" fill="#4d5466" text-anchor="middle">${d.getHours()}h</text>`}}
@@ -405,25 +425,53 @@ function chart(o){
   (o.arrows||[]).forEach(r=>{if(r.t<ts[0]||r.t>ts[ts.length-1])return;const x=X(r.t);if(o.nowL&&o.now&&Math.abs(x-X(o.now))<14)return;g+=`<g transform="translate(${x.toFixed(1)} ${TP-6}) rotate(${(r.dir+180)%360})"><path d="M0 -5 L3.5 4 L0 2 L-3.5 4z" fill="#cfd8de"/></g>`});
   (o.marks||[]).forEach(m=>{if(m.t<ts[0]||m.t>ts[ts.length-1])return;const x=X(m.t),y=Y(m.v);g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${m.c}"/><text x="${x.toFixed(1)}" y="${(m.up?y-6:Math.min(y+13,H-B-3)>y+8?y+13:y-7).toFixed(1)}" font-size="9.5" fill="#cfd8de" text-anchor="middle">${esc(m.l)}</text>`});
   if(o.now&&o.now>=ts[0]&&o.now<=ts[ts.length-1]){const x=X(o.now).toFixed(1);g+=`<line x1="${x}" x2="${x}" y1="${TP-2}" y2="${H-B}" stroke="#eef0f5" stroke-opacity=".45" stroke-dasharray="2 3"/>${o.nowL?`<text x="${x}" y="${TP-5}" font-size="9.5" fill="#eef0f5" text-anchor="middle">${esc(o.nowL)}</text>`:''}`}
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(o.label||'Graf')}">${g}</svg>`;
+  const id='c'+(++chN);CH[id]={o,T,a,ts,W,H,L,R,TP,B,X,Y};
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(o.label||'Graf')}" data-ch="${id}">${g}</svg>`;
 }
+function tipLines(c,gi,t){
+  const o=c.o,L=[];
+  (o.series||[]).forEach(sr=>{const v=sr.v[gi];if(v==null||!sr.n)return;L.push(sr.n+' '+(sr.f||o.fmt||(x=>Math.round(x)))(v)+(sr.u||''))});
+  if(o.bars&&o.bars.n){const v=o.bars.v[gi];L.push(o.bars.n+' '+(v>=0.05?fx(v):'0')+' mm')}
+  if(o.tip)L.push(...o.tip(gi,t).filter(Boolean));
+  return L;
+}
+let scr=null,scrT=null;
+function scrub(sv,e){
+  const c=CH[sv.dataset.ch];if(!c)return;const r=sv.getBoundingClientRect();if(!r.width)return;
+  const x=(e.clientX-r.left)/r.width*c.W,ts=c.ts;
+  const t=ts[0]+(Math.min(Math.max(x,c.L),c.W-c.R)-c.L)/(c.W-c.L-c.R)*(ts[ts.length-1]-ts[0]);
+  let k=0,bd=1e18;for(let i=0;i<ts.length;i++){const d=Math.abs(ts[i]-t);if(d<bd){bd=d;k=i}}
+  const gi=c.a+k,tt=ts[k],px=c.X(tt);
+  const d=new Date(tt),head=(c.o.days===false?d.getDate()+'. '+MON[d.getMonth()]:DAYS[d.getDay()]+' '+hm(tt));
+  const lines=[head,...tipLines(c,gi,tt)];
+  let dots='';(c.o.series||[]).forEach(sr=>{const v=sr.v[gi];if(v!=null)dots+=`<circle cx="${px.toFixed(1)}" cy="${c.Y(v).toFixed(1)}" r="3.5" fill="#eef0f5" stroke="#0b0d14" stroke-width="1.5"/>`});
+  const bw=Math.max(...lines.map(l=>l.length))*5.6+14,bh=lines.length*13+8,bx=Math.min(Math.max(px-bw/2,c.L),c.W-c.R-bw);
+  const box=`<rect x="${bx.toFixed(1)}" y="2" width="${bw.toFixed(1)}" height="${bh}" rx="6" fill="#1a1e28" stroke="rgba(238,240,245,.15)"/>`+lines.map((l,i)=>`<text x="${(bx+7).toFixed(1)}" y="${14+i*13}" font-size="10" fill="${i?'#a3a9b8':'#eef0f5'}" font-weight="${i?400:600}">${esc(l)}</text>`).join('');
+  let g=sv.querySelector('.scrub');if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','scrub');sv.append(g)}
+  if(bh+4>c.TP){sv.setAttribute('overflow','visible')}
+  g.innerHTML=`<line x1="${px.toFixed(1)}" x2="${px.toFixed(1)}" y1="${c.TP}" y2="${c.H-c.B}" stroke="#eef0f5" stroke-opacity=".7"/>${dots}${box}`;
+}
+function endScrub(){if(!scr)return;const s=scr;scr=null;clearTimeout(scrT);scrT=setTimeout(()=>{const g=s.querySelector('.scrub');if(g&&scr!==s)g.remove()},1600)}
+document.addEventListener('pointerdown',e=>{const sv=e.target.closest&&e.target.closest('svg[data-ch]');if(!sv)return;if(scr&&scr!==sv){const g=scr.querySelector('.scrub');g&&g.remove()}scr=sv;clearTimeout(scrT);scrub(sv,e)},{passive:true});
+document.addEventListener('pointermove',e=>{if(scr)scrub(scr,e)},{passive:true});
+document.addEventListener('pointerup',endScrub);document.addEventListener('pointercancel',e=>{if(scr){const g=scr.querySelector('.scrub');g&&g.remove();scr=null}});
 const at=(T,V,t)=>{let bi=-1,bd=1e15;T.forEach((x,i)=>{const d=Math.abs(x-t);if(d<bd&&V[i]!=null){bd=d;bi=i}});return bi<0?null:V[bi]};
 const fx=(v,n=1)=>String(Math.round(v*10**n)/10**n).replace('.',',');
 function condCharts(S,from,to,now,nowL,pick){
   const out=[];const m=S.m,w=S.w;
   if((!pick||pick==='plima')&&m&&m.sea_level_height_msl){const V=m.sea_level_height_msl,vv=V.filter(x=>x!=null),avg=vv.reduce((a,b)=>a+b,0)/(vv.length||1);const R=V.map(v=>v==null?null:Math.round((v-avg)*100));
     const ex=extremes(m.T,R.map(v=>v??0)).filter(e=>e.t>=from&&e.t<=to);const cur=at(m.T,R,now);
-    out.push(`<div class="card ch"><div class="top"><b>Plima i oseka <span class="lbl">cm</span></b><span class="lbl">${cur!=null?(cur>0?'+':'')+cur+' cm':''}</span></div>${chart({T:m.T,from,to,now,nowL,label:'Razina mora',fmt:v=>(v>0?'+':'')+Math.round(v),series:[{v:R,c:'#4FC3D9',fill:1}],marks:ex.map(e=>({t:e.t,v:e.v,c:e.hi?AC:'#4FC3D9',l:to-from>3.2*864e5?'':hm(e.t),up:e.hi}))})}
+    out.push(`<div class="card ch"><div class="top"><b>Plima i oseka <span class="lbl">cm</span></b><span class="lbl">${cur!=null?(cur>0?'+':'')+cur+' cm':''}</span></div>${chart({T:m.T,from,to,now,nowL,label:'Razina mora',fmt:v=>(v>0?'+':'')+Math.round(v),series:[{v:R,c:'#4FC3D9',fill:1,n:'Razina',f:v=>(v>0?'+':'')+Math.round(v),u:' cm'}],tip:(gi)=>{const a=R[gi],b=R[gi+1]??R[gi];return [a==null?'':b>a?'more raste ↑':'more pada ↓']},marks:ex.map(e=>({t:e.t,v:e.v,c:e.hi?AC:'#4FC3D9',l:to-from>3.2*864e5?'':hm(e.t),up:e.hi}))})}
     <div class="lbl">${ex.filter(e=>e.t>now).slice(0,4).map(e=>(e.hi?'Plima ':'Oseka ')+esc(DAYS[new Date(e.t).getDay()])+' '+hm(e.t)).join(' · ')}</div></div>`)}
   if((!pick||pick==='vjetar')&&w&&w.wind_speed_10m){const cur=at(w.T,w.wind_speed_10m,now),dir=at(w.T,w.wind_direction_10m,now),gu=at(w.T,w.wind_gusts_10m,now);
     const arrows=w.T.map((t,i)=>({t,dir:w.wind_direction_10m[i]})).filter((r,i)=>new Date(r.t).getHours()%(to-from>3.2*864e5?12:3)===0&&r.dir!=null);
-    out.push(`<div class="card ch"><div class="top"><b>Vjetar</b><span class="lbl">${cur!=null?esc(windName(dir).replace(/^./,x=>x.toUpperCase()))+' '+Math.round(cur)+' km/h'+(gu?' · udari '+Math.round(gu):''):''}</span></div>${chart({T:w.T,from,to,now,nowL,label:'Vjetar',zero:true,fmt:v=>Math.round(v)+'',series:[{v:w.wind_gusts_10m,c:'#8FA3B2',dash:1,w:1.5},{v:w.wind_speed_10m,c:'#7FD8B0',fill:1}],arrows})}<div class="lbl">km/h · puna linija brzina, isprekidana udari, strelice smjer puhanja</div></div>`)}
+    out.push(`<div class="card ch"><div class="top"><b>Vjetar</b><span class="lbl">${cur!=null?esc(windName(dir).replace(/^./,x=>x.toUpperCase()))+' '+Math.round(cur)+' km/h'+(gu?' · udari '+Math.round(gu):''):''}</span></div>${chart({T:w.T,from,to,now,nowL,label:'Vjetar',zero:true,fmt:v=>Math.round(v)+'',series:[{v:w.wind_gusts_10m,c:'#8FA3B2',dash:1,w:1.5,n:'Udari',u:' km/h'},{v:w.wind_speed_10m,c:'#7FD8B0',fill:1,n:'Vjetar',u:' km/h'}],tip:gi=>{const d=w.wind_direction_10m[gi];return [d==null?'':windName(d).replace(/^./,x=>x.toUpperCase())]},arrows})}<div class="lbl">km/h · puna linija brzina, isprekidana udari, strelice smjer puhanja</div></div>`)}
   if((!pick||pick==='valovi')&&m&&m.wave_height&&m.wave_height.some(v=>v!=null)){const cur=at(m.T,m.wave_height,now);
-    out.push(`<div class="card ch"><div class="top"><b>Valovi <span class="lbl">m</span></b><span class="lbl">${cur!=null?fx(cur)+' m':''}</span></div>${chart({T:m.T,from,to,now,nowL,label:'Visina valova',zero:true,fmt:v=>fx(v),series:[{v:m.wave_height,c:'#74c6ee',fill:1}]})}</div>`)}
+    out.push(`<div class="card ch"><div class="top"><b>Valovi <span class="lbl">m</span></b><span class="lbl">${cur!=null?fx(cur)+' m':''}</span></div>${chart({T:m.T,from,to,now,nowL,label:'Visina valova',zero:true,fmt:v=>fx(v),series:[{v:m.wave_height,c:'#74c6ee',fill:1,n:'Valovi',f:v=>fx(v),u:' m'}]})}</div>`)}
   if((!pick||pick==='tlak')&&w&&w.pressure_msl){const cur=at(w.T,w.pressure_msl,now),prev=at(w.T,w.pressure_msl,now-3*36e5);
-    out.push(`<div class="card ch"><div class="top"><b>Tlak zraka <span class="lbl">hPa</span></b><span class="lbl">${cur!=null?Math.round(cur)+' hPa'+(prev!=null?(cur-prev>0.7?' · raste':cur-prev<-0.7?' · pada':' · stabilan'):''):''}</span></div>${chart({T:w.T,from,to,now,nowL,label:'Tlak zraka',fmt:v=>Math.round(v)+'',series:[{v:w.pressure_msl,c:'#C9A0F2'}]})}</div>`)}
+    out.push(`<div class="card ch"><div class="top"><b>Tlak zraka <span class="lbl">hPa</span></b><span class="lbl">${cur!=null?Math.round(cur)+' hPa'+(prev!=null?(cur-prev>0.7?' · raste':cur-prev<-0.7?' · pada':' · stabilan'):''):''}</span></div>${chart({T:w.T,from,to,now,nowL,label:'Tlak zraka',fmt:v=>Math.round(v)+'',series:[{v:w.pressure_msl,c:'#C9A0F2',n:'Tlak',u:' hPa'}]})}</div>`)}
   if((!pick||pick==='more')&&m&&m.sea_surface_temperature){const cur=at(m.T,m.sea_surface_temperature,now);
-    out.push(`<div class="card ch"><div class="top"><b>Temperatura mora <span class="lbl">°C</span></b><span class="lbl">${cur!=null?fx(cur)+' °C':''}</span></div>${chart({T:m.T,from,to,now,nowL,label:'Temperatura mora',fmt:v=>fx(v),series:[{v:m.sea_surface_temperature,c:'#F2C38F'}]})}</div>`)}
+    out.push(`<div class="card ch"><div class="top"><b>Temperatura mora <span class="lbl">°C</span></b><span class="lbl">${cur!=null?fx(cur)+' °C':''}</span></div>${chart({T:m.T,from,to,now,nowL,label:'Temperatura mora',fmt:v=>fx(v),series:[{v:m.sea_surface_temperature,c:'#F2C38F',n:'More',f:v=>fx(v),u:' °C'}]})}</div>`)}
   return out.join('')||'<div class="card"><div class="lbl">Podaci trenutno nisu dostupni. Provjeri internet.</div></div>';
 }
 function moonCurve(){
@@ -432,7 +480,7 @@ function moonCurve(){
   for(let t=Date.now()+m.toFull*864e5;t<=end;t+=P*864e5)marks.push({t,v:100,c:AC,l:'pun '+new Date(t).getDate()+'.',up:1});
   for(let t=Date.now()+(P-m.age)*864e5;t<=end;t+=P*864e5)marks.push({t,v:0,c:'#8FA3B2',l:'mlađak '+new Date(t).getDate()+'.',up:0});
   const win=T.map((t,i)=>moon(t).inWin?V[i]:null);
-  return chart({T,from:T[0],to:end,now:Date.now(),h:120,days:false,label:'Osvijetljenost mjeseca',fmt:v=>Math.round(Math.min(100,Math.max(0,v)))+'%',series:[{v:V,c:'#EAF1F5',w:1.5},{v:win,c:AC,w:4}],marks})
+  return chart({T,from:T[0],to:end,now:Date.now(),h:120,days:false,label:'Osvijetljenost mjeseca',fmt:v=>Math.round(Math.min(100,Math.max(0,v)))+'%',series:[{v:V,c:'#EAF1F5',w:1.5,n:'Osvijetljen',u:'%'},{v:win,c:AC,w:4}],tip:(gi,t)=>[moon(t).inWin?'u prozoru ±3':''],marks})
     +'<div class="lbl">Istaknuto: tvoj prozor ±3 dana oko punog mjeseca</div>';
 }
 const WMO=c=>c==null?'':c===0?'Vedro':c<=2?'Djelomično oblačno':c===3?'Oblačno':c<=48?'Magla':c<=57?'Rosulja':c<=67?'Kiša':c<=77?'Snijeg':c<=82?'Pljuskovi':c<=86?'Snježni pljuskovi':'Grmljavina';
@@ -506,13 +554,13 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
 const condCache={};
 async function getConditions(c){
-  const sp=spots.find(s=>s.id===c.spotId&&s.lat!=null);const lat=sp?sp.lat:LOC.lat,lng=sp?sp.lng:LOC.lng;
+  const sp=spots.find(s=>s.id===c.spotId&&s.lat!=null);const lat=sp?sp.lat:(c.lat??LOC.lat),lng=sp?sp.lng:(c.lng??LOC.lng);
   const d=new Date(c.ts),d0=new Date(c.ts-864e5),d1=new Date(c.ts+864e5);
   const key=lat.toFixed(2)+','+lng.toFixed(2)+','+ymd(d);
   if(!condCache[key]){const q='latitude='+lat+'&longitude='+lng+'&timezone=Europe%2FZagreb&start_date='+ymd(d0)+'&end_date='+ymd(d1);
     condCache[key]=Promise.all([
       fetch('https://marine-api.open-meteo.com/v1/marine?'+q+'&hourly=sea_level_height_msl,sea_surface_temperature').then(r=>r.ok?r.json():null).catch(()=>null),
-      fetch('https://api.open-meteo.com/v1/forecast?'+q+'&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=kmh').then(r=>r.ok?r.json():null).catch(()=>null)])}
+      fetch('https://api.open-meteo.com/v1/forecast?'+q+'&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl&wind_speed_unit=kmh').then(r=>r.ok?r.json():null).catch(()=>null)])}
   const [m,w]=await condCache[key];const out={};
   const near=(times)=>{let bi=-1,bd=1e15;times.forEach((t,i)=>{const dd=Math.abs(new Date(t).getTime()-c.ts);if(dd<bd){bd=dd;bi=i}});return bd<=36e5?bi:-1};
   if(m&&m.hourly){const T=m.hourly.time.map(t=>new Date(t).getTime()),V=m.hourly.sea_level_height_msl,S=m.hourly.sea_surface_temperature,i=near(m.hourly.time);
@@ -520,16 +568,18 @@ async function getConditions(c){
       out.tide={cm:Math.round((V[i]-avg)*100),up:(V[Math.min(i+1,V.length-1)]??V[i])>(V[Math.max(i-1,0)]??V[i])};
       if(nx)out.tide.next={hi:nx.hi,t:nx.t};
       if(S[i]!=null)out.sst=S[i]}}
-  if(w&&w.hourly){const i=near(w.hourly.time);if(i>=0&&w.hourly.wind_speed_10m[i]!=null)out.wind={kmh:Math.round(w.hourly.wind_speed_10m[i]),dir:w.hourly.wind_direction_10m[i],gust:Math.round(w.hourly.wind_gusts_10m[i]||0)}}
-  return out;
+  if(w&&w.hourly){const i=near(w.hourly.time);if(i>=0&&w.hourly.wind_speed_10m[i]!=null)out.wind={kmh:Math.round(w.hourly.wind_speed_10m[i]),dir:w.hourly.wind_direction_10m[i],gust:Math.round(w.hourly.wind_gusts_10m[i]||0)};
+    const P=w.hourly.pressure_msl;if(P&&i>=0&&P[i]!=null){const p3=P[Math.max(0,i-3)];out.prs={hpa:Math.round(P[i]),tr:p3==null?0:P[i]-p3>0.7?1:P[i]-p3<-0.7?-1:0}}}
+  const su=sunTimes(new Date(c.ts),lat,lng);if(su){const h=36e5;out.dob=Math.abs(c.ts-su.rise)<=h?'zora':Math.abs(c.ts-su.set)<=h?'sumrak':c.ts>su.rise&&c.ts<su.set?'dan':'noc'}
+  out.v=2;return out;
 }
 let filling=false;
 async function fillConditions(){
   if(filling||!navigator.onLine)return;filling=true;
   try{for(const c of [...catches].sort((a,b)=>(b.ts||0)-(a.ts||0))){
-      if(c.cond||!c.ts||Date.now()-c.ts>85*864e5||c.ts>Date.now()+864e5)continue;
+      if((c.cond&&c.cond.v===2)||!c.ts||Date.now()-c.ts>85*864e5||c.ts>Date.now()+864e5)continue;
       const cond=await getConditions(c);if(!cond.tide&&!cond.wind&&!cond.sst)continue;
-      const cur=catches.find(x=>x.id===c.id);if(!cur||cur.cond)continue;
+      const cur=catches.find(x=>x.id===c.id);if(!cur||(cur.cond&&cur.cond.v===2))continue;
       await put('c',{...cur,cond:{...cond,at:Date.now()}});
   }}catch(e){}finally{filling=false}
 }
@@ -607,7 +657,7 @@ async function loadWx(){
     D.time.forEach((t,i)=>{const ts=new Date(t+'T12:00').getTime();
       const dn=dayName(ts);rows.push(`<div class="wxr wxd"><b>${esc(dn.replace(/\. \S+$/,'.'))}</b>${wxIcon(D.weather_code[i],1)}<span><b>${Math.round(D.temperature_2m_max[i])}°</b> <span class="mu">${Math.round(D.temperature_2m_min[i])}°</span></span><span class="rain">${D.precipitation_sum[i]>=0.1?fx(D.precipitation_sum[i]):'–'}${D.precipitation_probability_max[i]?'<small>'+D.precipitation_probability_max[i]+'%</small>':''}</span><span class="wnd"><span>${arrow(D.wind_direction_10m_dominant[i])} <b>${Math.round(D.wind_speed_10m_max[i])}</b><span class="mu">/${Math.round(D.wind_gusts_10m_max[i])}</span></span><small>${esc(windName(D.wind_direction_10m_dominant[i]))}</small></span><span class="prs">${prsDay(new Date(ts).toDateString())}</span><span class="sea">${sea(ts)}</span></div>`)});
     {const from=now-3*36e5,to=now+7*864e5,HT=f.hourly.time.map(t=>new Date(t).getTime());const pick=`<div class="chips" style="margin-bottom:8px">${WXC.map(([k,l])=>`<button class="chip${k===wxChart?' on':''}" data-a="wxchart:${k}">${l}</button>`).join('')}</div>`;
-    const main=wxChart==='temp'?`<div class="card wxmain"><div class="top"><b>${sp[1]}</b><span class="lbl">temperatura i kiša</span></div>${chart({T:HT,from,to,now,nowL:'sada',h:150,label:'Temperatura i kiša',fmt:v=>Math.round(v)+'°',bars:{v:f.hourly.precipitation,c:'#a3a9b8'},series:[{v:f.hourly.temperature_2m,c:AC,w:2.2}]})}</div>`:condCharts(S,from,to,now,'sada',wxChart).replace('<div class="card ch">','<div class="card ch wxmain">');
+    const main=wxChart==='temp'?`<div class="card wxmain"><div class="top"><b>${sp[1]}</b><span class="lbl">temperatura i kiša</span></div>${chart({T:HT,from,to,now,nowL:'sada',h:150,label:'Temperatura i kiša',fmt:v=>Math.round(v)+'°',bars:{v:f.hourly.precipitation,c:'#a3a9b8',n:'Kiša'},series:[{v:f.hourly.temperature_2m,c:AC,w:2.2,n:'Zrak',f:v=>fx(v),u:' °C'}]})}</div>`:condCharts(S,from,to,now,'sada',wxChart).replace('<div class="card ch">','<div class="card ch wxmain">');
     e2.innerHTML=`${pick}${main}<div class="card wxc">${head}${rows.join('')}</div><div class="lbl" style="margin-top:8px">Vjetar u km/h. Temperatura mora do 8 dana unaprijed. ${wxNote()}</div>`;return}}
   let T,src,step,useH=true;
   if(wxRes==='30m'&&f.minutely_15){src=f.minutely_15;T=src.time.map(t=>new Date(t).getTime());step=2;useH=false}
@@ -628,7 +678,7 @@ async function loadWx(){
     const pp=at(HT,H.precipitation_probability,t);
     rows.push(`<div class="wxr"><b>${hm(t)}</b>${wxIcon(src.weather_code[i],at(HT,H.is_day||[],t)??1)}<span><b>${src.temperature_2m[i]!=null?Math.round(src.temperature_2m[i])+'°':''}</b></span><span class="rain">${pr>=0.1?fx(pr):'–'}${pp?'<small>'+pp+'%</small>':''}</span><span class="wnd"><span>${arrow(src.wind_direction_10m[i])} <b>${Math.round(src.wind_speed_10m[i]??0)}</b><span class="mu">/${Math.round(src.wind_gusts_10m[i]??0)}</span></span><small>${esc(windName(src.wind_direction_10m[i]??0))}</small></span><span class="prs">${prs(t)}</span><span class="sea">${sea(t)}</span></div>`)}
   const to=now+sp[0]*864e5,from=now-3*36e5;
-  const tChart=chart({T:HT,from,to,now,nowL:'sada',h:150,label:'Temperatura i kiša',fmt:v=>Math.round(v)+'°',bars:{v:H.precipitation,c:'#a3a9b8'},series:[{v:H.temperature_2m,c:AC,w:2.2}]});
+  const tChart=chart({T:HT,from,to,now,nowL:'sada',h:150,label:'Temperatura i kiša',fmt:v=>Math.round(v)+'°',bars:{v:H.precipitation,c:'#a3a9b8',n:'Kiša'},series:[{v:H.temperature_2m,c:AC,w:2.2,n:'Zrak',f:v=>fx(v),u:' °C'}]});
   const pv=at(PT,PV,now),pv3=at(PT,PV,now-3*36e5),ws=at(HT,H.wind_speed_10m,now),wd=at(HT,H.wind_direction_10m,now),gu=at(HT,H.wind_gusts_10m,now);
   const D=await getDhmz();const sm=seaMeasured(D);const sv=sm?sm.temp:at(mT,mS,now);
   const mini=`<div class="card mini"><div><div class="v">${ws==null?'–':ws<5?'Tiho':esc(windName(wd).replace(/^./,x=>x.toUpperCase()))+' '+Math.round(ws)}</div><div class="l">${gu!=null?'udari '+Math.round(gu)+' km/h':'km/h'}</div></div><div><div class="v">${pv!=null?Math.round(pv)+' hPa':'–'}</div><div class="l">${pv3==null?'tlak':pv-pv3>0.7?'raste':pv-pv3<-0.7?'pada':'stabilan'}</div></div><div><div class="v">${sv!=null?fx(sv)+' °C':'–'}</div><div class="l">more${sm?' · DHMZ':''}</div></div></div>`;
@@ -640,6 +690,24 @@ async function loadWx(){
 }
 function wxNote(){return 'Izvor: Open-Meteo (ICON, ECMWF). Prva 2–3 dana su pouzdana, nakon 5 dana samo okvirno.'}
 
+function condStats(){
+  const W=catches.filter(c=>c.cond);
+  const head=`<div class="sec">Kad loviš · prema uvjetima</div>`;
+  if(W.length<3)return head+'<div class="lbl">Uvjeti se spremaju uz svaki unos (zadnjih 85 dana). Ovdje se pojave nakon nekoliko unosa s internetom.</div>';
+  const tbl=(title,fn,order)=>{const g={};W.forEach(c=>{const k=fn(c);if(k==null)return;g[k]=g[k]||{n:0,b:0};c.blank?g[k].b++:g[k].n++});
+    const keys=(order||Object.keys(g)).filter(k=>g[k]);if(!keys.length)return '';
+    const mx=Math.max(...keys.map(k=>g[k].n),1);
+    return `<div class="ctit">${title}</div>`+keys.map(k=>{const x=g[k],tot=x.n+x.b;return `<div class="bar cb"><span class="sub">${esc(k)}</span><i style="width:${Math.max(4,x.n/mx*100)}%"></i><span>${x.n}</span><small class="cpct">${tot?Math.round(x.n/tot*100):0}% od ${tot}</small></div>`}).join('')};
+  const k=c=>c.cond;
+  return head+`<div class="lbl" style="margin-bottom:8px">Broj ulova, a desno postotak izlazaka s ulovom i ukupno izlazaka.</div>`
+   +tbl('Plima',c=>k(c).tide?(k(c).tide.up?'More raste':'More pada'):null,['More raste','More pada'])
+   +tbl('Doba dana',c=>({zora:'Zora',dan:'Dan',sumrak:'Sumrak',noc:'Noć'})[k(c).dob]??null,['Zora','Dan','Sumrak','Noć'])
+   +tbl('Vjetar',c=>{const w=k(c).wind;if(!w)return null;return w.kmh<5?'Tiho':w.kmh<15?'Slab':w.kmh<30?'Umjeren':'Jak'},['Tiho','Slab','Umjeren','Jak'])
+   +tbl('Smjer vjetra',c=>{const w=k(c).wind;if(!w||w.kmh<5)return null;return windName(w.dir).replace(/^./,x=>x.toUpperCase())})
+   +tbl('Tlak',c=>{const p=k(c).prs;if(!p)return null;return p.tr>0?'Raste':p.tr<0?'Pada':'Stabilan'},['Raste','Stabilan','Pada'])
+   +tbl('Temperatura mora',c=>{const t=k(c).sst;if(t==null)return null;return t<12?'ispod 12 °C':t<16?'12–16 °C':t<20?'16–20 °C':'iznad 20 °C'},['ispod 12 °C','12–16 °C','16–20 °C','iznad 20 °C'])
+   +(W.length<30?`<div class="lbl" style="margin-top:6px">Za sada ${W.length} unosa s uvjetima. Uzorak postaje pouzdan nakon 30+ izlazaka, s praznima uključenima.</div>`:'');
+}
 function bars(obj){
   const e=Object.entries(obj).sort((a,b)=>b[1]-a[1]).slice(0,6);if(!e.length)return '<div class="lbl">Nema podataka.</div>';
   const mx=e[0][1];return e.map(([k,v])=>`<div class="bar"><span class="sub">${esc(k)}</span><i style="width:${Math.max(4,v/mx*100)}%"></i><span>${v}</span></div>`).join('');
@@ -654,6 +722,7 @@ function statsView(){
   <div class="cmp"><div class="card"><div class="num">${pct(g.in)}</div><div class="lbl">unosa s ulovom u prozoru<br>${g.in?g.in.n+' ulova, '+g.in.b+' praznih':'nema unosa'}</div></div>
   <div class="card"><div class="num">${pct(g.out)}</div><div class="lbl">unosa s ulovom izvan<br>${g.out?g.out.n+' ulova, '+g.out.b+' praznih':'nema unosa'}</div></div></div>
   <div class="lbl" style="margin-top:8px">${catches.length<30?'Premalo unosa za zaključak ('+catches.length+'). Pravi odgovor tek nakon 30+ izlazaka, uključujući one bez ulova.':'Usporedba se temelji na '+catches.length+' unosa.'}</div>
+  ${condStats()}
   <div class="sec">Pozicije po ulovu</div>${bars(bySpot)}
   <div class="sec">Tehnike</div>${bars(byTech)}
   <div class="sec">Vrste</div>${bars(bySp)}`;
@@ -677,6 +746,16 @@ function installSheet(){
   else b=step(1,'Otvori izbornik preglednika','Tri točkice ⋮ gore desno.')+step(2,'Odaberi „Instaliraj aplikaciju” ili „Dodaj na početni zaslon”','Naziv ovisi o pregledniku.')+step(3,'Potvrdi','Ikona Adriano Fishing pojavit će se na zaslonu.');
   openSheet(`<div class="phead"><h2 id="ptitle">Dodaj app na zaslon</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>${b}<div class="after"></div>`);
 }
+function toast(html,ms){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.append(t)}clearTimeout(t._t);if(!html){t.classList.remove('on');return}t.innerHTML=html;t.classList.add('on');t._t=setTimeout(()=>t.classList.remove('on'),ms||5000)}
+async function quickBlank(){
+  toast('Tražim lokaciju…',8000);
+  const pos=await new Promise(r=>{if(!navigator.geolocation)return r(null);navigator.geolocation.getCurrentPosition(p=>r(p.coords),()=>r(null),{enableHighAccuracy:true,timeout:7000,maximumAge:60000})});
+  let sp=null,bd=600;if(pos)spots.forEach(s=>{if(s.lat==null)return;const d=dist(pos.latitude,pos.longitude,s.lat,s.lng);if(d<bd){bd=d;sp=s}});
+  const now=Date.now(),c={id:newId(),blank:true,at:localNow(),ts:now,spotId:sp?sp.id:'',tech:'',bait:'',note:'',moonIn:moon(now).inWin,moonIll:moon(now).ill};
+  if(pos&&!sp){c.lat=pos.latitude;c.lng=pos.longitude}
+  await put('c',c);fillConditions();
+  toast(`Spremljeno: izlazak bez ulova${sp?' · '+esc(sp.name):pos?' · GPS':''} <button data-a="undo-blank:${c.id}">Poništi</button>`,6000);
+}
 function settingsSheet(){
   const blue=document.documentElement.classList.contains('blue');
   const inst=isStandalone()?'<div class="card"><div class="lbl">Aplikacija je već dodana na zaslon.</div></div>':`<button class="btn big pri" data-a="install">Dodaj app na zaslon</button><div class="lbl" style="margin-top:8px">Otvara se preko ikone, preko cijelog zaslona i radi i bez interneta.</div>`;
@@ -696,8 +775,8 @@ async function exportData(){
   const blob=new Blob([JSON.stringify({app:'adriano-fishing',v:1,at:new Date().toISOString(),catches,spots,photos})],{type:'application/json'});
   const d=new Date(),name='adriano-fishing-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'.json';
   const file=new File([blob],name,{type:'application/json'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});m.textContent='Kopija poslana.';return}catch(e){}}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();m.textContent='Kopija spremljena: '+name;
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});m.textContent='Kopija poslana.';try{localStorage.setItem('af_lastbk',Date.now())}catch(e){};return}catch(e){}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();m.textContent='Kopija spremljena: '+name;try{localStorage.setItem('af_lastbk',Date.now())}catch(e){}
 }
 async function importData(f){
   const m=$('#bkm');try{const j=JSON.parse(await f.text());if(j.app!=='adriano-fishing')throw 0;
@@ -1049,7 +1128,7 @@ async function saveSpot(id){
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const [a,v,w]=b.dataset.a.split(':');
-  if(a==='tab'){if(v==='stats'){v='ulovi';uloviMode='stat';try{localStorage.setItem('af_ulmode','stat')}catch(e){}}if(v==='moon'){v='wx';wxMode='mjesec';saveWxPrefs()}tab=v;render();window.scrollTo(0,0)}
+  if(a==='tab'){let t=v;if(t==='stats'){t='ulovi';uloviMode='stat';try{localStorage.setItem('af_ulmode','stat')}catch(e){}}if(t==='moon'){t='wx';wxMode='mjesec';saveWxPrefs()}tab=t;render();window.scrollTo(0,0)}
   else if(a==='filter'){filter=b.dataset.a.slice(7);render()}
   else if(a==='new-catch')catchForm();
   else if(a==='new-spot')spotForm();
@@ -1073,6 +1152,9 @@ document.addEventListener('click',async e=>{
   else if(a==='hint-x'){try{localStorage.setItem('af_insthint','1')}catch(e){}render()}
   else if(a==='theme'){try{localStorage.setItem('af_tema',v)}catch(e){}document.documentElement.classList.toggle('blue',v!=='narancasta');AC=v==='narancasta'?'#F29A4A':'#12D6F5';settingsSheet();render()}
   else if(a==='install'){if(instP){instP.prompt();instP.userChoice.finally(()=>{instP=null;render()})}else installSheet()}
+  else if(a==='bk-snooze'){try{localStorage.setItem('af_bksnooze',Date.now())}catch(e){}render()}
+  else if(a==='quick-blank')quickBlank();
+  else if(a==='undo-blank'){await del('c',v);catches=catches.filter(x=>x.id!==v);toast('');render()}
   else if(a==='ulmode'){uloviMode=v;try{localStorage.setItem('af_ulmode',v)}catch(e){}render()}
   else if(a==='wxmode'){wxMode=v;saveWxPrefs();render()}
   else if(a==='wxchart'){wxChart=v;saveWxPrefs();loadWx()}
@@ -1214,6 +1296,13 @@ nav .add{width:52px;height:52px;border-radius:16px;background:var(--ink);color:v
 .wxday{font:500 13px Inter,sans-serif;color:var(--mu);display:flex;align-items:center;gap:6px;padding:14px 0 6px}
 </style>
 <style id="ink2">
+svg[data-ch]{touch-action:pan-y;cursor:crosshair}
+.ctit{font-size:12px;color:var(--mu);font-weight:500;margin:12px 4px 4px}
+.bar.cb{grid-template-columns:7em minmax(0,1fr) 1.6em 4.6em}.bar.cb>span:nth-of-type(2){text-align:right;font-weight:600}.bar .cpct{text-align:right;font-size:11px;color:var(--mu3);white-space:nowrap}
+.qb{width:100%;justify-content:center;margin:0 0 14px;min-height:44px;color:var(--mu)}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));background:#1a1e28;border:1px solid var(--ln);color:var(--ink);border-radius:12px;padding:12px 14px;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:20;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}
+#toast.on{opacity:1;transform:none;pointer-events:auto}
+#toast button{background:none;border:0;color:var(--ac);font:600 14px Inter,sans-serif;padding:6px}
 .seg2{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--sf);border:1px solid var(--ln);border-radius:12px;margin-bottom:14px}
 .seg2 button{min-height:36px;border:0;border-radius:8px;background:none;color:var(--mu);font:500 14px Inter,sans-serif}
 .seg2 button.on{background:var(--sf2);color:var(--ink)}
