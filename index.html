@@ -1029,7 +1029,7 @@ function parseCoords(s){
 }
 const mapUrl=s=>'https://www.google.com/maps/search/?api=1&query='+s.lat+','+s.lng;
 
-function spotForm(s){
+function spotForm(s,view){
   s=s||{id:null,type:'Stijena',bottom:[],secret:true};
   const has=s.lat!=null;
   openSheet(`<div class="phead"><h2 id="ptitle">${s.id?'Uredi poziciju':'Nova pozicija'}</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
@@ -1052,7 +1052,7 @@ function spotForm(s){
   <div class="savebar"><button class="btn pri big" data-a="save-spot" data-id="${esc(s.id||'')}">Spremi poziciju</button></div>
   <div class="after">
   ${s.id?`<div class="acts">${has?`<button class="btn pri" data-a="share-spot:${esc(s.id)}">Podijeli</button><a class="btn" href="${mapUrl(s)}" target="_blank" rel="noopener">Otvori u Mapama</a>${s.park?`<a class="btn" href="${navUrl(s.park)}" target="_blank" rel="noopener">Navigacija do parkinga</a>`:''}<button class="btn" data-a="copy:${esc(s.id)}">Kopiraj koordinate</button>`:''}<button class="btn del" data-a="ask-del:s:${esc(s.id)}">Obriši</button></div>`:''}</div>`);
-  PKMODE='pos';formMap(has?[s.lat,s.lng]:null,s.park?[s.park.lat,s.park.lng]:null);pkInfo();
+  PKMODE='pos';formMap(has?[s.lat,s.lng]:null,s.park?[s.park.lat,s.park.lng]:null,view);pkInfo();
 }
 
 const PINSVG=c=>`<svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 43S2 27.5 2 17a15 15 0 0 1 30 0C32 27.5 17 43 17 43z" fill="${c}" stroke="#0B1620" stroke-width="3"/><circle cx="17" cy="17" r="5.5" fill="#0B1620"/></svg>`;
@@ -1121,16 +1121,18 @@ function setPk(ll){const v=$('#pk');if(!v)return;v.value=ll?r5(ll.lat)+', '+r5(l
 function pkInfo(){const h=$('#pkh');if(!h)return;const pk=pkGet(),co=pll(($('#co')||{}).value);
   if(!pk){h.innerHTML=PKMODE==='park'?'Dodirni kartu gdje se ostavlja auto ili pritisni Moja lokacija.':'Odaberi „Pomičem parking” pa dodirni kartu gdje se ostavlja auto.';return}
   h.innerHTML='<span class="coords">P '+esc(r5(pk.lat)+', '+r5(pk.lng))+'</span>'+(co?' · '+fmtDist(distM(pk,co))+' zračno do pozicije':'')+' · <button type="button" class="linkb" data-a="pk-del">Ukloni parking</button>'}
-function formMap(pos,pk){
+function formMap(pos,pk,view){
   if(!window.L){$('#fmap').innerHTML='<div class="empty" style="margin:0;border:0">Karta se nije učitala. Provjeri internet ili zalijepi koordinate.</div>';return}
-  fmap=L.map('fmap',{zoomControl:true,attributionControl:true}).setView(pos||PULA,pos?17:13);layers(fmap);
-  const mk=L.marker(pos||PULA,{draggable:true,icon:pinIcon(AC)}).addTo(fmap);
+  fmap=L.map('fmap',{zoomControl:true,attributionControl:true});
+  if(view)fmap.setView(view.c,Math.max(view.z,15));else fmap.setView(pos||PULA,pos?17:13);layers(fmap);
+  const mk=L.marker(pos||(view?view.c:PULA),{draggable:true,icon:pinIcon(AC)}).addTo(fmap);
   fmap._pin=mk;
   mk.on('dragend',()=>{setCoords(mk.getLatLng());pkDraw();pkInfo()});
   fmap.on('click',e=>{if(PKMODE==='park'&&$('#pk')){setPk(e.latlng);return}mk.setLatLng(e.latlng);setCoords(e.latlng);pkDraw();pkInfo()});
   if(pk){pkDraw();if(pos)fmap.fitBounds([pos,pk],{padding:[40,40],maxZoom:17})}
   setTimeout(()=>fmap&&fmap.invalidateSize(),80);
-  if(!pos)locate(true);
+  if(!pos&&!view)locate(true);
+  if(view&&!pos){const g=$('#gpsm');if(g)g.textContent='Pin je u sredini karte koju si gledao. Dodirni kartu ili povuci pin.'}
 }
 function locate(auto){
   const m=$('#gpsm');if(!navigator.geolocation){if(m)m.textContent='GPS nije dostupan.';return}
@@ -1311,15 +1313,15 @@ function bigMap(){
   const pts=spots.filter(s=>s.lat!=null);
   pts.forEach(s=>{const mk=L.marker([s.lat,s.lng],{icon:pinIcon(s.secret?'#8FA3B2':AC)}).addTo(bmap).bindPopup(spotPopup(s),{maxWidth:260});
     if(s.park){let g=null;mk.on('popupopen',()=>{g=L.layerGroup([L.polyline([[s.park.lat,s.park.lng],[s.lat,s.lng]],{color:'#1f8fd6',weight:2,dashArray:'5 6',interactive:false}),L.marker([s.park.lat,s.park.lng],{icon:pkIcon(),interactive:false})]).addTo(bmap)});mk.on('popupclose',()=>{if(g){g.remove();g=null}})}});
-  if(bmapView)bmap.setView(bmapView.c,bmapView.z);
+  const hadView=!!bmapView;if(bmapView)bmap.setView(bmapView.c,bmapView.z);
   else if(pts.length>1)bmap.fitBounds(pts.map(s=>[s.lat,s.lng]),{padding:[40,40],maxZoom:16});
   else if(pts.length)bmap.setView([pts[0].lat,pts[0].lng],15);else bmap.setView(PULA,12);
   bmap.on('click',async e=>{if(!bmap._depthOn)return;const m=await depthAt(e.latlng.lat,e.latlng.lng);if(m==null||!bmap)return;L.popup().setLatLng(e.latlng).setContent(m?'Dubina oko '+m+' m':'Kopno / obala').openOn(bmap)});
   setTimeout(()=>bmap&&bmap.invalidateSize(),60);setupCompass();
-  locState().then(st=>{if(st!=='denied'&&bmap)bigGps(true)});
+  locState().then(st=>{if(st!=='denied'&&bmap)bigGps(true,hadView)});
 }
-function bigGps(auto){
-  if(!navigator.geolocation||!bmap)return;let moved=false;if(auto)bmap.once('dragstart zoomstart',()=>{moved=true});
+function bigGps(auto,keep){
+  if(!navigator.geolocation||!bmap)return;let moved=!!keep;if(auto)bmap.once('dragstart zoomstart',()=>{moved=true});
   navigator.geolocation.getCurrentPosition(p=>{if(!bmap)return;const ll=[p.coords.latitude,p.coords.longitude];
     if(meMark)meMark.remove();if(coneMk)coneMk.remove();
     coneMk=L.marker(ll,{interactive:false,icon:L.divIcon({className:'conei',iconSize:[120,120],iconAnchor:[60,60],html:'<div class="cone"'+(HEAD==null?' style="opacity:0"':'')+'><svg width="120" height="120" viewBox="0 0 120 120"><defs><radialGradient id="cg" cx="50%" cy="100%" r="100%"><stop offset="0" stop-color="#4FC3D9" stop-opacity=".55"/><stop offset="1" stop-color="#4FC3D9" stop-opacity="0"/></radialGradient></defs><path d="M60 60 L38 8 A56 56 0 0 1 82 8 Z" fill="url(#cg)"/></svg></div>'})}).addTo(bmap);
@@ -1504,7 +1506,7 @@ document.addEventListener('click',async e=>{
   if(a==='tab'){let t=v;if(t==='stats'){t='ulovi';uloviMode='stat';try{localStorage.setItem('af_ulmode','stat')}catch(e){}}if(t==='moon'){t='wx';wxMode='mjesec';saveWxPrefs()}tab=t;render();window.scrollTo(0,0)}
   else if(a==='filter'){filter=b.dataset.a.slice(7);render()}
   else if(a==='new-catch')catchForm();
-  else if(a==='new-spot')spotForm();
+  else if(a==='new-spot')spotForm(null,tab==='map'&&bmap?{c:bmap.getCenter(),z:bmap.getZoom()}:null);
   else if(a==='focus-catch'){const c=catches.find(x=>x.id===v);const sp=c&&spots.find(s=>s.id===c.spotId&&s.lat!=null);
     if(!sp||!omap||!omarks[sp.id]){catchForm(c);return}
     document.querySelectorAll('#view .row.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
