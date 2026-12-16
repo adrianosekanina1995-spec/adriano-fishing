@@ -1110,14 +1110,15 @@ let PKMODE='pos';
 const fmtDist=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',',')+' km';
 const pkIcon=()=>window.L&&L.divIcon({className:'pkic',html:'<div class="pkm">P</div>',iconSize:[28,28],iconAnchor:[14,14],popupAnchor:[0,-14]});
 const navUrl=p=>'https://www.google.com/maps/dir/?api=1&destination='+r5(p.lat)+','+r5(p.lng);
-function pkGet(){const v=$('#pk');return v&&v.value?parseCoords(v.value):null}
+const pll=t=>{const m=String(t||'').match(/(-?\d{1,2}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)/);return m&&Math.abs(+m[1])<=90&&Math.abs(+m[2])<=180?{lat:+m[1],lng:+m[2]}:null};
+function pkGet(){const v=$('#pk');return v&&v.value?pll(v.value):null}
 function pkDraw(){if(!fmap)return;const pk=pkGet();const pos=fmap._pin&&fmap._pin.getLatLng();
   if(fmap._pk){fmap._pk.remove();fmap._pk=null}if(fmap._pl){fmap._pl.remove();fmap._pl=null}
   if(!pk)return;fmap._pk=L.marker([pk.lat,pk.lng],{draggable:true,icon:pkIcon()}).addTo(fmap);
   fmap._pk.on('dragend',()=>{setPk(fmap._pk.getLatLng())});
   if(pos&&$('#co')&&$('#co').value)fmap._pl=L.polyline([[pk.lat,pk.lng],pos],{color:'#1f8fd6',weight:2,dashArray:'5 6',interactive:false}).addTo(fmap)}
 function setPk(ll){const v=$('#pk');if(!v)return;v.value=ll?r5(ll.lat)+', '+r5(ll.lng):'';pkDraw();pkInfo()}
-function pkInfo(){const h=$('#pkh');if(!h)return;const pk=pkGet(),co=parseCoords(($('#co')||{}).value);
+function pkInfo(){const h=$('#pkh');if(!h)return;const pk=pkGet(),co=pll(($('#co')||{}).value);
   if(!pk){h.innerHTML=PKMODE==='park'?'Dodirni kartu gdje se ostavlja auto ili pritisni Moja lokacija.':'Odaberi „Pomičem parking” pa dodirni kartu gdje se ostavlja auto.';return}
   h.innerHTML='<span class="coords">P '+esc(r5(pk.lat)+', '+r5(pk.lng))+'</span>'+(co?' · '+fmtDist(distM(pk,co))+' zračno do pozicije':'')+' · <button type="button" class="linkb" data-a="pk-del">Ukloni parking</button>'}
 function formMap(pos,pk){
@@ -1127,7 +1128,7 @@ function formMap(pos,pk){
   fmap._pin=mk;
   mk.on('dragend',()=>{setCoords(mk.getLatLng());pkDraw();pkInfo()});
   fmap.on('click',e=>{if(PKMODE==='park'&&$('#pk')){setPk(e.latlng);return}mk.setLatLng(e.latlng);setCoords(e.latlng);pkDraw();pkInfo()});
-  if(pk)pkDraw();
+  if(pk){pkDraw();if(pos)fmap.fitBounds([pos,pk],{padding:[40,40],maxZoom:17})}
   setTimeout(()=>fmap&&fmap.invalidateSize(),80);
   if(!pos)locate(true);
 }
