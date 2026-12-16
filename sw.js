@@ -1,6 +1,7 @@
-// Mreža prvo za samu aplikaciju, tako da nova verzija stigne čim je objavljena; bez mreže radi iz spremljene kopije.
-// Pločice karte koje si već pregledao spremaju se zasebno i ostaju i nakon nove verzije, pa karta radi i bez interneta.
-const CACHE = 'af-v73';
+// Aplikacija: mreža prvo, ali najviše 2,5 s; ako mreža kasni (slab signal), odmah spremljena kopija, a nova se tiho sprema za sljedeći put.
+// Biblioteke i fontovi s CDN-a se ne mijenjaju: spremljena kopija prvo.
+// Pločice karte: spremljena odmah, nova se tiho dohvaća u pozadini; ostaju i nakon nove verzije.
+const CACHE = 'af-v74';
 const TILES = 'af-tiles-1';
 const MAXT = 3000;
 const SHELL = ['./', './index.html', './manifest.json', './icon2-192.png', './logo.webp', './logo-round.webp', './logo-af.webp', './logo-splash.webp', './data/dhmz.json',
@@ -14,7 +15,6 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
   if (TILEHOSTS.includes(u.hostname) && !u.search.includes('GetFeatureInfo')) {
-    // Spremljena pločica odmah, nova se tiho dohvaća u pozadini.
     e.respondWith(caches.open(TILES).then(async c => {
       const hit = await c.match(e.request);
       const net = fetch(e.request).then(r => { if (r.ok) { c.put(e.request, r.clone()); if (++puts % 100 === 0) trim(); } return r; }).catch(() => hit);
@@ -24,9 +24,21 @@ self.addEventListener('fetch', e => {
   }
   const mine = u.origin === location.origin;
   const lib = u.hostname === 'cdnjs.cloudflare.com' || u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
-  if (!(mine || lib)) return;
-  e.respondWith(fetch(e.request, mine ? { cache: 'no-cache' } : undefined).then(r => {
-    if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
-    return r;
-  }).catch(() => caches.match(e.request, { ignoreSearch: mine && u.pathname.endsWith('.json') })));
+  if (lib) {
+    e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok || r.type === 'opaque') { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); } return r; })));
+    return;
+  }
+  if (!mine) return;
+  const json = u.pathname.endsWith('.json');
+  e.respondWith((async () => {
+    const net = fetch(e.request, { cache: 'no-cache' }).then(r => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); } return r; });
+    const cached = caches.match(e.request, { ignoreSearch: true });
+    const timeout = new Promise(res => setTimeout(res, json ? 4000 : 2500));
+    try {
+      const first = await Promise.race([net.catch(() => null), timeout]);
+      if (first) return first;
+      const hit = await cached; if (hit) return hit;
+      return await net;
+    } catch (err) { const hit = await cached; if (hit) return hit; throw err; }
+  })());
 });
