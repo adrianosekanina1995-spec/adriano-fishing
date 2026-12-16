@@ -1162,13 +1162,14 @@ function bigMap(){
   else if(pts.length)bmap.setView([pts[0].lat,pts[0].lng],15);else bmap.setView(PULA,12);
   bmap.on('click',async e=>{if(!bmap._depthOn)return;const m=await depthAt(e.latlng.lat,e.latlng.lng);if(m==null||!bmap)return;L.popup().setLatLng(e.latlng).setContent(m?'Dubina oko '+m+' m':'Kopno / obala').openOn(bmap)});
   setTimeout(()=>bmap&&bmap.invalidateSize(),60);setupCompass();
+  locState().then(st=>{if(st!=='denied'&&bmap)bigGps(true)});
 }
-function bigGps(){
-  if(!navigator.geolocation||!bmap)return;
+function bigGps(auto){
+  if(!navigator.geolocation||!bmap)return;let moved=false;if(auto)bmap.once('dragstart zoomstart',()=>{moved=true});
   navigator.geolocation.getCurrentPosition(p=>{if(!bmap)return;const ll=[p.coords.latitude,p.coords.longitude];
     if(meMark)meMark.remove();if(coneMk)coneMk.remove();
     coneMk=L.marker(ll,{interactive:false,icon:L.divIcon({className:'conei',iconSize:[120,120],iconAnchor:[60,60],html:'<div class="cone"'+(HEAD==null?' style="opacity:0"':'')+'><svg width="120" height="120" viewBox="0 0 120 120"><defs><radialGradient id="cg" cx="50%" cy="100%" r="100%"><stop offset="0" stop-color="#4FC3D9" stop-opacity=".55"/><stop offset="1" stop-color="#4FC3D9" stop-opacity="0"/></radialGradient></defs><path d="M60 60 L38 8 A56 56 0 0 1 82 8 Z" fill="url(#cg)"/></svg></div>'})}).addTo(bmap);
-    meMark=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#4FC3D9',fillOpacity:1}).addTo(bmap);bmap.setView(ll,16);drawCompass()},()=>{},{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
+    meMark=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#4FC3D9',fillOpacity:1}).addTo(bmap);if(!moved)bmap.setView(ll,auto?Math.max(bmap.getZoom(),14):16);drawCompass()},()=>{},{enableHighAccuracy:true,timeout:12000,maximumAge:auto?60000:30000});
 }
 function overview(){
   if(!window.L)return;
