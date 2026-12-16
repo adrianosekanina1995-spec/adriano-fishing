@@ -336,6 +336,7 @@ function logView(){
   if(!catches.length)return h+'<div class="empty"><b>Još nema unosa</b>Pritisni + i upiši prvi ulov. Upiši i izlaske bez ulova, bez njih statistika laže.<div style="margin-top:14px"><button class="btn" data-a="settings">Vrati podatke iz sigurnosne kopije</button></div></div>';
   return h+'<div class="list">'+list.map(catchRow).join('')+'</div>';
 }
+const setOff=()=>document.documentElement.classList.toggle('offline',!navigator.onLine);addEventListener('online',()=>{setOff();if(ready){render();fillConditions()}});addEventListener('offline',setOff);setOff();
 let moonAnim=null,lastTab=null,tideAnim=false;
 function animMoon(){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -1025,14 +1026,14 @@ function layers(map){
     d.innerHTML=DSTOPS.map(([m,c])=>`<span><i style="background:${c}"></i>${m}</span>`).join('')+'<b>m</b>';return d}});
   const leg=new Leg().addTo(map);map._leg=leg.getContainer();
   map.on('baselayerchange',e=>{map._depthOn=!!e.layer._isDepth;map._leg.classList.toggle('hide',!map._depthOn)});
-  const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri, Maxar, Earthstar Geographics'});
-  const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'});
+  const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{crossOrigin:'',maxZoom:19,attribution:'Esri, Maxar, Earthstar Geographics'});
+  const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{crossOrigin:'',maxZoom:19,attribution:'&copy; OpenStreetMap'});
   const depth=L.layerGroup([
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}),
-    L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{layers:'emodnet:mean',styles:'',sld_body:DEPTH_SLD,interpolations:'bicubic',format:'image/png',transparent:true,opacity:.85,maxZoom:19,attribution:'EMODnet Bathymetry'}),
-    L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{layers:'emodnet:mean',styles:'',sld_body:CONTOUR_SLD,format:'image/png',transparent:true,tileSize:512,zoomOffset:0,maxZoom:19})]);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{crossOrigin:'',maxZoom:19,attribution:'&copy; OpenStreetMap'}),
+    L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{crossOrigin:'',layers:'emodnet:mean',styles:'',sld_body:DEPTH_SLD,interpolations:'bicubic',format:'image/png',transparent:true,opacity:.85,maxZoom:19,attribution:'EMODnet Bathymetry'}),
+    L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{crossOrigin:'',layers:'emodnet:mean',styles:'',sld_body:CONTOUR_SLD,format:'image/png',transparent:true,tileSize:512,zoomOffset:0,maxZoom:19})]);
   depth._isDepth=true;
-  const seamarks=L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{maxZoom:18,attribution:'OpenSeaMap'});
+  const seamarks=L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{crossOrigin:'',maxZoom:18,attribution:'OpenSeaMap'});
   sat.addTo(map);L.control.layers({'Satelit':sat,'Karta':osm,'Dubine (nautička)':depth},{'Pomorske oznake':seamarks},{position:'topright'}).addTo(map);
 }
 const r5=n=>Math.round(n*1e5)/1e5;
@@ -1354,7 +1355,7 @@ render();
 (async()=>{
   try{idb=await openDb();catches=await all('c');spots=await all('s');
     for(const c of catches.filter(x=>x.tech==='Lignjolov')){c.tech='Eging';await tx('c','readwrite',o=>o.put(c))}
-    ready=true;render();fillConditions()}
+    ready=true;render();fillConditions();setTimeout(()=>{if(navigator.onLine){getForecast(LOC.lat,LOC.lng);getDhmz()}},4000)}
   catch(e){$('#note').textContent='Spremanje ne radi u ovom pregledniku (privatni način?).'}
   try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{});
@@ -1446,6 +1447,7 @@ nav .add{width:52px;height:52px;border-radius:16px;background:var(--ink);color:v
 .wxday{font:500 13px Inter,sans-serif;color:var(--mu);display:flex;align-items:center;gap:6px;padding:14px 0 6px}
 </style>
 <style id="ink2">
+html.offline header::after{content:"Bez interneta · zadnji spremljeni podaci";position:absolute;left:0;right:0;top:100%;font:500 11px Inter,sans-serif;color:#0b0d14;background:#F2C38F;text-align:center;padding:2px 0}
 .tanim .tg{animation:tgrow 1s cubic-bezier(.2,.8,.2,1) both .15s}@keyframes tgrow{from{transform:scaleY(.02)}to{transform:scaleY(1)}}
 .tanim~div .tdot,.evtide:has(.tanim) .tdot{animation:tfade .4s ease both 1.05s}@keyframes tfade{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.tanim .tg,.evtide .tdot{animation:none!important}}
