@@ -1078,6 +1078,19 @@ async function showDepth(ll){
   const dp=$('#dp');if(dp&&!dp.value&&m)dp.value=String(m);
 }
 
+/* Pomorske oznake s punim bijelim obrubom oko slova i simbola (čitljivo i na tamnom moru) */
+let SeaHaloC=null;const SeaHalo=function(o){if(!SeaHaloC)SeaHaloC=L.GridLayer.extend({createTile(c,done){
+  const sz=this.getTileSize(),k=2,cv=document.createElement('canvas');cv.width=sz.x*k;cv.height=sz.y*k;
+  const z=Math.min(c.z,18),sc=Math.pow(2,c.z-z),x=Math.floor(c.x/sc),y=Math.floor(c.y/sc),ox=(c.x-x*sc)/sc,oy=(c.y-y*sc)/sc;
+  const im=new Image();im.crossOrigin='anonymous';
+  im.onload=()=>{try{const W=cv.width,H=cv.height,sx=ox*256,sy=oy*256,sw=256/sc;
+    const m=document.createElement('canvas');m.width=W;m.height=H;const mc=m.getContext('2d');mc.imageSmoothingQuality='high';
+    mc.drawImage(im,sx,sy,sw,sw,0,0,W,H);mc.globalCompositeOperation='source-in';mc.fillStyle='#fff';mc.fillRect(0,0,W,H);
+    const g=cv.getContext('2d');g.imageSmoothingQuality='high';
+    for(const r of [4,2.5])for(let a=0;a<16;a++){const t=a*Math.PI/8;g.drawImage(m,Math.cos(t)*r,Math.sin(t)*r)}
+    g.drawImage(im,sx,sy,sw,sw,0,0,W,H)}catch(e){}done(null,cv)};
+  im.onerror=()=>done(null,cv);
+  im.src='https://tiles.openseamap.org/seamark/'+z+'/'+x+'/'+y+'.png';return cv}});return new SeaHaloC(o)};
 function layers(map){
   if(map.attributionControl){map.attributionControl.remove()}
   const Info=L.Control.extend({options:{position:'bottomright'},onAdd(){
@@ -1096,7 +1109,7 @@ function layers(map){
     L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{crossOrigin:'',layers:'emodnet:mean',styles:'',sld_body:DEPTH_SLD,interpolations:'bicubic',format:'image/png',transparent:true,opacity:.92,maxZoom:19,attribution:'EMODnet Bathymetry'}),
     L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{crossOrigin:'',layers:'emodnet:mean',styles:'',sld_body:CONTOUR_SLD,interpolations:'bicubic',format:'image/png',transparent:true,tileSize:512,zoomOffset:0,maxZoom:19})]);
   depth._isDepth=true;
-  const seamarks=L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{crossOrigin:'',maxZoom:18,className:'sea-tl',attribution:'OpenSeaMap'});
+  const seamarks=SeaHalo({maxZoom:19,attribution:'OpenSeaMap'});
   const roads=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',{crossOrigin:'',maxZoom:19,opacity:.55,className:'lbl-tl',attribution:'Esri'});
   const names=L.layerGroup([L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{crossOrigin:'',maxZoom:19,className:'lbl-tl',attribution:'Esri'})]);
   map._roads=roads;names.on('add',()=>{if(map._base==='sat')names.addLayer(roads)});
@@ -1787,7 +1800,6 @@ nav{transform:translateZ(0)}
 .bar:first-of-type i{background:var(--ac)}
 </style>
 <style id="light">
-.sea-tl{filter:contrast(1.25) drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 3px rgba(255,255,255,.85))}
 .lbl-tl{filter:drop-shadow(0 0 1px rgba(0,0,0,.85)) drop-shadow(0 0 2px rgba(0,0,0,.6))}
 .pkic{background:none;border:0}.pkm{width:28px;height:28px;border-radius:8px;background:#1f8fd6;color:#fff;font:700 16px/24px Inter,system-ui,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .pkbox #pkmode{margin:6px 0 4px}.linkb{background:none;border:0;padding:0;color:var(--ac,#12D6F5);font:inherit;text-decoration:underline;cursor:pointer}
