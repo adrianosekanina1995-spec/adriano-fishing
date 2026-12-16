@@ -1038,6 +1038,10 @@ function spotForm(s){
   <div class="maprow"><button type="button" class="btn" data-a="gps">Moja lokacija</button><span class="lbl" id="gpsm">Dodirni kartu ili povuci pin.</span></div>
   <div class="f"><label for="co">Koordinate</label><input id="co" value="${has?s.lat+', '+s.lng:''}" placeholder="postavi pin na karti" autocomplete="off">
     <small id="coh">${has?'<span class="coords">'+esc(s.lat+', '+s.lng)+'</span>':'Upisuje se samo kad pomakneš pin. Možeš i zalijepiti koordinate.'}</small></div>
+  <div class="f pkbox"><span class="l">Parking (neobavezno)</span>
+    <div class="chips" id="pkmode"><button type="button" class="chip on" data-a="pkm:pos">Pomičem poziciju</button><button type="button" class="chip" data-a="pkm:park">Pomičem parking</button></div>
+    <input type="hidden" id="pk" value="${s.park?r5(s.park.lat)+', '+r5(s.park.lng):''}">
+    <small id="pkh"></small></div>
   <div class="f"><span class="l">Tip pozicije</span>${chips('type',TYPES,s.type,false)}</div>
   <div class="f"><span class="l">Dno (može više)</span>${chips('bot',BOTT,s.bottom||[],true)}</div>
   <div class="two"><div class="f"><label for="dp">Dubina (m)</label><input id="dp" value="${esc(s.depth)}" placeholder="npr. 6–8"><small id="dpm"></small></div>
@@ -1047,8 +1051,8 @@ function spotForm(s){
   <div class="err" id="ferr"></div>
   <div class="savebar"><button class="btn pri big" data-a="save-spot" data-id="${esc(s.id||'')}">Spremi poziciju</button></div>
   <div class="after">
-  ${s.id?`<div class="acts">${has?`<button class="btn pri" data-a="share-spot:${esc(s.id)}">Podijeli</button><a class="btn" href="${mapUrl(s)}" target="_blank" rel="noopener">Otvori u Mapama</a><button class="btn" data-a="copy:${esc(s.id)}">Kopiraj koordinate</button>`:''}<button class="btn del" data-a="ask-del:s:${esc(s.id)}">Obriši</button></div>`:''}</div>`);
-  formMap(has?[s.lat,s.lng]:null);
+  ${s.id?`<div class="acts">${has?`<button class="btn pri" data-a="share-spot:${esc(s.id)}">Podijeli</button><a class="btn" href="${mapUrl(s)}" target="_blank" rel="noopener">Otvori u Mapama</a>${s.park?`<a class="btn" href="${navUrl(s.park)}" target="_blank" rel="noopener">Navigacija do parkinga</a>`:''}<button class="btn" data-a="copy:${esc(s.id)}">Kopiraj koordinate</button>`:''}<button class="btn del" data-a="ask-del:s:${esc(s.id)}">Obriši</button></div>`:''}</div>`);
+  PKMODE='pos';formMap(has?[s.lat,s.lng]:null,s.park?[s.park.lat,s.park.lng]:null);pkInfo();
 }
 
 const PINSVG=c=>`<svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 43S2 27.5 2 17a15 15 0 0 1 30 0C32 27.5 17 43 17 43z" fill="${c}" stroke="#0B1620" stroke-width="3"/><circle cx="17" cy="17" r="5.5" fill="#0B1620"/></svg>`;
@@ -1102,13 +1106,28 @@ function drawStylePick(){const p=$('#stylepick');if(!p||!bmap||!bmap._bases)retu
   p.innerHTML=[['sat','Satelit'],['osm','Karta'],['depth','Dubine']].map(([k,l])=>`<button class="chip${bmap._base===k?' on':''}" data-a="map-base:${k}">${l}</button>`).join('')+`<button class="chip${on?' on':''}" data-a="map-sea:${on?0:1}">Pomorske oznake</button>`}
 const r5=n=>Math.round(n*1e5)/1e5;
 function setCoords(ll){const c=$('#co');if(!c)return;c.value=r5(ll.lat)+', '+r5(ll.lng);$('#coh').innerHTML='<span class="coords">'+esc(c.value)+'</span>';showDepth(ll)}
-function formMap(pos){
+let PKMODE='pos';
+const fmtDist=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',',')+' km';
+const pkIcon=()=>window.L&&L.divIcon({className:'pkic',html:'<div class="pkm">P</div>',iconSize:[28,28],iconAnchor:[14,14],popupAnchor:[0,-14]});
+const navUrl=p=>'https://www.google.com/maps/dir/?api=1&destination='+r5(p.lat)+','+r5(p.lng);
+function pkGet(){const v=$('#pk');return v&&v.value?parseCoords(v.value):null}
+function pkDraw(){if(!fmap)return;const pk=pkGet();const pos=fmap._pin&&fmap._pin.getLatLng();
+  if(fmap._pk){fmap._pk.remove();fmap._pk=null}if(fmap._pl){fmap._pl.remove();fmap._pl=null}
+  if(!pk)return;fmap._pk=L.marker([pk.lat,pk.lng],{draggable:true,icon:pkIcon()}).addTo(fmap);
+  fmap._pk.on('dragend',()=>{setPk(fmap._pk.getLatLng())});
+  if(pos&&$('#co')&&$('#co').value)fmap._pl=L.polyline([[pk.lat,pk.lng],pos],{color:'#1f8fd6',weight:2,dashArray:'5 6',interactive:false}).addTo(fmap)}
+function setPk(ll){const v=$('#pk');if(!v)return;v.value=ll?r5(ll.lat)+', '+r5(ll.lng):'';pkDraw();pkInfo()}
+function pkInfo(){const h=$('#pkh');if(!h)return;const pk=pkGet(),co=parseCoords(($('#co')||{}).value);
+  if(!pk){h.innerHTML=PKMODE==='park'?'Dodirni kartu gdje se ostavlja auto ili pritisni Moja lokacija.':'Odaberi „Pomičem parking” pa dodirni kartu gdje se ostavlja auto.';return}
+  h.innerHTML='<span class="coords">P '+esc(r5(pk.lat)+', '+r5(pk.lng))+'</span>'+(co?' · '+fmtDist(distM(pk,co))+' zračno do pozicije':'')+' · <button type="button" class="linkb" data-a="pk-del">Ukloni parking</button>'}
+function formMap(pos,pk){
   if(!window.L){$('#fmap').innerHTML='<div class="empty" style="margin:0;border:0">Karta se nije učitala. Provjeri internet ili zalijepi koordinate.</div>';return}
   fmap=L.map('fmap',{zoomControl:true,attributionControl:true}).setView(pos||PULA,pos?17:13);layers(fmap);
   const mk=L.marker(pos||PULA,{draggable:true,icon:pinIcon(AC)}).addTo(fmap);
   fmap._pin=mk;
-  mk.on('dragend',()=>setCoords(mk.getLatLng()));
-  fmap.on('click',e=>{mk.setLatLng(e.latlng);setCoords(e.latlng)});
+  mk.on('dragend',()=>{setCoords(mk.getLatLng());pkDraw();pkInfo()});
+  fmap.on('click',e=>{if(PKMODE==='park'&&$('#pk')){setPk(e.latlng);return}mk.setLatLng(e.latlng);setCoords(e.latlng);pkDraw();pkInfo()});
+  if(pk)pkDraw();
   setTimeout(()=>fmap&&fmap.invalidateSize(),80);
   if(!pos)locate(true);
 }
@@ -1117,7 +1136,8 @@ function locate(auto){
   if(m)m.textContent='Tražim GPS…';
   navigator.geolocation.getCurrentPosition(p=>{
     if(!fmap)return;const ll=L.latLng(p.coords.latitude,p.coords.longitude);
-    fmap.setView(ll,17);fmap._pin.setLatLng(ll);setCoords(ll);
+    if(PKMODE==='park'&&$('#pk')&&!auto){fmap.setView(ll,17);setPk(ll);if(m)m.textContent='Parking postavljen na tvoju lokaciju.';return}
+    if(PKMODE==='park')return;fmap.setView(ll,17);fmap._pin.setLatLng(ll);setCoords(ll);pkDraw();pkInfo();
     if(m)m.textContent='GPS točnost oko '+Math.round(p.coords.accuracy)+' m. Po potrebi pomakni pin.';
   },()=>{if(m)m.textContent=auto?'Dodirni kartu ili povuci pin.':'GPS nije dopušten ili nije dostupan.'},{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
 }
@@ -1199,6 +1219,7 @@ function spotPopup(s){
   add('div',tops,'lbl');
   add('div',last?'Zadnji ulov: '+(last.species||'')+', '+fmtDate(last.at):'','lbl');
   add('div',s.note,'lbl');
+  if(s.park&&s.lat!=null){add('div','Parking '+fmtDist(distM(s.park,s))+' od pozicije','lbl');const nb=document.createElement('a');nb.textContent='Navigacija do parkinga';nb.href=navUrl(s.park);nb.target='_blank';nb.rel='noopener';nb.className='plink';d.append(nb)}
   const btn=document.createElement('button');btn.textContent='Otvori poziciju';btn.onclick=()=>spotForm(spots.find(x=>x.id===s.id));d.append(btn);
   const sb=document.createElement('button');sb.textContent='Podijeli';sb.onclick=()=>shareSpotSheet(s.id);d.append(sb);
   return d;
@@ -1209,7 +1230,8 @@ const BASE_URL='https://adrianosekanina1995-spec.github.io/adriano-fishing/';
 function ddm(v,pos,neg){const a=Math.abs(v),d=Math.floor(a),m=(a-d)*60;return d+'°'+m.toFixed(3).padStart(6,'0')+"' "+(v<0?neg:pos)}
 const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const b64d=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))));
-function spotPayload(s){const o={n:s.name,la:r5(s.lat),lo:r5(s.lng)};if(s.type)o.t=s.type;if(s.bottom&&s.bottom.length)o.b=s.bottom;if(s.depth)o.d=s.depth;if(s.access)o.a=s.access;return o}
+function spotPayload(s){const o={n:s.name,la:r5(s.lat),lo:r5(s.lng)};if(s.type)o.t=s.type;if(s.bottom&&s.bottom.length)o.b=s.bottom;if(s.depth)o.d=s.depth;if(s.access)o.a=s.access;if(s.park&&SHPK)o.pk=[r5(s.park.lat),r5(s.park.lng)];return o}
+let SHPK=true;
 const appLink=s=>BASE_URL+'?poz='+b64e(spotPayload(s));
 const gmLink=s=>'https://www.google.com/maps/search/?api=1&query='+r5(s.lat)+','+r5(s.lng);
 const SHOPT=[
@@ -1221,24 +1243,26 @@ function shareSpotSheet(id){
   const s=spots.find(x=>x.id===id);if(!s||s.lat==null)return;
   openSheet(`<div class="phead"><h2 id="ptitle">Podijeli poziciju</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
   <div class="lbl" style="margin:-4px 0 14px"><b style="color:var(--ink)">${esc(s.name)}</b> · ${r5(s.lat)}, ${r5(s.lng)}</div>
+  ${s.park?`<label class="shpk"><input type="checkbox" id="shpk" ${SHPK?'checked':''}> Pošalji i parking <span class="lbl">(${fmtDist(distM(s.park,s))} od pozicije)</span></label>`:''}
   <div class="shopts">${SHOPT.map(o=>`<button class="shopt" data-a="sh-do:${esc(id)}:${o[0]}"><span class="t">${o[1]}</span><span class="d">${o[2]}</span></button>`).join('')}</div>
   <div class="lbl" style="margin-top:14px">Šalju se samo naziv i lokacija${s.type||s.depth?' (i opis mjesta)':''}. Tvoje bilješke, ulovi i statistika ostaju samo kod tebe.</div>`);
 }
 function spotText(s){return [s.name,[s.type,(s.bottom||[]).join(', '),s.depth?s.depth+' m':''].filter(Boolean).join(' · '),r5(s.lat)+', '+r5(s.lng)].filter(Boolean).join('\n')}
+const pkText=s=>s.park&&SHPK?'\n\nParking ('+fmtDist(distM(s.park,s))+' od pozicije): '+navUrl(s.park):'';
 async function shareOrCopy(data,label){
   if(navigator.share){try{await navigator.share(data);return}catch(e){if(e&&e.name==='AbortError')return}}
   const t=[data.text,data.url].filter(Boolean).join('\n');
   try{await navigator.clipboard.writeText(t);toast(label+' kopirano. Zalijepi u poruku.',3500)}catch(e){toast('Dijeljenje nije uspjelo na ovom uređaju.',3500)}
 }
 async function doShare(id,kind){
-  const s=spots.find(x=>x.id===id);if(!s)return;
-  if(kind==='msg')return shareOrCopy({title:s.name,text:spotText(s)+'\n\nGoogle Maps: '+gmLink(s)},'Poruka');
-  if(kind==='app')return shareOrCopy({title:s.name,text:spotText(s)+'\n\nSpremi u Adriano Fishing: '+appLink(s)+'\n\nGoogle Maps: '+gmLink(s)},'Poruka');
-  if(kind==='co'){const t=r5(s.lat)+', '+r5(s.lng)+'\n'+ddm(s.lat,'N','S')+'  '+ddm(s.lng,'E','W');
+  const s=spots.find(x=>x.id===id);if(!s)return;const ck=$('#shpk');SHPK=ck?ck.checked:true;
+  if(kind==='msg')return shareOrCopy({title:s.name,text:spotText(s)+'\n\nGoogle Maps: '+gmLink(s)+pkText(s)},'Poruka');
+  if(kind==='app')return shareOrCopy({title:s.name,text:spotText(s)+'\n\nSpremi u Adriano Fishing: '+appLink(s)+'\n\nGoogle Maps: '+gmLink(s)+pkText(s)},'Poruka');
+  if(kind==='co'){let t=r5(s.lat)+', '+r5(s.lng)+'\n'+ddm(s.lat,'N','S')+'  '+ddm(s.lng,'E','W');if(s.park&&SHPK)t+='\nParking: '+r5(s.park.lat)+', '+r5(s.park.lng)+'\n'+ddm(s.park.lat,'N','S')+'  '+ddm(s.park.lng,'E','W');
     try{await navigator.clipboard.writeText(t);toast('Koordinate kopirane: '+esc(ddm(s.lat,'N','S'))+' '+esc(ddm(s.lng,'E','W')),4000)}catch(e){shareOrCopy({text:t},'Koordinate')}return}
   if(kind==='gpx'){
     const x=v=>esc(v);const desc=[s.type,(s.bottom||[]).join(', '),s.depth?s.depth+' m':''].filter(Boolean).join(' · ');
-    const gpx=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Adriano Fishing" xmlns="http://www.topografix.com/GPX/1/1">\n<wpt lat="${r5(s.lat)}" lon="${r5(s.lng)}"><name>${x(s.name)}</name>${desc?`<desc>${x(desc)}</desc>`:''}<sym>Fishing Area</sym></wpt>\n</gpx>\n`;
+    const gpx=`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Adriano Fishing" xmlns="http://www.topografix.com/GPX/1/1">\n<wpt lat="${r5(s.lat)}" lon="${r5(s.lng)}"><name>${x(s.name)}</name>${desc?`<desc>${x(desc)}</desc>`:''}<sym>Fishing Area</sym></wpt>\n${s.park&&SHPK?`<wpt lat="${r5(s.park.lat)}" lon="${r5(s.park.lng)}"><name>${x('Parking - '+s.name)}</name><sym>Parking Area</sym></wpt>\n`:''}</gpx>\n`;
     const fn=(s.name||'pozicija').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'-').slice(0,40)||'pozicija';
     const file=new File([gpx],fn+'.gpx',{type:'application/gpx+xml'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:s.name});return}catch(e){if(e&&e.name==='AbortError')return}}
@@ -1247,7 +1271,7 @@ async function doShare(id,kind){
 /* primanje */
 let RECV=null;
 function parseShared(t){t=String(t||'');
-  const m=t.match(/[?&]poz=([A-Za-z0-9_\-]+)/);if(m){try{const o=b64d(m[1]);if(typeof o.la==='number'&&typeof o.lo==='number'&&Math.abs(o.la)<=90&&Math.abs(o.lo)<=180)return{name:String(o.n||'Pozicija').slice(0,80),lat:o.la,lng:o.lo,type:o.t?String(o.t):'',bottom:Array.isArray(o.b)?o.b.map(String).slice(0,8):[],depth:o.d?String(o.d).slice(0,20):'',access:o.a?String(o.a).slice(0,60):''}}catch(e){}}
+  const m=t.match(/[?&]poz=([A-Za-z0-9_\-]+)/);if(m){try{const o=b64d(m[1]);if(typeof o.la==='number'&&typeof o.lo==='number'&&Math.abs(o.la)<=90&&Math.abs(o.lo)<=180)return{name:String(o.n||'Pozicija').slice(0,80),lat:o.la,lng:o.lo,type:o.t?String(o.t):'',bottom:Array.isArray(o.b)?o.b.map(String).slice(0,8):[],depth:o.d?String(o.d).slice(0,20):'',access:o.a?String(o.a).slice(0,60):'',park:Array.isArray(o.pk)&&o.pk.length===2&&o.pk.every(n=>typeof n==='number'&&isFinite(n))&&Math.abs(o.pk[0])<=90&&Math.abs(o.pk[1])<=180?{lat:o.pk[0],lng:o.pk[1]}:null}}catch(e){}}
   const c=parseCoords(t);if(!c)return null;const first=t.split('\n').map(x=>x.trim()).find(x=>x&&!/\d+\.\d{3,}/.test(x)&&!/^https?:/.test(x));
   return{name:(first||'Pozicija').slice(0,80),lat:c.lat,lng:c.lng,type:'',bottom:[],depth:'',access:''}}
 function distM(a,b){const R=6371e3,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r;const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
@@ -1259,14 +1283,16 @@ function recvSheet(p){
   <div class="f"><label for="rnm">Naziv</label><input id="rnm" value="${esc(p.name)}"></div>
   <div class="map" id="fmap"></div>
   <div class="lbl" style="margin:8px 0 12px">${r5(p.lat)}, ${r5(p.lng)}${[p.type,(p.bottom||[]).join(', '),p.depth?p.depth+' m':''].filter(Boolean).length?' · '+esc([p.type,(p.bottom||[]).join(', '),p.depth?p.depth+' m':''].filter(Boolean).join(' · ')):''}</div>
+  ${p.park?`<div class="lbl" style="margin:-4px 0 12px">Uz poziciju je i parking, ${fmtDist(distM(p.park,p))} od nje.</div>`:''}
   ${near&&near.d<50?`<div class="card oldn">Već imaš poziciju „${esc(near.s.name)}” ${Math.round(near.d)} m odavde.</div>`:''}
   ${ios&&!standalone?`<div class="card oldn">Na iPhoneu aplikacija s ikone na zaslonu ne vidi ono što spremiš u Safariju. Ako je koristiš preko ikone, kopiraj poziciju, otvori aplikaciju pa Mapa → Uvezi → Zalijepi podijeljenu poziciju.<div class="acts" style="margin-top:10px"><button class="btn" data-a="recv-copy">Kopiraj poziciju</button></div></div>`:''}
   <div class="err" id="ferr"></div>
   <div class="savebar"><button class="btn pri big" data-a="recv-save">Spremi poziciju</button></div>`);
-  formMap([p.lat,p.lng]);if(fmap&&fmap._pin)fmap._pin.dragging&&fmap._pin.dragging.disable();
+  PKMODE='pos';formMap([p.lat,p.lng]);if(fmap&&fmap._pin)fmap._pin.dragging&&fmap._pin.dragging.disable();
+  if(fmap&&p.park){L.marker([p.park.lat,p.park.lng],{icon:pkIcon(),interactive:false}).addTo(fmap);L.polyline([[p.park.lat,p.park.lng],[p.lat,p.lng]],{color:'#1f8fd6',weight:2,dashArray:'5 6',interactive:false}).addTo(fmap);fmap.fitBounds([[p.park.lat,p.park.lng],[p.lat,p.lng]],{padding:[40,40],maxZoom:17})}
 }
 async function saveReceived(){if(!RECV)return;const name=($('#rnm').value||'').trim()||RECV.name;
-  const s={id:newId(),name,type:RECV.type||'',bottom:RECV.bottom||[],depth:RECV.depth||'',access:RECV.access||'',secret:true,note:'',lat:RECV.lat,lng:RECV.lng};
+  const s={id:newId(),name,type:RECV.type||'',bottom:RECV.bottom||[],depth:RECV.depth||'',access:RECV.access||'',secret:true,note:'',lat:RECV.lat,lng:RECV.lng};if(RECV.park)s.park=RECV.park;
   try{await put('s',s);RECV=null;closeSheet();toast('Pozicija „'+esc(name)+'” je spremljena.',3000)}catch(e){$('#ferr').textContent='Spremanje nije uspjelo. Pokušaj ponovno.'}}
 function impChoice(){openSheet(`<div class="phead"><h2 id="ptitle">Uvezi pozicije</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
   <div class="shopts"><button class="shopt" data-a="imp-paste"><span class="t">Zalijepi podijeljenu poziciju</span><span class="d">Kad ti netko pošalje poziciju porukom: kopiraj cijelu poruku ili samo koordinate, pa pritisni ovdje.</span></button>
@@ -1282,7 +1308,8 @@ function bigMap(){
   if(!window.L){$('#bigmap').innerHTML='<div class="empty" style="margin:16px">Karta se nije učitala. Provjeri internet.</div>';setupCompass();return}
   bmap=L.map('bigmap',{zoomControl:false});L.control.zoom({position:'bottomright'}).addTo(bmap);layers(bmap);bmap.on('click dragstart',()=>{const p=$('#stylepick');if(p)p.classList.add('hide')});
   const pts=spots.filter(s=>s.lat!=null);
-  pts.forEach(s=>L.marker([s.lat,s.lng],{icon:pinIcon(s.secret?'#8FA3B2':AC)}).addTo(bmap).bindPopup(spotPopup(s),{maxWidth:260}));
+  pts.forEach(s=>{const mk=L.marker([s.lat,s.lng],{icon:pinIcon(s.secret?'#8FA3B2':AC)}).addTo(bmap).bindPopup(spotPopup(s),{maxWidth:260});
+    if(s.park){let g=null;mk.on('popupopen',()=>{g=L.layerGroup([L.polyline([[s.park.lat,s.park.lng],[s.lat,s.lng]],{color:'#1f8fd6',weight:2,dashArray:'5 6',interactive:false}),L.marker([s.park.lat,s.park.lng],{icon:pkIcon(),interactive:false})]).addTo(bmap)});mk.on('popupclose',()=>{if(g){g.remove();g=null}})}});
   if(bmapView)bmap.setView(bmapView.c,bmapView.z);
   else if(pts.length>1)bmap.fitBounds(pts.map(s=>[s.lat,s.lng]),{padding:[40,40],maxZoom:16});
   else if(pts.length)bmap.setView([pts[0].lat,pts[0].lng],15);else bmap.setView(PULA,12);
@@ -1466,6 +1493,7 @@ async function saveSpot(id){
   if(raw&&!co){$('#ferr').textContent='Ne prepoznajem koordinate. Primjer: 44.8571, 13.8396';return}
   const old=spots.find(s=>s.id===id)||{};
   const s={...old,id:id||newId(),name,type:getChips('type')[0]||'',bottom:getChips('bot'),depth:$('#dp').value.trim(),access:$('#ac').value.trim(),secret:isOn('sec'),note:$('#snt').value.trim(),lat:co?co.lat:null,lng:co?co.lng:null};
+  const pk=pkGet();if(pk)s.park={lat:pk.lat,lng:pk.lng};else delete s.park;
   try{await put('s',s);closeSheet()}catch(e){$('#ferr').textContent='Spremanje nije uspjelo. Pokušaj ponovno.'}
 }
 
@@ -1536,9 +1564,11 @@ document.addEventListener('click',async e=>{
   else if(a==='imp-file'){closeSheet();$('#impS').click()}
   else if(a==='imp-paste')pasteShared();
   else if(a==='share-spot')shareSpotSheet(v);
+  else if(a==='pkm'){PKMODE=v;document.querySelectorAll('#pkmode .chip').forEach(c=>c.classList.toggle('on',c.dataset.a==='pkm:'+v));const g=$('#gpsm');if(g)g.textContent=v==='park'?'Dodir na karti sad postavlja parking.':'Dodirni kartu ili povuci pin.';pkInfo()}
+  else if(a==='pk-del')setPk(null);
   else if(a==='sh-do')doShare(v,w);
   else if(a==='recv-save')saveReceived();
-  else if(a==='recv-copy'){try{await navigator.clipboard.writeText('?poz='+b64e({n:($('#rnm').value||RECV.name),la:RECV.lat,lo:RECV.lng,t:RECV.type||undefined,b:RECV.bottom&&RECV.bottom.length?RECV.bottom:undefined,d:RECV.depth||undefined})+'\n'+RECV.lat+', '+RECV.lng);b.textContent='Kopirano'}catch(e){b.textContent=RECV.lat+', '+RECV.lng}}
+  else if(a==='recv-copy'){try{await navigator.clipboard.writeText('?poz='+b64e({n:($('#rnm').value||RECV.name),la:RECV.lat,lo:RECV.lng,t:RECV.type||undefined,pk:RECV.park?[RECV.park.lat,RECV.park.lng]:undefined,b:RECV.bottom&&RECV.bottom.length?RECV.bottom:undefined,d:RECV.depth||undefined})+'\n'+RECV.lat+', '+RECV.lng);b.textContent='Kopirano'}catch(e){b.textContent=RECV.lat+', '+RECV.lng}}
   else if(a==='pst-go'){const p=parseShared($('#pst').value);if(p)recvSheet(p);else $('#ferr').textContent='Ne prepoznajem poziciju. Treba link iz aplikacije ili koordinate, npr. 44.8571, 13.8396'}
   else if(a==='do-import')doImport();
   else if(a==='pin-del'){pending.pins.splice(+v,1);renderPhoto()}
@@ -1748,6 +1778,9 @@ nav{transform:translateZ(0)}
 .bar:first-of-type i{background:var(--ac)}
 </style>
 <style id="light">
+.pkic{background:none;border:0}.pkm{width:28px;height:28px;border-radius:8px;background:#1f8fd6;color:#fff;font:700 16px/24px Inter,system-ui,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.pkbox #pkmode{margin:6px 0 4px}.linkb{background:none;border:0;padding:0;color:var(--ac,#12D6F5);font:inherit;text-decoration:underline;cursor:pointer}
+.shpk{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:15px}.shpk input{width:20px;height:20px;accent-color:#1f8fd6}
 .shopts{display:flex;flex-direction:column;gap:10px}
 .shopt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;width:100%;padding:14px 16px;border-radius:14px;background:var(--sf2);border:1px solid var(--ln);color:var(--ink);font:inherit;cursor:pointer}
 .shopt .t{font-weight:600;font-size:16px}.shopt .d{font-size:13.5px;line-height:1.4;color:var(--mu)}
