@@ -7,11 +7,13 @@ on:
     paths: ['scripts/coast.py', '.github/workflows/coast.yml']
 permissions:
   contents: write
-concurrency: coast
+concurrency:
+  group: coast
+  cancel-in-progress: true
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/coast.py

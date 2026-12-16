@@ -5,10 +5,10 @@ import json, time, urllib.parse, urllib.request, math, os
 HOSTS = ['https://overpass-api.de/api/interpreter',
          'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
          'https://overpass.private.coffee/api/interpreter']
-S, N, W, E, STEP = 42.3, 45.7, 13.4, 19.5, 0.5
+BANDS = [(45.0, 45.7, 13.4, 15.2), (44.3, 45.0, 13.4, 15.6), (43.6, 44.3, 14.6, 16.5), (42.9, 43.6, 15.6, 17.8), (42.3, 42.9, 16.6, 18.6)]
 
 def q(bb):
-    return (f'[out:json][timeout:90][bbox:{bb}];way["natural"="coastline"]->.c;'
+    return (f'[out:json][timeout:170][bbox:{bb}];way["natural"="coastline"]->.c;'
             '(nwr["natural"~"^(bay|cape|beach)$"]["name"];nwr["place"~"^(islet|island)$"]["name"];'
             'nwr["man_made"="lighthouse"];nwr["man_made"~"^(pier|breakwater)$"]["name"];'
             'nwr["leisure"~"^(marina|beach_resort)$"]["name"];nwr["leisure"="slipway"];'
@@ -29,11 +29,11 @@ def kind(t):
 
 def get(bb):
     data = urllib.parse.urlencode({'data': q(bb)}).encode()
-    for attempt in range(3):
+    for attempt in range(2):
         for h in HOSTS:
             try:
                 req = urllib.request.Request(h, data=data, headers={'User-Agent': 'AdrianoFishing/1.0 (github.com/adrianosekanina1995-spec)'})
-                with urllib.request.urlopen(req, timeout=120) as r:
+                with urllib.request.urlopen(req, timeout=190) as r:
                     return json.load(r).get('elements', [])
             except Exception as e:
                 print('  greška', h, e)
@@ -41,33 +41,27 @@ def get(bb):
     return None
 
 items, seen, failed = [], set(), 0
-lat = S
-while lat < N - 1e-9:
-    lon = W
-    while lon < E - 1e-9:
-        bb = f'{lat:.2f},{lon:.2f},{lat+STEP:.2f},{lon+STEP:.2f}'
-        els = get(bb)
-        if els is None:
-            failed += 1
-        else:
-            for e in els:
-                t = e.get('tags', {}); k = kind(t)
-                la = e.get('lat') or (e.get('center') or {}).get('lat'); lo = e.get('lon') or (e.get('center') or {}).get('lon')
-                if not k or la is None: continue
-                n = (t.get('name:hr') or t.get('name') or '')[:40]
-                key = (k, n, round(la, 3), round(lo, 3))
-                if key in seen: continue
-                seen.add(key); items.append([k, round(la, 5), round(lo, 5), n])
-            print(bb, len(els))
-        time.sleep(2)
-        lon += STEP
-    lat += STEP
+for (s_, n_, w_, e_) in BANDS:
+    bb = f'{s_},{w_},{n_},{e_}'
+    els = get(bb)
+    if els is None:
+        failed += 1; print(bb, 'NEUSPJELO'); continue
+    for e in els:
+        t = e.get('tags', {}); k = kind(t)
+        la = e.get('lat') or (e.get('center') or {}).get('lat'); lo = e.get('lon') or (e.get('center') or {}).get('lon')
+        if not k or la is None: continue
+        n = (t.get('name:hr') or t.get('name') or '')[:40]
+        key = (k, n, round(la, 3), round(lo, 3))
+        if key in seen: continue
+        seen.add(key); items.append([k, round(la, 5), round(lo, 5), n])
+    print(bb, len(els), flush=True)
+    time.sleep(5)
 
 old = []
 if os.path.exists('data/coast.json'):
     try: old = json.load(open('data/coast.json')).get('items', [])
     except Exception: pass
-if failed > 6 and len(items) < len(old):
+if (failed or not items) and len(items) < len(old):
     print('Previše neuspjelih upita, zadržavam stare podatke'); raise SystemExit(0)
 items.sort(key=lambda x: (x[1], x[2]))
 json.dump({'at': int(time.time()), 'items': items}, open('data/coast.json', 'w'), ensure_ascii=False, separators=(',', ':'))
