@@ -326,7 +326,7 @@ function render(){
   $('#hdr').innerHTML='<div style="display:flex;gap:8px;align-items:center">'+((tab==='log'||tab==='wx')?locBtn():'')+'<button class="gear" data-a="settings" aria-label="Postavke"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>';
   if(omap){omap.remove();omap=null}
   if(bmap){bmapView={c:bmap.getCenter(),z:bmap.getZoom()};bmap.remove();bmap=null;coneMk=null;meMark=null}
-  $('#view').innerHTML=tab==='wx'?wxView():tab==='log'?logView():tab==='ulovi'?uloviView():tab==='map'?'<div id="bigmap" class="bigmap"></div><div class="mapbtns"><button class="btn" data-a="bgps">Moja lokacija</button><button class="btn" data-a="new-spot">+ Pozicija</button><button class="btn" data-a="imp-spots">Uvezi</button><input type="file" id="impS" class="hide"></div><div id="ctape" class="ctape hide"></div><button id="cbtn" class="btn cbtn hide" data-a="comp-ask">Uključi kompas</button>':statsView();
+  $('#view').innerHTML=tab==='wx'?wxView():tab==='log'?logView():tab==='ulovi'?uloviView():tab==='map'?'<div id="bigmap" class="bigmap"></div><div class="mapbtns"><button class="btn" data-a="bgps">Moja lokacija</button><button class="btn" data-a="new-spot">+ Pozicija</button><button class="btn" data-a="imp-spots">Uvezi</button><input type="file" id="impS" class="hide"></div><button class="btn mapstyle" data-a="map-style" aria-label="Stil karte"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 13 10 5 10-5"/></svg></button><div id="stylepick" class="stylepick chips hide"></div><div id="ctape" class="ctape hide"></div><button id="cbtn" class="btn cbtn hide" data-a="comp-ask">Uključi kompas</button>':statsView();
   if(tab==='map')bigMap();
   if(tab==='wx')loadWx();
   if(tab==='log'){if(lastTab!=='log'){tideAnim=true;tideT0=null;animMoon()}loadToday()}
@@ -1055,8 +1055,13 @@ function layers(map){
     L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{crossOrigin:'',layers:'emodnet:mean',styles:'',sld_body:CONTOUR_SLD,format:'image/png',transparent:true,tileSize:512,zoomOffset:0,maxZoom:19})]);
   depth._isDepth=true;
   const seamarks=L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{crossOrigin:'',maxZoom:18,attribution:'OpenSeaMap'});
-  sat.addTo(map);L.control.layers({'Satelit':sat,'Karta':osm,'Dubine (nautička)':depth},{'Pomorske oznake':seamarks},{position:'topright'}).addTo(map);
+  sat.addTo(map);map._bases={sat,osm,depth};map._base='sat';map._sea=seamarks;
+  if(map!==bmap)L.control.layers({'Satelit':sat,'Karta':osm,'Dubine (nautička)':depth},{'Pomorske oznake':seamarks},{position:'topright'}).addTo(map);
 }
+function setBase(map,k){if(!map||!map._bases||map._base===k)return;map.removeLayer(map._bases[map._base]);map._bases[k].addTo(map);map._base=k;map.fire('baselayerchange',{layer:map._bases[k]});drawStylePick()}
+function setSea(map,on){if(!map||!map._sea)return;if(on)map._sea.addTo(map);else map.removeLayer(map._sea);drawStylePick()}
+function drawStylePick(){const p=$('#stylepick');if(!p||!bmap||!bmap._bases)return;const on=bmap.hasLayer(bmap._sea);
+  p.innerHTML=[['sat','Satelit'],['osm','Karta'],['depth','Dubine']].map(([k,l])=>`<button class="chip${bmap._base===k?' on':''}" data-a="map-base:${k}">${l}</button>`).join('')+`<button class="chip${on?' on':''}" data-a="map-sea:${on?0:1}">Pomorske oznake</button>`}
 const r5=n=>Math.round(n*1e5)/1e5;
 function setCoords(ll){const c=$('#co');if(!c)return;c.value=r5(ll.lat)+', '+r5(ll.lng);$('#coh').innerHTML='<span class="coords">'+esc(c.value)+'</span>';showDepth(ll)}
 function formMap(pos){
@@ -1161,7 +1166,7 @@ function spotPopup(s){
 }
 function bigMap(){
   if(!window.L){$('#bigmap').innerHTML='<div class="empty" style="margin:16px">Karta se nije učitala. Provjeri internet.</div>';setupCompass();return}
-  bmap=L.map('bigmap',{zoomControl:false});L.control.zoom({position:'bottomright'}).addTo(bmap);layers(bmap);
+  bmap=L.map('bigmap',{zoomControl:false});L.control.zoom({position:'bottomright'}).addTo(bmap);layers(bmap);bmap.on('click dragstart',()=>{const p=$('#stylepick');if(p)p.classList.add('hide')});
   const pts=spots.filter(s=>s.lat!=null);
   pts.forEach(s=>L.marker([s.lat,s.lng],{icon:pinIcon(s.secret?'#8FA3B2':AC)}).addTo(bmap).bindPopup(spotPopup(s),{maxWidth:260}));
   if(bmapView)bmap.setView(bmapView.c,bmapView.z);
@@ -1372,6 +1377,9 @@ document.addEventListener('click',async e=>{
   else if(a==='do-del'){try{await del(v,w);closeSheet()}catch(err){$('#ferr').textContent='Brisanje nije uspjelo.'}}
   else if(a==='gps')locate(false);
   else if(a==='bgps')bigGps();
+  else if(a==='map-style'){const p=$('#stylepick');if(p){drawStylePick();p.classList.toggle('hide')}}
+  else if(a==='map-base'){setBase(bmap,v);const p=$('#stylepick');if(p)p.classList.add('hide')}
+  else if(a==='map-sea'){setSea(bmap,v==='1')}
   else if(a==='pick-loc')locSheet();
   else if(a==='settings'){settingsSheet();permRow()}
   else if(a==='mode'){try{localStorage.setItem('af_mode',v)}catch(e){}applyMode();onModeChange();settingsSheet();permRow()}
@@ -1544,6 +1552,9 @@ nav .add{width:52px;height:52px;border-radius:16px;background:var(--ink);color:v
 .wxday{font:500 13px Inter,sans-serif;color:var(--mu);display:flex;align-items:center;gap:6px;padding:14px 0 6px}
 </style>
 <style id="ink2">
+.mapstyle{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:3;width:44px;min-height:44px;padding:0;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.stylepick{position:fixed;left:12px;right:12px;top:calc(64px + env(safe-area-inset-top));z-index:4;display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:var(--sf);border:1px solid var(--ln);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.stylepick .chip{border:1px solid var(--ln)}
 body.maptab .leaflet-top{margin-top:calc(env(safe-area-inset-top) + 2px)}
 body.maptab .leaflet-top.leaflet-right .leaflet-control-layers{margin-top:12px;margin-right:12px}
 .leaflet-control-layers{border-radius:10px!important;border:1px solid var(--ln)!important;box-shadow:0 4px 12px rgba(0,0,0,.35)!important}
