@@ -455,6 +455,36 @@ function sunTimes(day,lat,lng){
   const toMs=j=>(j-2440587.5)*864e5;return {rise:toMs(Jt-w),set:toMs(Jt+w)};
 }
 const serCache={};
+/* Rezervni izvor prognoze: MET Norway (api.met.no), pretvoren u isti oblik kao Open-Meteo */
+const metCache={};
+const metWMO=sc=>{sc=sc||'';return sc.includes('thunder')?95:sc.includes('heavyrain')?65:sc.includes('rainshowers')?80:sc.includes('lightrain')?61:sc.includes('rain')?63:sc.includes('sleet')?66:sc.includes('snow')?71:sc.includes('fog')?45:sc.includes('cloudy')&&!sc.includes('partly')?3:sc.includes('partlycloudy')?2:sc.includes('fair')?1:sc.includes('clearsky')?0:3};
+const locStr=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'T'+z(d.getHours())+':'+z(d.getMinutes())};
+function metFetch(lat,lng){
+  const key=lat.toFixed(2)+','+lng.toFixed(2);if(metCache[key]&&Date.now()-metCache[key].at<30*6e4)return metCache[key].p;
+  const p=fetch('https://api.met.no/weatherapi/locationforecast/2.0/complete?lat='+lat.toFixed(3)+'&lon='+lng.toFixed(3)).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{
+    const ts=j&&j.properties&&j.properties.timeseries;if(!ts||!ts.length){delete metCache[key];return null}
+    const P=ts.map(e=>({t:Date.parse(e.time),i:e.data.instant.details,n1:e.data.next_1_hours,n6:e.data.next_6_hours}));
+    const H={time:[],temperature_2m:[],precipitation:[],precipitation_probability:[],weather_code:[],wind_speed_10m:[],wind_direction_10m:[],wind_gusts_10m:[],is_day:[],pressure_msl:[]};
+    const t0=Math.ceil(P[0].t/36e5)*36e5,t1=P[P.length-1].t;let k=0;
+    for(let t=t0;t<=t1;t+=36e5){while(k<P.length-2&&P[k+1].t<=t)k++;const a=P[k],b=P[Math.min(k+1,P.length-1)],f=b.t>a.t?(t-a.t)/(b.t-a.t):0;
+      const li=(x,y)=>x==null?y:y==null?x:x+(y-x)*f;const ai=a.i,bi=b.i;
+      let dd=((bi.wind_from_direction-ai.wind_from_direction+540)%360)-180;
+      H.time.push(locStr(t));H.temperature_2m.push(li(ai.air_temperature,bi.air_temperature));H.pressure_msl.push(li(ai.air_pressure_at_sea_level,bi.air_pressure_at_sea_level));
+      H.wind_speed_10m.push(li(ai.wind_speed,bi.wind_speed)*3.6);H.wind_gusts_10m.push((li(ai.wind_speed_of_gust,bi.wind_speed_of_gust)??li(ai.wind_speed,bi.wind_speed)*1.5)*3.6);
+      H.wind_direction_10m.push((ai.wind_from_direction+dd*f+360)%360);
+      const nx=a.t===t&&a.n1?a.n1:null,n6=a.n6;
+      H.precipitation.push(nx?nx.details.precipitation_amount??0:n6&&n6.details?(n6.details.precipitation_amount??0)/6:0);
+      H.precipitation_probability.push(nx&&nx.details.probability_of_precipitation!=null?Math.round(nx.details.probability_of_precipitation):n6&&n6.details&&n6.details.probability_of_precipitation!=null?Math.round(n6.details.probability_of_precipitation):null);
+      H.weather_code.push(metWMO(((nx||n6||{}).summary||{}).symbol_code));
+      const su=sunTimes(new Date(t),lat,lng);H.is_day.push(su&&t>su.rise&&t<su.set?1:0)}
+    const D={time:[],weather_code:[],temperature_2m_max:[],temperature_2m_min:[],precipitation_sum:[],precipitation_probability_max:[],wind_speed_10m_max:[],wind_gusts_10m_max:[],wind_direction_10m_dominant:[]};
+    H.time.forEach((ts_,i)=>{const d=ts_.slice(0,10);let j2=D.time.indexOf(d);if(j2<0){j2=D.time.push(d)-1;D.weather_code.push(0);D.temperature_2m_max.push(-99);D.temperature_2m_min.push(99);D.precipitation_sum.push(0);D.precipitation_probability_max.push(null);D.wind_speed_10m_max.push(0);D.wind_gusts_10m_max.push(0);D.wind_direction_10m_dominant.push(null)}
+      D.weather_code[j2]=Math.max(D.weather_code[j2],H.weather_code[i]);D.temperature_2m_max[j2]=Math.max(D.temperature_2m_max[j2],H.temperature_2m[i]);D.temperature_2m_min[j2]=Math.min(D.temperature_2m_min[j2],H.temperature_2m[i]);
+      D.precipitation_sum[j2]+=H.precipitation[i];const pp=H.precipitation_probability[i];if(pp!=null)D.precipitation_probability_max[j2]=Math.max(D.precipitation_probability_max[j2]??0,pp);
+      if(H.wind_speed_10m[i]>=D.wind_speed_10m_max[j2]){D.wind_speed_10m_max[j2]=H.wind_speed_10m[i];D.wind_direction_10m_dominant[j2]=H.wind_direction_10m[i]}D.wind_gusts_10m_max[j2]=Math.max(D.wind_gusts_10m_max[j2],H.wind_gusts_10m[i])});
+    return {hourly:H,daily:D,_src:'met'}});
+  metCache[key]={at:Date.now(),p};return p;
+}
 function getSeries(lat,lng,start,end){
   const key=[lat.toFixed(2),lng.toFixed(2),start,end].join();
   if(serCache[key]&&Date.now()-serCache[key].at<3*36e5)return serCache[key].p;
@@ -462,7 +492,7 @@ function getSeries(lat,lng,start,end){
   const j=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
   const p=Promise.all([j('https://marine-api.open-meteo.com/v1/marine?'+q+'&hourly=sea_level_height_msl,sea_surface_temperature,wave_height'),
     j('https://api.open-meteo.com/v1/forecast?'+q+'&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,temperature_2m,weather_code,precipitation_probability&wind_speed_unit=kmh')])
-    .then(([m,w])=>{const lk='af_ser_'+lat.toFixed(2)+','+lng.toFixed(2);let old=0;
+    .then(async([m,w])=>{if(!w){const mf=await metFetch(lat,lng);if(mf)w={hourly:mf.hourly,_src:'met'}}const lk='af_ser_'+lat.toFixed(2)+','+lng.toFixed(2);let old=0;
       if(m&&w){try{localStorage.setItem(lk,JSON.stringify({at:Date.now(),m,w}))}catch(e){}}
       else{delete serCache[key];try{const o=JSON.parse(localStorage.getItem(lk)||'null');if(o){m=m||o.m;w=w||o.w;old=o.at}}catch(e){}}
       const S={m:m&&m.hourly?{T:m.hourly.time.map(t=>new Date(t).getTime()),...m.hourly}:null,w:w&&w.hourly?{T:w.hourly.time.map(t=>new Date(t).getTime()),...w.hourly}:null};if(old)S.old=old;return S});
@@ -689,7 +719,7 @@ function getForecast(lat,lng){
       ),
     j('https://marine-api.open-meteo.com/v1/marine?'+q+'&forecast_days=8&hourly=sea_surface_temperature'),
     j('https://api.open-meteo.com/v1/forecast?'+q+'&wind_speed_unit=kmh&forecast_minutely_15=288&minutely_15=temperature_2m,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m')])
-    .then(([f,m,q15])=>{if(f&&q15&&q15.minutely_15)f.minutely_15=q15.minutely_15;const lk='af_fc_'+key;
+    .then(async([f,m,q15])=>{if(!f)f=await metFetch(lat,lng);if(f&&q15&&q15.minutely_15)f.minutely_15=q15.minutely_15;const lk='af_fc_'+key;
       if(f){try{localStorage.setItem(lk,JSON.stringify({at:Date.now(),f,m}))}catch(e){try{const g={...f};delete g.minutely_15;localStorage.setItem(lk,JSON.stringify({at:Date.now(),f:g,m}))}catch(_){}}}
       else{delete fcCache[key];try{const o=JSON.parse(localStorage.getItem(lk)||'null');if(o){f=o.f;m=m||o.m;f._old=o.at}}catch(e){}}
       return [f,m]});
@@ -733,7 +763,7 @@ async function loadWx(){
       const dn=dayName(ts);rows.push(`<div class="wxr wxd"><b>${esc(dn.replace(/\. \S+$/,'.'))}</b>${wxIcon(D.weather_code[i],1)}<span><b>${Math.round(D.temperature_2m_max[i])}°</b> <span class="mu">${Math.round(D.temperature_2m_min[i])}°</span></span><span class="rain">${D.precipitation_sum[i]>=0.1?fx(D.precipitation_sum[i]):'–'}${D.precipitation_probability_max[i]?'<small>'+D.precipitation_probability_max[i]+'%</small>':''}</span><span class="wnd"><span>${arrow(D.wind_direction_10m_dominant[i])} <b>${wv(D.wind_speed_10m_max[i])}</b><span class="mu">/${wv(D.wind_gusts_10m_max[i])}</span></span><small>${esc(windName(D.wind_direction_10m_dominant[i]))}</small></span><span class="prs">${prsDay(new Date(ts).toDateString())}</span><span class="sea">${sea(ts)}</span></div>`)});
     {const from=now-3*36e5,to=now+7*864e5,HT=f.hourly.time.map(t=>new Date(t).getTime());const pick=`<div class="chips" style="margin-bottom:8px">${WXC.map(([k,l])=>`<button class="chip${k===wxChart?' on':''}" data-a="wxchart:${k}">${l}</button>`).join('')}</div>`;
     const main=wxChart==='temp'?`<div class="card wxmain"><div class="top"><b>${sp[1]}</b><span class="lbl">temperatura i kiša</span></div>${chart({T:HT,from,to,now,nowL:'sada',h:150,label:'Temperatura i kiša',fmt:v=>Math.round(v)+'°',bars:{v:f.hourly.precipitation,c:'#a3a9b8',n:'Kiša'},series:[{v:f.hourly.temperature_2m,c:AC,w:2.2,n:'Zrak',f:v=>fx(v),u:' °C'}]})}</div>`:condCharts(S,from,to,now,'sada',wxChart).replace('<div class="card ch">','<div class="card ch wxmain">');
-    e2.innerHTML=`${f._old?oldNote(f._old):''}${pick}${main}${wxChart==='vjetar'||wxChart==='valovi'?windyBlock():''}<div class="card wxc">${head}${rows.join('')}</div><div class="lbl" style="margin-top:8px">Vjetar u ${UW==='bf'?'Boforima':wl()}. Temperatura mora do 8 dana unaprijed. ${wxNote()}</div>`;return}}
+    e2.innerHTML=`${f._old?oldNote(f._old):''}${f._src==='met'?'<div class="card oldn">Open-Meteo trenutno ne odgovara (dnevni limit), pa je prognoza s MET Norway. Ima do 9 dana i nema prikaza po 30 min.</div>':''}${pick}${main}${wxChart==='vjetar'||wxChart==='valovi'?windyBlock():''}<div class="card wxc">${head}${rows.join('')}</div><div class="lbl" style="margin-top:8px">Vjetar u ${UW==='bf'?'Boforima':wl()}. Temperatura mora do 8 dana unaprijed. ${wxNote()}</div>`;return}}
   let T,src,step,useH=true;
   if(wxRes==='30m'&&f.minutely_15){src=f.minutely_15;T=src.time.map(t=>new Date(t).getTime());step=2;useH=false}
   else{src=f.hourly;T=src.time.map(t=>new Date(t).getTime());step=wxRes==='3h'?3:1}
@@ -760,7 +790,7 @@ async function loadWx(){
   if(!$('#wx')||tab!=='wx')return;
   const pick=`<div class="chips" style="margin-bottom:8px">${WXC.map(([k,l])=>`<button class="chip${k===wxChart?' on':''}" data-a="wxchart:${k}">${l}</button>`).join('')}</div>`;
   const main=wxChart==='temp'?`<div class="card wxmain"><div class="top"><b>${sp[1]}</b><span class="lbl">temperatura i kiša</span></div>${tChart}<div class="wxleg"><span><i style="background:${AC}"></i>Temperatura</span><span><i style="background:#a3a9b8;opacity:.6"></i>Kiša mm/h</span></div></div>`:condCharts(S,from,to,now,'sada',wxChart).replace('<div class="card ch"><div class="top"><b>',`<div class="card ch wxmain"><div class="lbl" style="margin-bottom:2px">${sp[1]}</div><div class="top"><b>`);
-  e2.innerHTML=`${f._old?oldNote(f._old):''}${pick}${main}${wxChart==='vjetar'||wxChart==='valovi'?windyBlock():''}
+  e2.innerHTML=`${f._old?oldNote(f._old):''}${f._src==='met'?'<div class="card oldn">Open-Meteo trenutno ne odgovara (dnevni limit), pa je prognoza s MET Norway. Ima do 9 dana i nema prikaza po 30 min.</div>':''}${pick}${main}${wxChart==='vjetar'||wxChart==='valovi'?windyBlock():''}
   ${mini}<div class="card wxc">${head}${rows.join('')}</div><div class="lbl" style="margin-top:8px">Vjetar u ${UW==='bf'?'Boforima':wl()}: brzina / udari, strelica pokazuje kamo puše. Tlak u hPa, strelica pokazuje raste li ili pada u zadnja 3 sata. ${wxRes==='30m'?'Prikaz po 30 min za 3 dana. ':''}${wxNote()}</div>`;
 }
 const oldNote=at=>{const d=new Date(at);return `<div class="card oldn">Nema interneta. Prikazana je zadnja spremljena prognoza od ${esc(dayName(at).toLowerCase())} u ${hm(at)}.</div>`};
