@@ -1052,7 +1052,7 @@ function layers(map){
   const depth=L.layerGroup([
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{crossOrigin:'',maxZoom:19,className:'naut-base',attribution:'&copy; OpenStreetMap'}),
     L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{crossOrigin:'',layers:'emodnet:mean',styles:'',sld_body:DEPTH_SLD,interpolations:'bicubic',format:'image/png',transparent:true,opacity:.92,maxZoom:19,attribution:'EMODnet Bathymetry'}),
-    L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{crossOrigin:'',layers:'emodnet:mean',styles:'',sld_body:CONTOUR_SLD,format:'image/png',transparent:true,tileSize:512,zoomOffset:0,maxZoom:19})]);
+    L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{crossOrigin:'',layers:'emodnet:mean',styles:'',sld_body:CONTOUR_SLD,interpolations:'bicubic',format:'image/png',transparent:true,tileSize:512,zoomOffset:0,maxZoom:19})]);
   depth._isDepth=true;
   const seamarks=L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{crossOrigin:'',maxZoom:18,attribution:'OpenSeaMap'});
   sat.addTo(map);map._bases={sat,osm,depth};map._base='sat';map._sea=seamarks;
