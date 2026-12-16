@@ -1,6 +1,6 @@
 // Mreža prvo za samu aplikaciju, tako da nova verzija stigne čim je objavljena; bez mreže radi iz spremljene kopije.
 // Pločice karte koje si već pregledao spremaju se zasebno i ostaju i nakon nove verzije, pa karta radi i bez interneta.
-const CACHE = 'af-v65';
+const CACHE = 'af-v66';
 const TILES = 'af-tiles-1';
 const MAXT = 3000;
 const SHELL = ['./', './index.html', './manifest.json', './icon2-192.png', './logo.webp', './logo-round.webp', './logo-af.webp', './logo-splash.webp', './data/dhmz.json',

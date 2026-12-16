@@ -1536,6 +1536,10 @@ nav .add{width:52px;height:52px;border-radius:16px;background:var(--ink);color:v
 .wxday{font:500 13px Inter,sans-serif;color:var(--mu);display:flex;align-items:center;gap:6px;padding:14px 0 6px}
 </style>
 <style id="ink2">
+.f input[type=datetime-local],.f input[type=date],.f input[type=time]{-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;text-align:left;color:var(--ink);line-height:24px}
+.f input[type=datetime-local]::-webkit-date-and-time-value{text-align:left;margin:0}
+.f input::-webkit-datetime-edit{padding:0}
+.f{min-width:0}.f>*{max-width:100%}
 .ctape{position:fixed;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));height:50px;z-index:2;border-radius:12px;background:rgba(11,13,20,.82);border:1px solid var(--ln);overflow:hidden;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:none}
 .ctape .tstrip{position:absolute;left:0;top:0;bottom:0;width:4400px;will-change:transform}
 .ctape .tk{position:absolute;bottom:0;width:1px;height:8px;background:rgba(238,240,245,.35)}.ctape .tk.b{height:14px;background:#eef0f5}
