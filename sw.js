@@ -1,9 +1,9 @@
 // Mreža prvo za samu aplikaciju, tako da nova verzija stigne čim je objavljena; bez mreže radi iz spremljene kopije.
 // Pločice karte koje si već pregledao spremaju se zasebno i ostaju i nakon nove verzije, pa karta radi i bez interneta.
-const CACHE = 'af-v61';
+const CACHE = 'af-v62';
 const TILES = 'af-tiles-1';
 const MAXT = 3000;
-const SHELL = ['./', './index.html', './manifest.json', './icon2-192.png', './logo.webp', './logo-round.webp', './logo-af.webp', './data/dhmz.json',
+const SHELL = ['./', './index.html', './manifest.json', './icon2-192.png', './logo.webp', './logo-round.webp', './logo-af.webp', './logo-splash.webp', './data/dhmz.json',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css', 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'];
 const TILEHOSTS = ['server.arcgisonline.com', 'tile.openstreetmap.org', 'ows.emodnet-bathymetry.eu', 'tiles.openseamap.org'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting())); });

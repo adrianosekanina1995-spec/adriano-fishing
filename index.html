@@ -39,6 +39,19 @@ html.blue .brand{color:#12D6F5}
 
 </head>
 <body>
+<div id="splash" aria-hidden="true"><img src="logo-splash.webp" alt=""></div>
+<style>
+#splash{position:fixed;inset:0;z-index:2000;background:#000;display:flex;align-items:center;justify-content:center;transition:opacity .45s ease .25s}
+#splash img{width:min(66vw,320px);height:auto;border-radius:50%;animation:spPulse .6s ease-in-out 2;will-change:transform}
+#splash.go img{animation:spZoom .7s cubic-bezier(.6,0,.4,1) forwards}
+#splash.go{opacity:0}
+@keyframes spPulse{0%,100%{transform:scale(1)}45%{transform:scale(1.08)}}
+@keyframes spZoom{to{transform:scale(7)}}
+@media (prefers-reduced-motion:reduce){#splash img{animation:none!important}#splash{transition:opacity .2s}}
+</style>
+<script>(function(){document.documentElement.classList.add('spl');var sp=document.getElementById('splash'),red=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=Date.now();
+function go(){var w=Math.max(0,(red?300:1200)-(Date.now()-t0));setTimeout(function(){sp.classList.add('go');setTimeout(function(){sp.remove();document.documentElement.classList.remove('spl')},red?250:750)},w)}
+if(document.readyState!=='loading')go();else addEventListener('DOMContentLoaded',go);setTimeout(function(){if(sp.isConnected){sp.classList.add('go');setTimeout(function(){sp.remove();document.documentElement.classList.remove('spl')},750)}},4000)})();</script>
 <style>
 header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:0 -16px 12px;padding:10px 16px;position:sticky;top:0;z-index:4;background:var(--bg);box-shadow:0 1px 0 #1B2B38}
 .brand{font:700 12px 'Space Grotesk',sans-serif;letter-spacing:.15em;color:var(--ac)}
@@ -340,8 +353,8 @@ const setOff=()=>document.documentElement.classList.toggle('offline',!navigator.
 let moonAnim=null,lastTab=null,tideAnim=false;
 function animMoon(){
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const target=moon(Date.now()).age,dur=1400,t0=performance.now();moonAnim={age:0};
-  const step=now=>{const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3);moonAnim.age=target*e;
+  const target=moon(Date.now()).age,dur=1400;let t0=performance.now()+($('#splash')?1500:0);moonAnim={age:0};
+  const step=now=>{const k=Math.max(0,Math.min(1,(now-t0)/dur)),e=1-Math.pow(1-k,3);moonAnim.age=target*e;
     const el=$('#evmoon');if(el){el.innerHTML=moonSvg({age:moonAnim.age}).replace('width="42" height="42"','width="60" height="60"');el.style.transform=`rotate(${(-200*(1-e)).toFixed(1)}deg)`}
     if(k<1&&tab==='log')requestAnimationFrame(step);else{moonAnim=null;if(el)el.style.transform=''}};
   requestAnimationFrame(step);
@@ -1448,7 +1461,7 @@ nav .add{width:52px;height:52px;border-radius:16px;background:var(--ink);color:v
 </style>
 <style id="ink2">
 html.offline header::after{content:"Bez interneta · zadnji spremljeni podaci";position:absolute;left:0;right:0;top:100%;font:500 11px Inter,sans-serif;color:#0b0d14;background:#F2C38F;text-align:center;padding:2px 0}
-.tanim .tg{animation:tgrow 1s cubic-bezier(.2,.8,.2,1) both .15s}@keyframes tgrow{from{transform:scaleY(.02)}to{transform:scaleY(1)}}
+.tanim .tg{animation:tgrow 1s cubic-bezier(.2,.8,.2,1) both .15s}.spl .tanim .tg{animation-delay:1.6s}.spl .evtide:has(.tanim) .tdot{animation-delay:2.5s!important}@keyframes tgrow{from{transform:scaleY(.02)}to{transform:scaleY(1)}}
 .tanim~div .tdot,.evtide:has(.tanim) .tdot{animation:tfade .4s ease both 1.05s}@keyframes tfade{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.tanim .tg,.evtide .tdot{animation:none!important}}
 .evmoon{display:inline-flex;flex:none;will-change:transform}
