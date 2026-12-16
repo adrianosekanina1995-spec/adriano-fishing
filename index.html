@@ -322,8 +322,8 @@ function render(){
   for(const k of ['log','ulovi','map','wx'])$('#t-'+k).classList.toggle('on',tab===k);
   $('#hdr').innerHTML='<div style="display:flex;gap:8px;align-items:center">'+((tab==='log'||tab==='wx')?locBtn():'')+'<button class="gear" data-a="settings" aria-label="Postavke"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>';
   if(omap){omap.remove();omap=null}
-  if(bmap){bmapView={c:bmap.getCenter(),z:bmap.getZoom()};bmap.remove();bmap=null}
-  $('#view').innerHTML=tab==='wx'?wxView():tab==='log'?logView():tab==='ulovi'?uloviView():tab==='map'?'<div id="bigmap" class="bigmap"></div><div class="mapbtns"><button class="btn" data-a="bgps">Moja lokacija</button><button class="btn" data-a="new-spot">+ Pozicija</button><button class="btn" data-a="imp-spots">Uvezi</button><input type="file" id="impS" class="hide"></div>':statsView();
+  if(bmap){bmapView={c:bmap.getCenter(),z:bmap.getZoom()};bmap.remove();bmap=null;coneMk=null;meMark=null}
+  $('#view').innerHTML=tab==='wx'?wxView():tab==='log'?logView():tab==='ulovi'?uloviView():tab==='map'?'<div id="bigmap" class="bigmap"></div><div class="mapbtns"><button class="btn" data-a="bgps">Moja lokacija</button><button class="btn" data-a="new-spot">+ Pozicija</button><button class="btn" data-a="imp-spots">Uvezi</button><input type="file" id="impS" class="hide"></div><div id="ctape" class="ctape hide"></div><button id="cbtn" class="btn cbtn hide" data-a="comp-ask">Uključi kompas</button>':statsView();
   if(tab==='map')bigMap();
   if(tab==='wx')loadWx();
   if(tab==='log'){if(lastTab!=='log'){tideAnim=true;animMoon()}loadToday()}
@@ -877,6 +877,7 @@ function settingsSheet(){
   <div class="sec">Uvoz pozicija</div><div class="card"><div class="lbl" style="margin-bottom:10px">Iz Fishing Pointsa ili druge aplikacije izvezi pozicije kao GPX, KML ili KMZ datoteku, pa je ovdje odaberi.</div><button class="btn" data-a="imp-spots">Odaberi datoteku</button><input type="file" id="impS" class="hide"></div>
   ${backup()}
   <div class="sec">Lokacija prognoze</div><div class="card"><div class="top"><span>${esc(LOC.name)}</span><button class="btn" data-a="pick-loc">Promijeni</button></div></div>
+  <div class="sec">Dopuštenja</div><div id="permbox"></div>
   <div class="sec">Jedinica za vjetar</div><div class="chips">${[['kmh','km/h'],['kn','Čvorovi'],['ms','m/s'],['bf','Bofori']].map(([k,l])=>`<button class="chip${k===UW?' on':''}" data-a="unit-w:${k}">${l}</button>`).join('')}</div><div class="lbl" style="margin-top:6px">DHMZ pomorska prognoza piše vjetar u čvorovima.</div>
   <div class="sec">Tema</div><div class="chips"><button class="chip${blue?' on':''}" data-a="theme:plava">Plava</button><button class="chip${blue?'':' on'}" data-a="theme:narancasta">Narančasta</button></div>
   <div class="after"></div>`);
@@ -1070,7 +1071,72 @@ function locate(auto){
     if(m)m.textContent='GPS točnost oko '+Math.round(p.coords.accuracy)+' m. Po potrebi pomakni pin.';
   },()=>{if(m)m.textContent=auto?'Dodirni kartu ili povuci pin.':'GPS nije dopušten ili nije dostupan.'},{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
 }
-let bmap=null,bmapView=null,meMark=null;
+let bmap=null,bmapView=null,meMark=null,coneMk=null;
+/* ---- Kompas ---- */
+let HEAD=null,compOn=false,compEvt=0,compRaf=0,windFrom=null,windNm='';
+const isMobile=()=>/Mobi|Android|iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const hasCompass=()=>'DeviceOrientationEvent' in window&&isMobile();
+const needPerm=()=>typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'&&isIOS();
+const compPref=()=>{try{return localStorage.getItem('af_compshow')!=='0'}catch(e){return true}};
+const compState=()=>{try{return localStorage.getItem('af_comp')||''}catch(e){return ''}};
+function onOri(e){let h=null;
+  if(e.webkitCompassHeading!=null&&!isNaN(e.webkitCompassHeading))h=e.webkitCompassHeading;
+  else if((e.absolute||e.type==='deviceorientationabsolute')&&e.alpha!=null)h=(360-e.alpha)%360;
+  if(h==null)return;compEvt=Date.now();
+  h=(h+((screen.orientation&&screen.orientation.angle)||window.orientation||0)+360)%360;
+  if(HEAD==null)HEAD=h;else{const d=((h-HEAD+540)%360)-180;HEAD=(HEAD+d*.3+360)%360}
+  if(!compRaf)compRaf=requestAnimationFrame(()=>{compRaf=0;drawCompass()});
+}
+function startCompass(){if(compOn)return;compOn=true;addEventListener('deviceorientationabsolute',onOri,true);addEventListener('deviceorientation',onOri,true)}
+async function askCompass(){
+  if(!hasCompass())return 'none';
+  if(needPerm()){try{const r=await DeviceOrientationEvent.requestPermission();try{localStorage.setItem('af_comp',r)}catch(e){}if(r==='granted')startCompass();return r}catch(e){try{localStorage.setItem('af_comp','denied')}catch(_){}return 'denied'}}
+  try{localStorage.setItem('af_comp','granted')}catch(e){}startCompass();return 'granted';
+}
+function askLocation(){return new Promise(r=>{if(!navigator.geolocation)return r('none');navigator.geolocation.getCurrentPosition(()=>{try{localStorage.setItem('af_loc_perm','granted')}catch(e){}r('granted')},err=>{const st=err&&err.code===1?'denied':'error';try{localStorage.setItem('af_loc_perm',st)}catch(e){}r(st)},{enableHighAccuracy:false,timeout:12000,maximumAge:600000})})}
+async function locState(){try{if(navigator.permissions){const q=await navigator.permissions.query({name:'geolocation'});return q.state==='prompt'?(localStorage.getItem('af_loc_perm')==='denied'?'denied':'prompt'):q.state}}catch(e){}try{return localStorage.getItem('af_loc_perm')||'prompt'}catch(e){return 'prompt'}}
+const CDIR=['S','SI','I','JI','J','JZ','Z','SZ'];
+function tapeHTML(){
+  let h='';const k=4;
+  for(let d=-360;d<=720;d+=5){const x=(d+360)*k,dd=((d%360)+360)%360;const big=dd%45===0;
+    h+=`<i class="tk${big?' b':''}" style="left:${x}px"></i>`;
+    if(big)h+=`<span class="tl${dd%90===0?' m':''}" style="left:${x}px">${CDIR[dd/45]}</span>`;else if(dd%15===0)h+=`<span class="tn" style="left:${x}px">${dd}</span>`}
+  if(windFrom!=null)for(const off of [-360,0,360])h+=`<span class="tw" style="left:${(windFrom+off+360)*k}px">${esc(windNm)}</span>`;
+  return `<div class="tstrip">${h}</div><div class="tc"></div><div class="thead"></div>`;
+}
+async function setupCompass(){
+  const t=$('#ctape'),b=$('#cbtn');if(!t||!b)return;
+  if(!hasCompass()||!compPref()){t.classList.add('hide');b.classList.add('hide');return}
+  try{const [f]=await getForecast(LOC.lat,LOC.lng);if(f&&f.hourly){const T=f.hourly.time.map(x=>new Date(x).getTime()),now=Date.now();const wd=at(T,f.hourly.wind_direction_10m,now),wsp=at(T,f.hourly.wind_speed_10m,now);if(wd!=null&&wsp>=5){windFrom=wd;windNm=windName(wd)}else windFrom=null}}catch(e){}
+  if(!$('#ctape'))return;
+  t.innerHTML=tapeHTML();
+  if(compState()==='granted'||!needPerm()){startCompass();setTimeout(()=>{if(!$('#cbtn'))return;if(Date.now()-compEvt>2500){if(needPerm())$('#cbtn').classList.remove('hide');else{$('#ctape').classList.add('hide')}}else $('#ctape').classList.remove('hide')},1800)}
+  else b.classList.remove('hide');
+  if(HEAD!=null){t.classList.remove('hide');drawCompass()}
+}
+function drawCompass(){
+  if(HEAD==null)return;const t=$('#ctape');
+  if(t&&compPref()){if(t.classList.contains('hide')){t.classList.remove('hide');const b=$('#cbtn');if(b)b.classList.add('hide')}
+    const st=t.querySelector('.tstrip');if(st){const w=t.clientWidth;st.style.transform=`translateX(${(w/2-(HEAD+360)*4).toFixed(1)}px)`}
+    const hd=t.querySelector('.thead');if(hd)hd.textContent=Math.round(HEAD)%360+'° '+CDIR[Math.round(HEAD/45)%8]}
+  if(coneMk){const el=coneMk.getElement();if(el){const c=el.querySelector('.cone');if(c){c.style.opacity=1;c.style.transform=`rotate(${HEAD.toFixed(1)}deg)`}}}
+}
+function permSheet(){
+  openSheet(`<div class="phead"><h2 id="ptitle">Dopuštenja</h2><button class="x" data-a="perm-later" aria-label="Zatvori">${X}</button></div>
+  <div class="card" style="margin-bottom:10px"><b style="font-weight:500">Lokacija (GPS)</b><div class="lbl" style="margin-top:4px">Za tvoju točku na karti, novu poziciju na mjestu gdje stojiš i prognozu za tvoje mjesto. Lokacija ostaje u mobitelu.</div></div>
+  ${hasCompass()?`<div class="card" style="margin-bottom:10px"><b style="font-weight:500">Kompas</b><div class="lbl" style="margin-top:4px">Za traku kompasa na Mapi i smjer u kojem gledaš, uz oznaku odakle puše vjetar.</div></div>`:''}
+  <button class="btn big pri" data-a="perm-yes">Dopusti</button><button class="btn" data-a="perm-later" style="width:100%;justify-content:center;margin-top:8px">Kasnije</button>
+  <div class="lbl" style="margin-top:10px">Možeš promijeniti bilo kad u Postavkama.</div><div class="after"></div>`);
+}
+async function permYes(){const pc=hasCompass()?askCompass():Promise.resolve('none');const pl=askLocation();await Promise.all([pc,pl]);try{localStorage.setItem('af_perm_asked','1')}catch(e){}closeSheet();if(tab==='map')setupCompass();toast('Dopuštenja spremljena.',2500)}
+async function permRow(){
+  const ls=await locState(),cs=compState();const nm={granted:'Dopuštena',denied:'Odbijena',prompt:'Nije još pitano',error:'GPS nije uspio',none:'Nije dostupna'};
+  const iosDenied='Na iPhoneu: zatvori aplikaciju do kraja (povuci je iz popisa otvorenih aplikacija), otvori je ponovo i stisni Dopusti. Ako ni tada ne pita: Postavke iPhonea → Privatnost i sigurnost → Lokacijske usluge → Safari web-stranice → Tijekom upotrebe.';
+  const el=$('#permbox');if(!el)return;
+  el.innerHTML=`<div class="card"><div class="top"><span>Lokacija</span><span class="lbl">${nm[ls]||ls}</span></div>${ls!=='granted'?`<button class="btn sm" data-a="perm-loc" style="margin-top:8px">Dopusti lokaciju</button>`:''}${ls==='denied'?`<div class="lbl" style="margin-top:6px">${iosDenied}</div>`:''}</div>
+  ${hasCompass()?`<div class="card" style="margin-top:8px"><div class="top"><span>Kompas</span><span class="lbl">${nm[cs||'prompt']||cs}</span></div>${cs!=='granted'?`<button class="btn sm" data-a="perm-comp" style="margin-top:8px">Dopusti kompas</button>`:''}${cs==='denied'?`<div class="lbl" style="margin-top:6px">Ako iPhone ne pita ponovo: zatvori aplikaciju do kraja, otvori je ponovo i stisni Dopusti kompas.</div>`:''}
+  <div class="chips" style="margin-top:8px"><button class="chip${compPref()?' on':''}" data-a="comp-show:1">Kompas na karti</button><button class="chip${compPref()?'':' on'}" data-a="comp-show:0">Sakrij</button></div></div>`:''}`;
+}
 function spotPopup(s){
   const mine=real().filter(c=>c.spotId===s.id);const tc={};mine.forEach(c=>{if(c.tech)tc[c.tech]=(tc[c.tech]||0)+1});
   const best=Object.entries(tc).sort((a,b)=>b[1]-a[1])[0];const last=mine.sort((a,b)=>(b.ts||0)-(a.ts||0))[0];
@@ -1087,7 +1153,7 @@ function spotPopup(s){
   return d;
 }
 function bigMap(){
-  if(!window.L){$('#bigmap').innerHTML='<div class="empty" style="margin:16px">Karta se nije učitala. Provjeri internet.</div>';return}
+  if(!window.L){$('#bigmap').innerHTML='<div class="empty" style="margin:16px">Karta se nije učitala. Provjeri internet.</div>';setupCompass();return}
   bmap=L.map('bigmap',{zoomControl:false});L.control.zoom({position:'bottomright'}).addTo(bmap);layers(bmap);
   const pts=spots.filter(s=>s.lat!=null);
   pts.forEach(s=>L.marker([s.lat,s.lng],{icon:pinIcon(s.secret?'#8FA3B2':AC)}).addTo(bmap).bindPopup(spotPopup(s),{maxWidth:260}));
@@ -1095,12 +1161,14 @@ function bigMap(){
   else if(pts.length>1)bmap.fitBounds(pts.map(s=>[s.lat,s.lng]),{padding:[40,40],maxZoom:16});
   else if(pts.length)bmap.setView([pts[0].lat,pts[0].lng],15);else bmap.setView(PULA,12);
   bmap.on('click',async e=>{if(!bmap._depthOn)return;const m=await depthAt(e.latlng.lat,e.latlng.lng);if(m==null||!bmap)return;L.popup().setLatLng(e.latlng).setContent(m?'Dubina oko '+m+' m':'Kopno / obala').openOn(bmap)});
-  setTimeout(()=>bmap&&bmap.invalidateSize(),60);
+  setTimeout(()=>bmap&&bmap.invalidateSize(),60);setupCompass();
 }
 function bigGps(){
   if(!navigator.geolocation||!bmap)return;
   navigator.geolocation.getCurrentPosition(p=>{if(!bmap)return;const ll=[p.coords.latitude,p.coords.longitude];
-    if(meMark)meMark.remove();meMark=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#4FC3D9',fillOpacity:1}).addTo(bmap);bmap.setView(ll,16)},()=>{},{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
+    if(meMark)meMark.remove();if(coneMk)coneMk.remove();
+    coneMk=L.marker(ll,{interactive:false,icon:L.divIcon({className:'conei',iconSize:[120,120],iconAnchor:[60,60],html:'<div class="cone"'+(HEAD==null?' style="opacity:0"':'')+'><svg width="120" height="120" viewBox="0 0 120 120"><defs><radialGradient id="cg" cx="50%" cy="100%" r="100%"><stop offset="0" stop-color="#4FC3D9" stop-opacity=".55"/><stop offset="1" stop-color="#4FC3D9" stop-opacity="0"/></radialGradient></defs><path d="M60 60 L38 8 A56 56 0 0 1 82 8 Z" fill="url(#cg)"/></svg></div>'})}).addTo(bmap);
+    meMark=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#4FC3D9',fillOpacity:1}).addTo(bmap);bmap.setView(ll,16);drawCompass()},()=>{},{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
 }
 function overview(){
   if(!window.L)return;
@@ -1297,10 +1365,16 @@ document.addEventListener('click',async e=>{
   else if(a==='gps')locate(false);
   else if(a==='bgps')bigGps();
   else if(a==='pick-loc')locSheet();
-  else if(a==='settings')settingsSheet();
-  else if(a==='unit-w'){UW=v;try{localStorage.setItem('af_uw',v)}catch(e){}settingsSheet();render()}
+  else if(a==='settings'){settingsSheet();permRow()}
+  else if(a==='perm-yes')permYes();
+  else if(a==='perm-later'){try{localStorage.setItem('af_perm_asked','1')}catch(e){}closeSheet()}
+  else if(a==='perm-loc'){await askLocation();permRow()}
+  else if(a==='perm-comp'){await askCompass();permRow()}
+  else if(a==='comp-ask'){const r=await askCompass();if(r==='granted'){$('#cbtn')&&$('#cbtn').classList.add('hide');setTimeout(()=>{if(HEAD==null)toast('Kompas ne šalje podatke. Pomakni mobitel u obliku osmice.',4000)},2500)}else toast('Kompas nije dopušten. Možeš ga uključiti u Postavkama.',4000)}
+  else if(a==='comp-show'){try{localStorage.setItem('af_compshow',v)}catch(e){}permRow();if(tab==='map')setupCompass()}
+  else if(a==='unit-w'){UW=v;try{localStorage.setItem('af_uw',v)}catch(e){}settingsSheet();permRow();render()}
   else if(a==='hint-x'){try{localStorage.setItem('af_insthint','1')}catch(e){}render()}
-  else if(a==='theme'){try{localStorage.setItem('af_tema',v)}catch(e){}document.documentElement.classList.toggle('blue',v!=='narancasta');AC=v==='narancasta'?'#F29A4A':'#12D6F5';settingsSheet();render()}
+  else if(a==='theme'){try{localStorage.setItem('af_tema',v)}catch(e){}document.documentElement.classList.toggle('blue',v!=='narancasta');AC=v==='narancasta'?'#F29A4A':'#12D6F5';settingsSheet();permRow();render()}
   else if(a==='install'){if(instP){instP.prompt();instP.userChoice.finally(()=>{instP=null;render()})}else installSheet()}
   else if(a==='bk-snooze'){try{localStorage.setItem('af_bksnooze',Date.now())}catch(e){}render()}
   else if(a==='quick-blank')quickBlank();
@@ -1368,7 +1442,8 @@ render();
 (async()=>{
   try{idb=await openDb();catches=await all('c');spots=await all('s');
     for(const c of catches.filter(x=>x.tech==='Lignjolov')){c.tech='Eging';await tx('c','readwrite',o=>o.put(c))}
-    ready=true;render();fillConditions();setTimeout(()=>{if(navigator.onLine){getForecast(LOC.lat,LOC.lng);getDhmz()}},4000)}
+    ready=true;render();fillConditions();
+    try{if(!localStorage.getItem('af_perm_asked'))setTimeout(()=>{if(!$('#sheet.open')&&!document.querySelector('.sheet.open'))permSheet()},2300)}catch(e){}setTimeout(()=>{if(navigator.onLine){getForecast(LOC.lat,LOC.lng);getDhmz()}},4000)}
   catch(e){$('#note').textContent='Spremanje ne radi u ovom pregledniku (privatni način?).'}
   try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
   if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update()})}).catch(()=>{});
@@ -1460,6 +1535,17 @@ nav .add{width:52px;height:52px;border-radius:16px;background:var(--ink);color:v
 .wxday{font:500 13px Inter,sans-serif;color:var(--mu);display:flex;align-items:center;gap:6px;padding:14px 0 6px}
 </style>
 <style id="ink2">
+.ctape{position:fixed;left:12px;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));height:50px;z-index:2;border-radius:12px;background:rgba(11,13,20,.82);border:1px solid var(--ln);overflow:hidden;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);pointer-events:none}
+.ctape .tstrip{position:absolute;left:0;top:0;bottom:0;width:4400px;will-change:transform}
+.ctape .tk{position:absolute;bottom:0;width:1px;height:8px;background:rgba(238,240,245,.35)}.ctape .tk.b{height:14px;background:#eef0f5}
+.ctape .tl{position:absolute;top:16px;transform:translateX(-50%);font:600 13px Inter,sans-serif;color:#eef0f5}.ctape .tl.m{color:#fff}
+.ctape .tn{position:absolute;top:19px;transform:translateX(-50%);font:400 9.5px Inter,sans-serif;color:#7a8296}
+.ctape .tw{position:absolute;top:1px;transform:translateX(-50%);font:600 10px Inter,sans-serif;color:#0b0d14;background:#12D6F5;border-radius:4px;padding:0 4px;white-space:nowrap}
+.ctape .tc{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#F29A4A}
+.ctape .thead{position:absolute;left:50%;top:-1px;transform:translateX(-50%);font:600 10px Inter,sans-serif;color:#0b0d14;background:#F29A4A;border-radius:0 0 5px 5px;padding:0 5px;z-index:1}
+.cbtn{position:fixed;left:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:2;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+body.maptab .leaflet-bottom.leaflet-right{margin-bottom:62px}
+.conei{pointer-events:none}.cone{width:120px;height:120px;transition:opacity .3s;transform-origin:50% 50%}
 html.offline header::after{content:"Bez interneta · zadnji spremljeni podaci";position:absolute;left:0;right:0;top:100%;font:500 11px Inter,sans-serif;color:#0b0d14;background:#F2C38F;text-align:center;padding:2px 0}
 .tanim .tg{animation:tgrow 1s cubic-bezier(.2,.8,.2,1) both .15s}.spl .tanim .tg{animation-delay:1.6s}.spl .evtide:has(.tanim) .tdot{animation-delay:2.5s!important}@keyframes tgrow{from{transform:scaleY(.02)}to{transform:scaleY(1)}}
 .tanim~div .tdot,.evtide:has(.tanim) .tdot{animation:tfade .4s ease both 1.05s}@keyframes tfade{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
