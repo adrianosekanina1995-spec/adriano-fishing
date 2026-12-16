@@ -1016,8 +1016,8 @@ function spotForm(s){
 const PINSVG=c=>`<svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 43S2 27.5 2 17a15 15 0 0 1 30 0C32 27.5 17 43 17 43z" fill="${c}" stroke="#0B1620" stroke-width="3"/><circle cx="17" cy="17" r="5.5" fill="#0B1620"/></svg>`;
 const pinIcon=c=>window.L&&L.divIcon({className:'pinic',html:PINSVG(c),iconSize:[34,44],iconAnchor:[17,43],popupAnchor:[0,-38]});
 const DSTOPS=[[0,'#97c6e6'],[2,'#a6d0ec'],[5,'#b6daf1'],[10,'#c6e3f6'],[20,'#d5ebf9'],[50,'#e2f1fb']];
-const DEPTH_SLD='<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld"><NamedLayer><Name>emodnet:mean</Name><UserStyle><FeatureTypeStyle><Rule><RasterSymbolizer><ColorMap type="intervals">'
-  +'<ColorMapEntry color="#e2f1fb" quantity="-50"/><ColorMapEntry color="#d5ebf9" quantity="-20"/><ColorMapEntry color="#c6e3f6" quantity="-10"/><ColorMapEntry color="#b6daf1" quantity="-5"/><ColorMapEntry color="#a6d0ec" quantity="-2"/><ColorMapEntry color="#97c6e6" quantity="0.5"/>'
+const DEPTH_SLD='<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld"><NamedLayer><Name>emodnet:mean</Name><UserStyle><FeatureTypeStyle><Rule><RasterSymbolizer><ColorMap>'
+  +'<ColorMapEntry color="#e6f3fc" quantity="-200"/><ColorMapEntry color="#e2f1fb" quantity="-50"/><ColorMapEntry color="#d5ebf9" quantity="-20"/><ColorMapEntry color="#c6e3f6" quantity="-10"/><ColorMapEntry color="#b6daf1" quantity="-5"/><ColorMapEntry color="#a3cfec" quantity="-2"/><ColorMapEntry color="#93c4e5" quantity="0"/><ColorMapEntry color="#93c4e5" quantity="0.4" opacity="0"/>'
   +'<ColorMapEntry color="#000000" quantity="9000" opacity="0"/></ColorMap></RasterSymbolizer></Rule></FeatureTypeStyle></UserStyle></NamedLayer></StyledLayerDescriptor>';
 const CONTOUR_SLD='<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld" xmlns:ogc="http://www.opengis.net/ogc"><NamedLayer><Name>emodnet:mean</Name><UserStyle><FeatureTypeStyle><Transformation><ogc:Function name="ras:Contour"><ogc:Function name="parameter"><ogc:Literal>data</ogc:Literal></ogc:Function><ogc:Function name="parameter"><ogc:Literal>levels</ogc:Literal>'
   +[-2,-5,-10,-20,-30,-50,-100].map(v=>'<ogc:Literal>'+v+'</ogc:Literal>').join('')
@@ -1040,7 +1040,7 @@ function layers(map){
   if(map.attributionControl){map.attributionControl.remove()}
   const Info=L.Control.extend({options:{position:'bottomright'},onAdd(){
     const d=L.DomUtil.create('div','mapinfo');const b=L.DomUtil.create('button','',d);b.type='button';b.textContent='i';b.setAttribute('aria-label','Izvori karte');
-    const t=L.DomUtil.create('div','mapinfo-t hide',d);t.textContent='Karte: Esri, Maxar, Earthstar Geographics · © OpenStreetMap suradnici · © CARTO · EMODnet Bathymetry · OpenSeaMap';
+    const t=L.DomUtil.create('div','mapinfo-t hide',d);t.textContent='Karte: Esri, Maxar, Earthstar Geographics · © OpenStreetMap suradnici · EMODnet Bathymetry · OpenSeaMap';
     L.DomEvent.disableClickPropagation(d);b.onclick=()=>t.classList.toggle('hide');return d}});
   new Info().addTo(map);
   const Leg=L.Control.extend({options:{position:'bottomleft'},onAdd(){const d=L.DomUtil.create('div','dleg hide');
@@ -1050,10 +1050,9 @@ function layers(map){
   const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{crossOrigin:'',maxZoom:19,attribution:'Esri, Maxar, Earthstar Geographics'});
   const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{crossOrigin:'',maxZoom:19,attribution:'&copy; OpenStreetMap'});
   const depth=L.layerGroup([
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png',{crossOrigin:'',subdomains:'abcd',maxZoom:20,className:'naut-base',attribution:'© OpenStreetMap © CARTO'}),
-    L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{crossOrigin:'',layers:'emodnet:mean',styles:'',sld_body:DEPTH_SLD,interpolations:'bilinear',format:'image/png',transparent:true,opacity:.95,maxZoom:19,attribution:'EMODnet Bathymetry'}),
-    L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{crossOrigin:'',layers:'emodnet:mean',styles:'',sld_body:CONTOUR_SLD,format:'image/png',transparent:true,tileSize:512,zoomOffset:0,maxZoom:19}),
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',{crossOrigin:'',subdomains:'abcd',maxZoom:20,pane:'overlayPane',attribution:'© CARTO'})]);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{crossOrigin:'',maxZoom:19,className:'naut-base',attribution:'&copy; OpenStreetMap'}),
+    L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{crossOrigin:'',layers:'emodnet:mean',styles:'',sld_body:DEPTH_SLD,interpolations:'bicubic',format:'image/png',transparent:true,opacity:.92,maxZoom:19,attribution:'EMODnet Bathymetry'}),
+    L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{crossOrigin:'',layers:'emodnet:mean',styles:'',sld_body:CONTOUR_SLD,format:'image/png',transparent:true,tileSize:512,zoomOffset:0,maxZoom:19})]);
   depth._isDepth=true;
   const seamarks=L.tileLayer('https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png',{crossOrigin:'',maxZoom:18,attribution:'OpenSeaMap'});
   sat.addTo(map);map._bases={sat,osm,depth};map._base='sat';map._sea=seamarks;
@@ -1553,7 +1552,7 @@ nav .add{width:52px;height:52px;border-radius:16px;background:var(--ink);color:v
 .wxday{font:500 13px Inter,sans-serif;color:var(--mu);display:flex;align-items:center;gap:6px;padding:14px 0 6px}
 </style>
 <style id="ink2">
-.naut-base{filter:sepia(.28) saturate(1.25) brightness(1.01)}
+.naut-base{filter:saturate(.25) sepia(.35) brightness(1.04) contrast(.95)}
 .mapstyle{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:3;width:44px;min-height:44px;padding:0;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.4)}
 .stylepick{position:fixed;left:12px;right:12px;top:calc(64px + env(safe-area-inset-top));z-index:4;display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:var(--sf);border:1px solid var(--ln);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .stylepick .chip{border:1px solid var(--ln)}
