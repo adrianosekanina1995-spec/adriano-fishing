@@ -10,7 +10,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Adriano Fishing">
 <link rel="manifest" href="manifest.json">
-<script>try{if(localStorage.getItem('af_tema')!=='narancasta')document.documentElement.classList.add('blue')}catch(e){document.documentElement.classList.add('blue')}</script>
+<script>try{if(localStorage.getItem('af_tema')!=='narancasta')document.documentElement.classList.add('blue')}catch(e){document.documentElement.classList.add('blue')}
+(function(){var mq=matchMedia('(prefers-color-scheme: light)');function m(){var v='auto';try{v=localStorage.getItem('af_mode')||'auto'}catch(e){}return v}
+window.applyMode=function(){var v=m(),l=v==='light'||(v==='auto'&&mq.matches);document.documentElement.classList.toggle('light',l);var t=document.querySelector('meta[name=theme-color]');if(t)t.content=l?'#f4f5f7':'#0b0d14';return l};
+applyMode();try{mq.addEventListener('change',function(){if(m()==='auto'){applyMode();if(window.onModeChange)onModeChange()}})}catch(e){}})();</script>
 <link rel="apple-touch-icon" href="icon2-180.png">
 <link rel="icon" href="icon2-192.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -221,7 +224,7 @@ body.maptab{overflow:hidden}
 {
 let AC='#F29A4A';
 {let t=null;try{const q=new URLSearchParams(location.search).get('tema');if(q){localStorage.setItem('af_tema',q)}t=localStorage.getItem('af_tema')}catch(e){}
- document.documentElement.classList.toggle('blue',t!=='narancasta');if(t!=='narancasta')AC='#12D6F5'}
+ document.documentElement.classList.toggle('blue',t!=='narancasta');{const L=document.documentElement.classList.contains('light');AC=t!=='narancasta'?(L?'#0a8fb3':'#12D6F5'):(L?'#d9771f':'#F29A4A')}}
 const P=29.530588853, REF=Date.UTC(2000,0,6,18,14);
 const TECH=['Spinning','Ultralight','AJING','Eging','LRF','Surfcasting','Shore jigging','Sabiki','Bolentin','Drugo'];
 const TYPES=['Stijena','Lukobran','Mol','Plaža','Rt','Uvala','Riva'];
@@ -350,6 +353,7 @@ function logView(){
   return h+'<div class="list">'+list.map(catchRow).join('')+'</div>';
 }
 const setOff=()=>document.documentElement.classList.toggle('offline',!navigator.onLine);addEventListener('online',()=>{setOff();if(ready){render();fillConditions()}});addEventListener('offline',setOff);setOff();
+window.onModeChange=()=>{AC=document.documentElement.classList.contains('blue')?(document.documentElement.classList.contains('light')?'#0a8fb3':'#12D6F5'):(document.documentElement.classList.contains('light')?'#d9771f':'#F29A4A');if(typeof ready!=='undefined'&&ready)render()};
 let moonAnim=null,lastTab=null,tideAnim=false,tideT0=null;
 function tideCls(){if(!tideAnim)return '';const now=performance.now();if(tideT0==null)tideT0=now+($('#splash')?1600:150);const el=now-tideT0;if(el>1500){tideAnim=false;return ''}return ` class="tanim" style="--td:${(-el).toFixed(0)}ms"`}
 function animMoon(){
@@ -870,6 +874,7 @@ async function quickBlank(){
   await put('c',c);fillConditions();
   toast(`Spremljeno: izlazak bez ulova${sp?' · '+esc(sp.name):pos?' · GPS':''} <button data-a="undo-blank:${c.id}">Poništi</button>`,6000);
 }
+const curMode=()=>{try{return localStorage.getItem('af_mode')||'auto'}catch(e){return 'auto'}};
 function settingsSheet(){
   const blue=document.documentElement.classList.contains('blue');
   const inst=isStandalone()?'<div class="card"><div class="lbl">Aplikacija je već dodana na zaslon.</div></div>':`<button class="btn big pri" data-a="install">Dodaj app na zaslon</button><div class="lbl" style="margin-top:8px">Otvara se preko ikone, preko cijelog zaslona i radi i bez interneta.</div>`;
@@ -880,7 +885,8 @@ function settingsSheet(){
   <div class="sec">Lokacija prognoze</div><div class="card"><div class="top"><span>${esc(LOC.name)}</span><button class="btn" data-a="pick-loc">Promijeni</button></div></div>
   <div class="sec">Dopuštenja</div><div id="permbox"></div>
   <div class="sec">Jedinica za vjetar</div><div class="chips">${[['kmh','km/h'],['kn','Čvorovi'],['ms','m/s'],['bf','Bofori']].map(([k,l])=>`<button class="chip${k===UW?' on':''}" data-a="unit-w:${k}">${l}</button>`).join('')}</div><div class="lbl" style="margin-top:6px">DHMZ pomorska prognoza piše vjetar u čvorovima.</div>
-  <div class="sec">Tema</div><div class="chips"><button class="chip${blue?' on':''}" data-a="theme:plava">Plava</button><button class="chip${blue?'':' on'}" data-a="theme:narancasta">Narančasta</button></div>
+  <div class="sec">Izgled</div><div class="chips">${[['light','Dan'],['dark','Noć'],['auto','Automatski']].map(([k,l])=>`<button class="chip${k===curMode()?' on':''}" data-a="mode:${k}">${l}</button>`).join('')}</div><div class="lbl" style="margin-top:6px">Automatski prati postavku mobitela (svijetli ili tamni način).</div>
+  <div class="sec">Boja</div><div class="chips"><button class="chip${blue?' on':''}" data-a="theme:plava">Plava</button><button class="chip${blue?'':' on'}" data-a="theme:narancasta">Narančasta</button></div>
   <div class="after"></div>`);
 }
 function backup(){return `<div class="sec">Sigurnosna kopija</div><div class="card"><div class="lbl" style="margin-bottom:10px">Podaci su spremljeni na ovom mobitelu. Jednom mjesečno spremi kopiju (s fotkama) na Drive ili mail.</div><div class="acts"><button class="btn" data-a="export">Izvezi kopiju</button><button class="btn" data-a="import">Uvezi kopiju</button></div><input type="file" id="imp" accept="application/json,.json" class="hide"><div class="lbl" id="bkm" style="margin-top:8px"></div></div>`}
@@ -1368,6 +1374,7 @@ document.addEventListener('click',async e=>{
   else if(a==='bgps')bigGps();
   else if(a==='pick-loc')locSheet();
   else if(a==='settings'){settingsSheet();permRow()}
+  else if(a==='mode'){try{localStorage.setItem('af_mode',v)}catch(e){}applyMode();onModeChange();settingsSheet();permRow()}
   else if(a==='perm-yes')permYes();
   else if(a==='perm-later'){try{localStorage.setItem('af_perm_asked','1')}catch(e){}closeSheet()}
   else if(a==='perm-loc'){await askLocation();permRow()}
@@ -1376,7 +1383,7 @@ document.addEventListener('click',async e=>{
   else if(a==='comp-show'){try{localStorage.setItem('af_compshow',v)}catch(e){}permRow();if(tab==='map')setupCompass()}
   else if(a==='unit-w'){UW=v;try{localStorage.setItem('af_uw',v)}catch(e){}settingsSheet();permRow();render()}
   else if(a==='hint-x'){try{localStorage.setItem('af_insthint','1')}catch(e){}render()}
-  else if(a==='theme'){try{localStorage.setItem('af_tema',v)}catch(e){}document.documentElement.classList.toggle('blue',v!=='narancasta');AC=v==='narancasta'?'#F29A4A':'#12D6F5';settingsSheet();permRow();render()}
+  else if(a==='theme'){try{localStorage.setItem('af_tema',v)}catch(e){}document.documentElement.classList.toggle('blue',v!=='narancasta');onModeChange();settingsSheet();permRow();render()}
   else if(a==='install'){if(instP){instP.prompt();instP.userChoice.finally(()=>{instP=null;render()})}else installSheet()}
   else if(a==='bk-snooze'){try{localStorage.setItem('af_bksnooze',Date.now())}catch(e){}render()}
   else if(a==='quick-blank')quickBlank();
@@ -1600,6 +1607,53 @@ nav{transform:translateZ(0)}
 .row .ic svg{width:26px;height:26px}
 .bar i{background:#5b6275}
 .bar:first-of-type i{background:var(--ac)}
+</style>
+<style id="light">
+html.light{color-scheme:light;--bg:#f4f5f7;--sf:#ffffff;--sf2:#eceef2;--ln:rgba(15,18,24,.10);--ink:#0f1218;--mu:#4a5263;--mu3:#6b7385;--ok:#178a55;--bad:#c62f34}
+html.light.blue{--ac:#0a8fb3;--acs:rgba(10,143,179,.12)}
+html.light:not(.blue){--ac:#d9771f;--acs:rgba(217,119,31,.12)}
+html.light body{background:var(--bg);color:var(--ink)}
+html.light header{background:var(--bg)}
+html.light nav{background:#ffffff;border-top-color:var(--ln)}
+html.light nav .add{background:#0f1218;color:#ffffff;box-shadow:0 4px 14px rgba(15,18,24,.2)}
+html.light .btn{background:var(--sf);color:var(--ink);border-color:var(--ln)}
+html.light .btn.pri{background:#0f1218;color:#fff;border-color:#0f1218}
+html.light .chip{background:transparent;color:var(--mu)}
+html.light .chip.on{background:var(--sf2);color:var(--ink)}
+html.light .fchips .chip.on{background:#0f1218;color:#fff;border-color:#0f1218}
+html.light .card,html.light .row.sel{background:var(--sf)}
+html.light .f input,html.light .f select,html.light .f textarea,html.light .frow input{background:var(--sf);color:var(--ink)}
+html.light #sheet{background:rgba(15,18,24,.35)}
+html.light .panel,html.light .phead{background:var(--bg)}
+html.light .mapbtns .btn,html.light .cbtn{box-shadow:0 4px 12px rgba(15,18,24,.18)}
+html.light .ctape{background:rgba(255,255,255,.88)}
+html.light .ctape .tk{background:rgba(15,18,24,.3)}html.light .ctape .tk.b{background:#0f1218}
+html.light .ctape .tl,html.light .ctape .tl.m{color:#0f1218}html.light .ctape .tn{color:#6b7385}
+html.light .wxtide{color:var(--ac)}
+html.light #toast{background:#0f1218;color:#fff}
+html.light .dwarn{background:rgba(198,47,52,.07)}
+html.light .oldn{border-color:rgba(217,119,31,.45)}
+html.light .nswarn{background:var(--sf2)}
+html.light .bar i{background:#b8bdc8}html.light .bar:first-of-type i{background:var(--ac)}
+html.light .tag{background:var(--sf2);color:var(--mu)}
+html.light .seg2{background:var(--sf)}html.light .seg2 button.on{background:var(--sf2);color:var(--ink)}
+html.light #wfull,html.light #shv{background:var(--bg)}
+html.light .x{background:var(--sf);color:var(--ink);border-color:var(--ln)}
+html.light .leaflet-container{background:#dfe6ea}
+html.light .bigmap,html.light #omap,html.light .map,html.light .nmap,html.light .omap{background:#dfe6ea}
+/* SVG koje crta JavaScript */
+html.light svg [fill="#eef0f5"],html.light svg text[fill="#eef0f5"]{fill:#0f1218}
+html.light svg [stroke="#eef0f5"]{stroke:#0f1218}
+html.light svg [fill="#7a8296"]{fill:#6b7385}
+html.light svg text[fill="#a3a9b8"]{fill:#4a5263}
+html.light svg [fill="#4d5466"]{fill:#9aa1af}
+html.light svg [stroke="rgba(238,240,245,.08)"],html.light svg g[stroke="#eef0f5"]{stroke:rgba(15,18,24,.10)}
+html.light svg rect[fill="#1a1e28"]{fill:#ffffff}
+html.light svg [stroke="rgba(238,240,245,.15)"]{stroke:rgba(15,18,24,.15)}
+html.light svg [stroke="#0b0d14"]{stroke:#ffffff}
+html.light svg [stroke="#EAF1F5"]{stroke:#0f1218}
+html.light svg rect[fill="#000"][opacity=".28"]{fill:#1d2a3a;opacity:.07}
+html.light [style*="background:#eef0f5"]{background:#0f1218!important}
 </style>
 </body>
 </html>
