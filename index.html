@@ -1132,7 +1132,7 @@ function formMap(pos,pk,view){
   if(pk){pkDraw();if(pos)fmap.fitBounds([pos,pk],{padding:[40,40],maxZoom:17})}
   setTimeout(()=>fmap&&fmap.invalidateSize(),80);
   if(!pos&&!view)locate(true);
-  if(view&&!pos){const g=$('#gpsm');if(g)g.textContent='Pin je u sredini karte koju si gledao. Dodirni kartu ili povuci pin.'}
+  if(view&&!pos){setCoords(mk.getLatLng());const g=$('#gpsm');if(g)g.textContent='Pin je u sredini karte koju si gledao. Dodirni kartu ili povuci pin.'}
 }
 function locate(auto){
   const m=$('#gpsm');if(!navigator.geolocation){if(m)m.textContent='GPS nije dostupan.';return}
