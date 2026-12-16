@@ -1139,12 +1139,12 @@ function layers(map){
   const names=L.layerGroup([CoastLayer(),L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{crossOrigin:'',maxZoom:19,className:'lbl-tl',attribution:'Esri'})]);
 
   sat.addTo(map);map._bases={sat,osm,depth};map._base='sat';map._sea=seamarks;map._names=names;
-  let lblOn=false;try{lblOn=localStorage.getItem('af_lbl')==='1'}catch(e){}if(lblOn)names.addTo(map);
+  let lblOn=false;try{lblOn=localStorage.getItem('af_lbl')==='1'}catch(e){}if(lblOn)names.addTo(map);try{if(localStorage.getItem('af_sea')==='1')seamarks.addTo(map)}catch(e){}
   if(map!==bmap)L.control.layers({'Satelit':sat,'Karta':osm,'Dubine (nautička)':depth},{'Nazivi mjesta i uvala':names,'Pomorske oznake':seamarks},{position:'topright'}).addTo(map);
 }
 function setBase(map,k){if(!map||!map._bases||map._base===k)return;map.removeLayer(map._bases[map._base]);map._bases[k].addTo(map);map._base=k;map.fire('baselayerchange',{layer:map._bases[k]});drawStylePick()}
 function setNames(map,on){if(!map||!map._names)return;if(on)map._names.addTo(map);else map.removeLayer(map._names);try{localStorage.setItem('af_lbl',on?'1':'0')}catch(e){}drawStylePick()}
-function setSea(map,on){if(!map||!map._sea)return;if(on)map._sea.addTo(map);else map.removeLayer(map._sea);drawStylePick()}
+function setSea(map,on){if(!map||!map._sea)return;if(on)map._sea.addTo(map);else map.removeLayer(map._sea);try{localStorage.setItem('af_sea',on?'1':'0')}catch(e){}drawStylePick()}
 function drawStylePick(){const p=$('#stylepick');if(!p||!bmap||!bmap._bases)return;const sea=bmap.hasLayer(bmap._sea),nm=bmap.hasLayer(bmap._names);
   const CK='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>';
   p.innerHTML=`<div class="sp-h">Podloga</div><div class="sp-row">${[['sat','Satelit'],['osm','Karta'],['depth','Dubine']].map(([k,l])=>`<button class="chip${bmap._base===k?' on':''}" data-a="map-base:${k}">${l}</button>`).join('')}</div>
