@@ -1079,6 +1079,32 @@ async function showDepth(ll){
 }
 
 /* Pomorske oznake s punim bijelim obrubom oko slova i simbola (čitljivo i na tamnom moru) */
+/* Obalne točke iz OpenStreetMapa (uvale, rtovi, plaže, tvrđave, svjetionici, molovi, lučice, istezališta) */
+const CST={bay:['Uvala',1],island:['Otok',1],islet:['Otočić',1],cape:['Rt',2],fort:['Tvrđava',3],lighthouse:['Svjetionik',4],marina:['Lučica',5],beach:['Plaža',6],slipway:['Istezalište',7],breakwater:['Lukobran',8],pier:['Mol',9]};
+let cstIdx=null,cstLoad=null;
+function cstData(){if(cstIdx)return Promise.resolve(cstIdx);if(cstLoad)return cstLoad;
+  cstLoad=fetch('data/coast.json').then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{cstLoad=null;if(!j||!j.items)return null;const idx={};
+    j.items.forEach(x=>{const k=Math.floor(x[1]*10)+'_'+Math.floor(x[2]*10);(idx[k]=idx[k]||[]).push(x)});cstIdx=idx;return idx});return cstLoad}
+async function cstFetch(key){const idx=await cstData();return idx?(idx[key]||[]):null}
+function CoastLayer(){const g=L.layerGroup();let map=null,shown={},tm=null;
+  const keys=()=>{const b=map.getBounds(),ks=[];for(let a=Math.floor(b.getSouth()*10);a<=Math.floor(b.getNorth()*10);a++)for(let c=Math.floor(b.getWest()*10);c<=Math.floor(b.getEast()*10);c++)ks.push(a+'_'+c);return ks};
+  const declutter=()=>{if(!map)return;const placed=[];Object.values(shown).flat().sort((x,y)=>x._pr-y._pr).forEach(m=>{const el=m.getElement();if(!el)return;const sp=el.querySelector('span');if(!sp)return;
+      const pt=map.latLngToContainerPoint(m.getLatLng()),w=sp.offsetWidth||60,r={x:pt.x+8,y:pt.y-9,w,h:18};
+      const hit=placed.some(q=>r.x<q.x+q.w+4&&q.x<r.x+r.w+4&&r.y<q.y+q.h&&q.y<r.y+r.h);el.classList.toggle('nolbl',hit);if(!hit)placed.push(r)})};
+  const upd=async()=>{if(!map)return;const z=map.getZoom();const on=z>=13;map.getContainer().classList.toggle('cst-far',z<15);
+    if(!on){g.clearLayers();shown={};return}
+    const ks=keys();if(ks.length>9)return;
+    Object.keys(shown).forEach(k=>{if(!ks.includes(k)){shown[k].forEach(m=>g.removeLayer(m));delete shown[k]}});
+    for(const k of ks){if(shown[k])continue;const d=await cstFetch(k);if(!map||!d||shown[k])continue;
+      shown[k]=d.filter(x=>z>=14||CST[x[0]][1]<=6).map(([t,la,lo,n])=>{const nm=n||CST[t][0];
+        const m=L.marker([la,lo],{icon:L.divIcon({className:'cst',html:`<div class="cpt c-${t}"><i></i>${n?`<span>${esc(n)}</span>`:''}</div>`,iconSize:[0,0]}),keyboard:false});
+        m._pr=CST[t][1];m.bindPopup(`<b>${esc(nm)}</b><div class="lbl">${CST[t][0]}</div>`,{maxWidth:220});return m});
+      shown[k].forEach(m=>g.addLayer(m))}
+    declutter()};
+  const sch=()=>{clearTimeout(tm);tm=setTimeout(upd,350)};
+  g.on('add',e=>{map=e.target._map||g._map;map.on('moveend zoomend',sch);upd()});
+  g.on('remove',()=>{if(map){map.off('moveend zoomend',sch);map.getContainer().classList.remove('cst-far')}g.clearLayers();shown={};map=null});
+  return g}
 let SeaHaloC=null;const SeaHalo=function(o){if(!SeaHaloC)SeaHaloC=L.GridLayer.extend({createTile(c,done){
   const sz=this.getTileSize(),k=2,cv=document.createElement('canvas');cv.width=sz.x*k;cv.height=sz.y*k;
   const z=Math.min(c.z,18),sc=Math.pow(2,c.z-z),x=Math.floor(c.x/sc),y=Math.floor(c.y/sc),ox=(c.x-x*sc)/sc,oy=(c.y-y*sc)/sc;
@@ -1110,7 +1136,7 @@ function layers(map){
     L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{crossOrigin:'',layers:'emodnet:mean',styles:'',sld_body:CONTOUR_SLD,interpolations:'bicubic',format:'image/png',transparent:true,tileSize:512,zoomOffset:0,maxZoom:19})]);
   depth._isDepth=true;
   const seamarks=SeaHalo({maxZoom:19,attribution:'OpenSeaMap'});
-  const names=L.layerGroup([L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{crossOrigin:'',maxZoom:19,className:'lbl-tl',attribution:'Esri'})]);
+  const names=L.layerGroup([CoastLayer(),L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{crossOrigin:'',maxZoom:19,className:'lbl-tl',attribution:'Esri'})]);
 
   sat.addTo(map);map._bases={sat,osm,depth};map._base='sat';map._sea=seamarks;map._names=names;
   let lblOn=false;try{lblOn=localStorage.getItem('af_lbl')==='1'}catch(e){}if(lblOn)names.addTo(map);
@@ -1799,6 +1825,12 @@ nav{transform:translateZ(0)}
 .bar:first-of-type i{background:var(--ac)}
 </style>
 <style id="light">
+.cst{background:none;border:0}.cpt{position:relative;white-space:nowrap;pointer-events:auto}
+.cpt i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 2px rgba(0,0,0,.7);background:#8fa3b2}
+.cpt span{position:absolute;left:9px;top:-9px;font:600 12.5px/18px Inter,system-ui,sans-serif;color:#fff;text-shadow:0 0 2px #000,0 0 3px #000,1px 1px 2px #000,-1px -1px 2px #000}
+.c-bay i,.c-island i,.c-islet i{display:none}.c-bay span,.c-island span,.c-islet span{left:0;transform:translateX(-50%);color:#bfefff;font-style:italic}.c-island span{font-size:14px;color:#fff;font-style:normal}
+.c-beach i{background:#f2c94c}.c-fort i{background:#b07a4f;border-radius:2px}.c-lighthouse i{background:#e5484d}.c-marina i{background:#1f8fd6}.c-slipway i{background:#4cc38a;border-radius:2px}.c-cape i{background:#fff;border-color:#333}.c-pier i,.c-breakwater i{background:#cfd6de;border-radius:2px}
+.nolbl span{display:none}.cst-far .c-pier span,.cst-far .c-breakwater span,.cst-far .c-slipway span{display:none}
 .lbl-tl{filter:drop-shadow(0 0 1px rgba(0,0,0,.85)) drop-shadow(0 0 2px rgba(0,0,0,.6))}
 .pkic{background:none;border:0}.pkm{width:28px;height:28px;border-radius:8px;background:#1f8fd6;color:#fff;font:700 16px/24px Inter,system-ui,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .pkbox #pkmode{margin:6px 0 4px}.linkb{background:none;border:0;padding:0;color:var(--ac,#12D6F5);font:inherit;text-decoration:underline;cursor:pointer}

@@ -1,0 +1,22 @@
+name: Obalne točke
+on:
+  schedule:
+    - cron: '23 3 * * 1'
+  workflow_dispatch:
+  push:
+    paths: ['scripts/coast.py', '.github/workflows/coast.yml']
+permissions:
+  contents: write
+concurrency: coast
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/coast.py
+      - run: |
+          git config user.name "dhmz-bot"
+          git config user.email "dhmz-bot@users.noreply.github.com"
+          git add data/coast.json
+          git diff --cached --quiet || (git commit -m "Obalne točke" && git pull --rebase -q && git push)
