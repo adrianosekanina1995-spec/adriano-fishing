@@ -14,7 +14,7 @@ jobs:
         with: {python-version: '3.11'}
       - run: pip install -q ultralytics onnx onnxslim onnxruntime
       - run: |
-          for m in yolov8n-oiv7 yolov8s-oiv7 yolov8m-oiv7; do
+          for m in yolov8n-oiv7 yolov8s-oiv7; do
             yolo export model=$m.pt format=onnx imgsz=640 opset=12 simplify=True
           done
           python - <<'P'
