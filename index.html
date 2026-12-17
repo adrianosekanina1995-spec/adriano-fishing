@@ -359,7 +359,7 @@ function logView(){
   if(catches.length)h+='<div class="chips">'+used.map(t=>`<button class="chip${t===filter?' on':''}" data-a="filter:${esc(t)}">${esc(t)}</button>`).join('')+'</div>';
   const list=catches.filter(c=>filter==='Sve'||c.tech===filter).sort((a,b)=>(b.ts||0)-(a.ts||0));
   if(!catches.length)return h+'<div class="empty"><b>Još nema unosa</b>Pritisni + i upiši prvi ulov. Upiši i izlaske bez ulova, bez njih statistika laže.<div style="margin-top:14px"><button class="btn" data-a="settings">Vrati podatke iz sigurnosne kopije</button></div></div>';
-  return h+'<div class="list">'+list.map(catchRow).join('')+'</div>';
+  return h+'<div class="list">'+listRows(list)+'</div>';
 }
 const setOff=()=>document.documentElement.classList.toggle('offline',!navigator.onLine);addEventListener('online',()=>{setOff();if(ready){render();fillConditions()}});addEventListener('offline',setOff);setOff();
 window.onModeChange=()=>{AC=document.documentElement.classList.contains('blue')?(document.documentElement.classList.contains('light')?'#0a8fb3':'#12D6F5'):(document.documentElement.classList.contains('light')?'#d9771f':'#F29A4A');if(typeof ready!=='undefined'&&ready)render()};
@@ -391,6 +391,22 @@ function catchRow(c,act){{
     </div></button>`}
 }
 
+/* Više ulova s iste slike prikazuje se kao jedna sažeta kartica koja se otvara */
+const GOPEN=new Set();
+function listRows(list,act){const cnt={};list.forEach(c=>{if(c.group&&!c.blank)cnt[c.group]=(cnt[c.group]||0)+1});const done=new Set();
+  return list.map(c=>{if(!c.group||cnt[c.group]<2)return catchRow(c,act);if(done.has(c.group))return'';done.add(c.group);
+    const g=list.filter(x=>x.group===c.group).sort((a,b)=>((a.pin&&a.pin.n)||0)-((b.pin&&b.pin.n)||0));return groupRow(g,act)}).join('')}
+function groupRow(g,act){const c=g[0],u=thumb(c.photo);const pc=u?`<img src="${u}" alt="" decoding="async">`:FISHSVG;
+  const by={};g.forEach(x=>{const k=x.species||'Nepoznato';by[k]=(by[k]||0)+1});
+  const sum=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,n])=>(n>1?n+'× ':'')+k).join(', ');
+  const rel=g.filter(x=>x.released).length,gid=esc(c.group),open=GOPEN.has(c.group);
+  return `<div class="grp${open?' open':''}" data-g="${gid}"><button class="row grow" data-a="grp-tg:${gid}" aria-expanded="${open}"><div class="ic">${pc}<span class="gcnt">${g.length}</span></div><div class="mid">
+    <div class="top"><b>${g.length} ulova</b><span class="gchev" aria-hidden="true"></span></div>
+    <div class="gsum">${esc(sum)}</div>
+    <div class="sub">${c.ts?mglyph(c.ts):''}<span style="overflow:hidden;text-overflow:ellipsis">${esc([spotName(c.spotId),fmtDate(c.at),c.tech].filter(Boolean).join(' · '))}</span></div>
+    ${rel||c.moonIn?`<div class="tags">${rel?`<span class="tag g">Pušteno ${rel===g.length?'sve':rel+' od '+g.length}</span>`:''}${c.moonIn?'<span class="tag">±3 mjesec</span>':''}</div>`:''}
+    <div class="cond">${esc(condTxt(c))}</div></div></button>
+    <div class="gitems">${g.map(x=>catchRow(x,act)).join('')}</div></div>`}
 let uloviMode='karta';try{uloviMode=localStorage.getItem('af_ulmode')||'karta'}catch(e){}
 function uloviView(){
   const seg=`<div class="seg2">${[['karta','Karta'],['stat','Statistika']].map(([k,l])=>`<button class="${k===uloviMode?'on':''}" data-a="ulmode:${k}">${l}</button>`).join('')}</div>`;
@@ -400,7 +416,7 @@ function uloviMap(){
   const r=real();
   if(!r.length)return '<div class="empty" style="margin-top:0"><b>Još nema ulova</b>Kad upišeš ulov s pozicijom, pojavit će se na karti.</div>';
   const onMap=r.filter(c=>{const s=spots.find(x=>x.id===c.spotId);return s&&s.lat!=null}).length;
-  return '<div class="map" id="omap"></div><div class="lbl" style="margin-bottom:10px">'+onMap+' od '+r.length+' ulova na karti. Dodirni ulov da ga vidiš na karti.</div><div class="list" style="margin-top:0">'+[...r].sort((a,b)=>(b.ts||0)-(a.ts||0)).map(c=>catchRow(c,'focus-catch')).join('')+'</div>';
+  return '<div class="map" id="omap"></div><div class="lbl" style="margin-bottom:10px">'+onMap+' od '+r.length+' ulova na karti. Dodirni ulov da ga vidiš na karti.</div><div class="list" style="margin-top:0">'+listRows([...r].sort((a,b)=>(b.ts||0)-(a.ts||0)),'focus-catch')+'</div>';
 }
 let omarks={};
 function catchOverview(){
@@ -1562,6 +1578,7 @@ document.addEventListener('click',async e=>{
   else if(a==='filter'){filter=b.dataset.a.slice(7);render()}
   else if(a==='new-catch')catchForm();
   else if(a==='new-spot')spotForm(null,tab==='map'&&bmap?{c:bmap.getCenter(),z:bmap.getZoom()}:null);
+  else if(a==='grp-tg'){const el=b.closest('.grp');if(el){const o=!el.classList.contains('open');el.classList.toggle('open',o);b.setAttribute('aria-expanded',o);if(o)GOPEN.add(v);else GOPEN.delete(v)}}
   else if(a==='focus-catch'){const c=catches.find(x=>x.id===v);const sp=c&&spots.find(s=>s.id===c.spotId&&s.lat!=null);
     if(!sp||!omap||!omarks[sp.id]){catchForm(c);return}
     document.querySelectorAll('#view .row.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
@@ -1841,6 +1858,12 @@ nav{transform:translateZ(0)}
 .bar:first-of-type i{background:var(--ac)}
 </style>
 <style id="light">
+.grp{border-radius:16px}.grp .gitems{display:none;margin:4px 0 6px 18px;padding-left:10px;border-left:2px solid var(--ln)}.grp.open .gitems{display:block}
+.grp .gitems .row{margin-top:0;padding:8px 4px}.grp .gitems .row .sub,.grp .gitems .row .cond{display:none}.grp .gitems .row .ic{width:40px;height:40px}.grow .ic{position:relative;overflow:visible}
+.gcnt{position:absolute;right:-6px;bottom:-6px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:var(--ac,#12D6F5);color:#06202a;font:700 12px/22px Inter,system-ui,sans-serif;text-align:center;border:2px solid var(--sf)}
+.gsum{font-size:13.5px;color:var(--ink);margin:2px 0 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gchev{width:10px;height:10px;border-right:2px solid var(--mu);border-bottom:2px solid var(--mu);transform:rotate(45deg);margin:0 4px 4px 0;transition:transform .2s}
+.grp.open .gchev{transform:rotate(-135deg);margin-bottom:-4px}
 .cst{background:none;border:0}.cpt{position:relative;white-space:nowrap;pointer-events:auto}
 .cpt i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 2px rgba(0,0,0,.7);background:#8fa3b2}
 .cpt span{position:absolute;left:9px;top:-9px;font:600 12.5px/18px Inter,system-ui,sans-serif;color:#fff;text-shadow:0 0 2px #000,0 0 3px #000,1px 1px 2px #000,-1px -1px 2px #000}
