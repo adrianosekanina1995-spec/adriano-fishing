@@ -208,9 +208,11 @@ body.maptab{overflow:hidden}
 .phin{position:relative;display:inline-block;max-width:100%;vertical-align:top}
 .phin img{display:block;max-width:100%;max-height:55vh;border-radius:12px;cursor:crosshair}
 .fpin{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:14px;background:var(--ac);color:#0B1620;font:700 14px Inter,sans-serif;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.5);pointer-events:none}
-.fpin.cur{background:#7FD8B0}.fpin.st{position:static;transform:none;flex:none}
+.fpin.cur{background:#7FD8B0;z-index:2;transform:translate(-50%,-50%) scale(1.15)}.fpin.auto{opacity:.92}
+.fth{position:relative;width:64px;height:44px;padding:0;border-radius:10px;background-color:var(--sf);background-repeat:no-repeat;border:1px solid var(--ln);overflow:visible}.fth .fpin.st{position:absolute;left:-6px;top:-6px;width:22px;height:22px;font-size:12px;border-width:1.5px}
+.fall{margin:2px 0 10px}.mlst{display:flex;align-items:center;gap:8px}.mlst .spin{width:14px;height:14px;border:2px solid var(--ln);border-top-color:var(--ac);border-radius:50%;animation:rot .8s linear infinite;flex:none}@keyframes rot{to{transform:rotate(360deg)}}.fpin.st{position:static;transform:none;flex:none}
 .phbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
-.frow{display:grid;grid-template-columns:28px minmax(0,1fr) 58px 58px 40px;gap:6px;align-items:center;margin-bottom:8px}
+.frow{display:grid;grid-template-columns:64px minmax(0,1fr) 52px 52px 40px;gap:6px;align-items:center;margin-bottom:8px}
 .frow input{min-height:44px;border-radius:10px;border:1px solid var(--ln);background:var(--sf);padding:8px 10px;font-size:16px;width:100%}
 .x.sm{width:40px;height:40px}
 .mcal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mday{display:grid;grid-template-columns:28px minmax(0,1fr) auto;column-gap:10px;align-items:center;background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:8px 10px;font-size:13px}.mday svg{grid-row:span 2}.mday span{color:var(--mu);font-size:12px}.mday span:last-child{grid-column:2/4;color:var(--ac);font-weight:600}.mday.win{border-color:var(--ac)}
@@ -946,6 +948,7 @@ function settingsSheet(){
   <div class="sec" style="margin-top:0">Aplikacija na zaslonu</div>${inst}
   <div class="sec">Uvoz pozicija</div><div class="card"><div class="lbl" style="margin-bottom:10px">Iz Fishing Pointsa ili druge aplikacije izvezi pozicije kao GPX, KML ili KMZ datoteku, pa je ovdje odaberi.</div><button class="btn" data-a="imp-spots">Odaberi datoteku</button><input type="file" id="impS" class="hide"></div>
   ${backup()}
+  <div class="sec">Prepoznavanje riba na fotki</div><div class="chips">${[['1','Automatski'],['0','Isključeno']].map(([k,l])=>`<button class="chip${(localStorage.getItem('af_ml')==='1'?'1':'0')===k?' on':''}" data-a="ml-set:${k}">${l}</button>`).join('')}</div><div class="lbl" style="margin-top:6px">Kad dodaš fotku, aplikacija sama označi ribe (radi na mobitelu, i bez interneta). Lignje i sipe ne prepoznaje, njih dodirni sam. Prvi put preuzima oko 23 MB.</div>
   <div class="sec">Lokacija prognoze</div><div class="card"><div class="top"><span>${esc(LOC.name)}</span><button class="btn" data-a="pick-loc">Promijeni</button></div></div>
   <div class="sec">Dopuštenja</div><div id="permbox"></div>
   <div class="sec">Jedinica za vjetar</div><div class="chips">${[['kmh','km/h'],['kn','Čvorovi'],['ms','m/s'],['bf','Bofori']].map(([k,l])=>`<button class="chip${k===UW?' on':''}" data-a="unit-w:${k}">${l}</button>`).join('')}</div><div class="lbl" style="margin-top:6px">DHMZ pomorska prognoza piše vjetar u čvorovima.</div>
@@ -1018,6 +1021,57 @@ async function catchCharts(c){
   const e2=$('#ccharts');if(!e2||!pending||!pending.cur||pending.cur.id!==c.id)return;
   e2.innerHTML='<div class="lbl" style="margin-bottom:6px">12 sati prije i poslije ulova</div>'+condCharts(S,c.ts-12*36e5,c.ts+12*36e5,c.ts,'ulov');
 }
+const ML={s:null,p:null};
+function mlHint(){const d=pending.det,n=pending.pins.length;
+  if(d&&d.st==='dl')return '<span class="mlst"><span class="spin"></span>Preuzimam prepoznavanje riba (samo prvi put) '+d.pct+' %</span>';
+  if(d&&d.st==='run')return '<span class="mlst"><span class="spin"></span>Tražim ribe na fotki…</span>';
+  if(d&&d.st==='err')return 'Prepoznavanje nije uspjelo ('+esc(d.msg||'greška')+'). Dodirni svaku ribu sam.';
+  if(d&&d.st==='done'){if(!d.n)return n?'Dodirni još ribu ili upiši vrste ispod.':'Nisam našao ribe (lignje i sipe ne prepoznajem). Dodirni svaku sam.';
+    return 'Pronašao sam '+d.n+(d.n===1?' ribu':d.n<5?' ribe':' riba')+'. Fali li neka, dodirni je. Višak makni s ×.'}
+  if(n)return 'Dodirni još ribu ili upiši vrste ispod.';
+  return 'Dodirni svaku ribu na fotki da je označiš.'+(localStorage.getItem('af_ml')==='1'?'':' <button type="button" class="btn sm" data-a="ml-go" style="margin-top:6px">Pronađi ribe automatski</button>')}
+function mlHintUpd(){const h=$('#phhint');if(h)h.innerHTML=mlHint()}
+function thumbCss(p){const u=pic(pending&&pending.photo);if(!u)return '';const ar=pending.ar||1,K=44/64;
+  const bx=p.b||{w:22,h:14/ar};const Zw=100/Math.min(100,bx.w*1.05),Zh=K*100/(Math.min(100,bx.h*2.2)*ar);const Z=Math.max(1,Math.max(Zw,Math.min(Zh,6)));
+  const fx=1/Z,fy=Math.min(1,K/(Z*ar));
+  const px=fx>=1?50:Math.min(100,Math.max(0,(p.x/100-fx/2)/(1-fx)*100)),py=fy>=1?50:Math.min(100,Math.max(0,(p.y/100-fy/2)/(1-fy)*100));
+  return `background-image:url('${u}');background-size:${(Z*100).toFixed(1)}% auto;background-position:${px.toFixed(1)}% ${py.toFixed(1)}%`}
+async function mlLoad(){if(ML.s)return ML.s;
+  if(!ML.p)ML.p=(async()=>{
+    if(!window.ort)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='ml/ort.wasm.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('nema interneta'));document.head.appendChild(sc)});
+    ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths=new URL('ml/',location.href).href;
+    const r=await fetch('ml/fish.onnx');if(!r.ok)throw new Error('nema interneta');const tot=+r.headers.get('content-length')||11738659;
+    const rd=r.body.getReader();const parts=[];let got=0,last=-1;
+    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;const pc=Math.min(99,Math.round(got/tot*100));
+      if(pc!==last&&pending&&pending.det&&pending.det.st==='dl'){last=pc;pending.det.pct=pc;mlHintUpd()}}
+    const buf=new Uint8Array(got);let o=0;for(const q of parts){buf.set(q,o);o+=q.length}
+    ML.s=await ort.InferenceSession.create(buf,{executionProviders:['wasm']});return ML.s})().catch(e=>{ML.p=null;throw e});
+  return ML.p}
+async function mlDetect(img){const sess=await mlLoad();const C=[192,487,445,454],W0=img.naturalWidth,H0=img.naturalHeight,out=[];
+  for(const rot of [0,1]){const c=document.createElement('canvas');c.width=c.height=640;const g=c.getContext('2d');g.fillStyle='rgb(114,114,114)';g.fillRect(0,0,640,640);
+    const s=640/Math.max(W0,H0);g.save();if(rot){g.translate(H0*s,0);g.rotate(Math.PI/2)}g.drawImage(img,0,0,W0*s,H0*s);g.restore();
+    const d=g.getImageData(0,0,640,640).data,f=new Float32Array(3*409600);for(let i=0;i<409600;i++){f[i]=d[i*4]/255;f[i+409600]=d[i*4+1]/255;f[i+819200]=d[i*4+2]/255}
+    await new Promise(r=>setTimeout(r,30));
+    const r=await sess.run({images:new ort.Tensor('float32',f,[1,3,640,640])});const o=r[Object.keys(r)[0]],q=o.data,N=o.dims[2];
+    for(let i=0;i<N;i++){let sc=0;for(const k of C){const v=q[(4+k)*N+i];if(v>sc)sc=v}if(sc<0.1)continue;
+      let x=(q[i]-q[2*N+i]/2)/s,y=(q[N+i]-q[3*N+i]/2)/s,w=q[2*N+i]/s,h=q[3*N+i]/s;if(rot){[x,y,w,h]=[y,H0-x-w,h,w]}out.push({x,y,w,h,sc})}}
+  out.sort((a,b)=>b.sc-a.sc);
+  const iou=(a,b)=>{const ix=Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)),iy=Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)),I=ix*iy;return I/(a.w*a.h+b.w*b.h-I)};
+  const k=[];for(const b of out)if(k.every(z=>iou(z,b)<0.45))k.push(b);
+  const inn=(a,b)=>{const cx=b.x+b.w/2,cy=b.y+b.h/2;return cx>=a.x&&cx<=a.x+a.w&&cy>=a.y&&cy<=a.y+a.h};
+  return k.filter((a,i)=>k.filter((b,j)=>j!==i&&inn(a,b)).length<2).slice(0,40)
+    .map(b=>({x:(b.x+b.w/2)/W0*100,y:(b.y+b.h/2)/H0*100,w:b.w/W0*100,h:b.h/H0*100}))}
+async function mlRun(user){const P=pending;if(!P||!P.photo||P.edit)return;const photo=P.photo;
+  P.det={st:ML.s?'run':'dl',pct:0};mlHintUpd();
+  try{if(!ML.s){await mlLoad();localStorage.setItem('af_ml','1')}
+    if(pending!==P||P.photo!==photo)return;P.det.st='run';mlHintUpd();
+    const img=new Image();img.src=pic(photo)||URL.createObjectURL(await getP(photo));await img.decode();
+    let bx=await mlDetect(img);if(pending!==P||P.photo!==photo)return;
+    bx.sort((a,b)=>Math.abs(a.y-b.y)>6?a.y-b.y:a.x-b.x);
+    const man=P.pins.filter(p=>!bx.some(b=>Math.abs(b.x-p.x)<b.w/2&&Math.abs(b.y-p.y)<b.h/2));
+    P.pins=bx.map(b=>({x:Math.round(b.x*10)/10,y:Math.round(b.y*10)/10,b:{w:b.w,h:b.h},species:'',kg:'',cm:''})).concat(man);
+    P.ap=0;P.det={st:'done',n:bx.length};renderPhoto()}
+  catch(e){if(pending===P){P.det={st:'err',msg:e&&e.message&&e.message.length<40?e.message:'greška'};mlHintUpd()}}}
 function renderPhoto(){
   const w=$('#phwrap');if(!w||!pending)return;
   if(!pending.photo){w.innerHTML='<label class="photo" id="ph"><span id="phl">Dodaj fotku ulova</span><input type="file" accept="image/*" id="file" aria-label="Fotka ulova"></label>';renderFishList();return}
@@ -1025,10 +1079,11 @@ function renderPhoto(){
   if(pending.edit){const c=pending.cur;const grp=c.group?catches.filter(x=>x.group===c.group&&x.pin):[];
     pins=grp.map(x=>`<span class="fpin${x.id===c.id?' cur':''}" style="left:${x.pin.x}%;top:${x.pin.y}%">${x.pin.n}</span>`).join('');
     hint=c.pin?'Ova riba je na fotki označena brojem '+c.pin.n+'.':'';}
-  else{pins=pending.pins.map((p,i)=>`<span class="fpin" style="left:${p.x}%;top:${p.y}%">${i+1}</span>`).join('');
-    hint=pending.pins.length?'Dodirni još ribu ili upiši vrste ispod.':'Dodirni svaku ribu na fotki da je označiš (može i više).'}
+  else{pins=pending.pins.map((p,i)=>`<span class="fpin${i===pending.ap&&pending.pins.length>1?' cur':''}${p.b?' auto':''}" style="left:${p.x}%;top:${p.y}%">${i+1}</span>`).join('');
+    hint=mlHint()}
   w.innerHTML=`<div class="phbox"><div class="phin" id="ph">${u?`<img src="${u}" alt="Fotka ulova" id="phimg">`:'<span class="lbl" style="padding:40px;display:block">Učitavam fotku…</span>'}${pins}</div></div>
-  <div class="phbar"><span class="lbl">${esc(hint)}</span><label class="btn">Promijeni fotku<input type="file" accept="image/*" id="file" class="hide"></label></div>`;
+  <div class="phbar"><span class="lbl" id="phhint">${hint}</span><label class="btn">Promijeni fotku<input type="file" accept="image/*" id="file" class="hide"></label></div>`;
+  const im=$('#phimg');if(im&&!pending.ar){const f=()=>{if(im.naturalWidth&&pending){pending.ar=im.naturalHeight/im.naturalWidth;renderFishList()}};if(im.complete)f();else im.onload=f}
   renderFishList();
 }
 function renderFishList(){
@@ -1040,7 +1095,8 @@ function renderFishList(){
   const ap=pending.ap;
   fl.innerHTML='<div class="l" style="font-size:12px;font-weight:600;color:var(--mu);margin-bottom:6px">Ribe na fotki ('+pending.pins.length+')</div>'
    +`<div class="lbl" style="margin-bottom:4px">Vrsta za ribu ${ap+1}</div>${fishChips(pending.pins[ap].species,'pinsp')}`
-   +pending.pins.map((p,i)=>`<div class="frow${i===ap?' act':''}"><span class="fpin st">${i+1}</span>
+   +(()=>{const sp=String(pending.lastSp||'').trim(),n=pending.pins.filter(p=>!String(p.species||'').trim()).length;return sp&&n?`<button type="button" class="btn sm fall" data-a="pin-all">${esc(fLbl(canonFish(sp)))} i za ostale bez vrste (${n})</button>`:''})()
+   +pending.pins.map((p,i)=>`<div class="frow${i===ap?' act':''}"><button type="button" class="fth" data-a="pin-ap:${i}" style="${thumbCss(p)}" aria-label="Riba ${i+1}"><span class="fpin st">${i+1}</span></button>
     <input list="fish" placeholder="Vrsta" value="${esc(p.species||'')}" data-pa="${i}" data-pi="${i}" data-pf="species" aria-label="Vrsta ribe ${i+1}" autocomplete="off">
     <input inputmode="decimal" placeholder="kg" value="${esc(p.kg||'')}" data-pi="${i}" data-pf="kg" aria-label="Težina ribe ${i+1}">
     <input inputmode="numeric" placeholder="cm" value="${esc(p.cm||'')}" data-pi="${i}" data-pf="cm" aria-label="Duljina ribe ${i+1}">
@@ -1616,7 +1672,7 @@ document.addEventListener('click',async e=>{
   else if(a==='undo-blank'){await del('c',v);catches=catches.filter(x=>x.id!==v);toast('');render()}
   else if(a==='spk'){const n=b.dataset.a.slice(4);$('#sp').value=n;$('#spchips').innerHTML=fishChips(n,'spk')}
   else if(a==='fish-more'){fishMore=!fishMore;if($('#spchips'))$('#spchips').innerHTML=fishChips($('#sp').value,'spk');if(pending&&pending.pins&&pending.pins.length&&$('#fishlist')&&!$('#single:not(.hide)'))renderFishList()}
-  else if(a==='pinsp'){const n=b.dataset.a.slice(6);pending.pins[pending.ap].species=n;const nx=pending.pins.findIndex((p,i)=>i>pending.ap&&!String(p.species||'').trim());if(nx>=0)pending.ap=nx;renderFishList()}
+  else if(a==='pinsp'){const n=b.dataset.a.slice(6);pending.pins[pending.ap].species=n;pending.lastSp=n;const nx=pending.pins.findIndex((p,i)=>i>pending.ap&&!String(p.species||'').trim());if(nx>=0)pending.ap=nx;renderPhoto()}
   else if(a==='ns-gps')nsGps();
   else if(a==='ns-use'){$('#spot').value=v;closeNewSpot();const h=$('#spoth');if(h)h.textContent=''}
   else if(a==='share-catch')shareCatch(v);
@@ -1647,7 +1703,11 @@ document.addEventListener('click',async e=>{
   else if(a==='recv-copy'){try{await navigator.clipboard.writeText('?poz='+b64e({n:($('#rnm').value||RECV.name),la:RECV.lat,lo:RECV.lng,t:RECV.type||undefined,pk:RECV.park?[RECV.park.lat,RECV.park.lng]:undefined,b:RECV.bottom&&RECV.bottom.length?RECV.bottom:undefined,d:RECV.depth||undefined})+'\n'+RECV.lat+', '+RECV.lng);b.textContent='Kopirano'}catch(e){b.textContent=RECV.lat+', '+RECV.lng}}
   else if(a==='pst-go'){const p=parseShared($('#pst').value);if(p)recvSheet(p);else $('#ferr').textContent='Ne prepoznajem poziciju. Treba link iz aplikacije ili koordinate, npr. 44.8571, 13.8396'}
   else if(a==='do-import')doImport();
-  else if(a==='pin-del'){pending.pins.splice(+v,1);renderPhoto()}
+  else if(a==='pin-del'){pending.pins.splice(+v,1);if(pending.ap>=pending.pins.length)pending.ap=pending.pins.length-1;renderPhoto()}
+  else if(a==='pin-ap'){pending.ap=+v;renderPhoto()}
+  else if(a==='pin-all'){const sp=pending.lastSp;pending.pins.forEach(p=>{if(!String(p.species||'').trim())p.species=sp});renderPhoto()}
+  else if(a==='ml-go'){mlRun(true)}
+  else if(a==='ml-set'){localStorage.setItem('af_ml',v);settingsSheet()}
   else if(a==='import')$('#imp').click();
   else if(a==='copy'){const s=spots.find(x=>x.id===v);try{await navigator.clipboard.writeText(s.lat+', '+s.lng);b.textContent='Kopirano'}catch(err){b.textContent=s.lat+', '+s.lng}}
 });
@@ -1656,7 +1716,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classLi
 document.addEventListener('click',e=>{
   if(e.target.id!=='phimg'||!pending||pending.edit)return;
   const r=e.target.getBoundingClientRect();const x=Math.round((e.clientX-r.left)/r.width*1000)/10,y=Math.round((e.clientY-r.top)/r.height*1000)/10;
-  pending.pins.push({x,y,species:'',kg:'',cm:''});pending.ap=pending.pins.length-1;renderPhoto();
+  pending.pins.push({x,y,species:'',kg:'',cm:''});pending.ap=pending.pins.length-1;if(pending.det&&pending.det.st==='run')pending.det.manual=1;renderPhoto();
 });
 document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.pa!=null&&pending&&pending.ap!==+t.dataset.pa){pending.ap=+t.dataset.pa;const pos=t.selectionStart;renderFishList();const n=document.querySelector(`[data-pa="${pending.ap}"]`);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}});
 document.addEventListener('input',e=>{
@@ -1672,9 +1732,9 @@ document.addEventListener('change',async e=>{
   if(e.target.id!=='file'||!e.target.files[0])return;
   const f=e.target.files[0];const l=$('#phl');if(l)l.textContent='Učitavam fotku…';
   readExif(f).then(applyExif).catch(()=>{});
-  try{const blob=await shrink(f);const id='p'+newId();await tx('p','readwrite',o=>o.put(blob,id));purl[id]=URL.createObjectURL(blob);pending.photo=id;pending.pins=[];
+  try{const blob=await shrink(f);const id='p'+newId();await tx('p','readwrite',o=>o.put(blob,id));purl[id]=URL.createObjectURL(blob);pending.photo=id;pending.pins=[];pending.det=null;pending.ar=null;pending.lastSp='';
     if(pending.edit&&pending.cur){pending.cur={...pending.cur,group:null,pin:null}}
-    renderPhoto()}
+    renderPhoto();if(!pending.edit&&localStorage.getItem('af_ml')==='1')mlRun(false)}
   catch(err){if(l)l.textContent='Fotka se nije učitala. Pokušaj ponovno.'}
 });
 
