@@ -499,7 +499,13 @@ function getSeries(lat,lng,start,end){
   serCache[key]={at:Date.now(),p};return p;
 }
 const CH={};let chN=0;
+function crInterp(T,V,t){let i=-1;for(let k=0;k<T.length-1;k++)if(T[k]<=t&&t<=T[k+1]){i=k;break}if(i<0)return null;
+  const p1=V[i],p2=V[i+1];if(p1==null||p2==null)return p1??p2??null;const p0=V[i-1]??p1,p3=V[i+2]??p2,u=(t-T[i])/(T[i+1]-T[i]);
+  return .5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u*u+(-p0+3*p1-3*p2+p3)*u*u*u)}
 function chart(o){
+  if(o.to-o.from<.6*864e5&&o.T.length>2&&o.T[1]-o.T[0]>=3e6){const T0=o.T,st=(o.to-o.from)<.2*864e5?5*6e4:15*6e4,NT=[];for(let t=Math.ceil(o.from/st)*st;t<=o.to;t+=st)NT.push(t);
+    const near=NT.map(t=>{let bi=0,bd=1e15;T0.forEach((x,k)=>{const d=Math.abs(x-t);if(d<bd){bd=d;bi=k}});return bi});
+    const ot=o.tip;o={...o,T:NT,series:o.series.map(sr=>({...sr,v:NT.map(t=>crInterp(T0,sr.v,t))})),bars:o.bars?{...o.bars,v:NT.map((t,j)=>T0[near[j]]===t?o.bars.v[near[j]]:null)}:o.bars,tip:ot?(gi,t)=>ot(near[gi],t):ot}}
   const W=340,H=o.h||110,L=34,R=6,TP=16,B=16;
   const T=o.T,i0=T.findIndex(t=>t>=o.from),i1=T.findIndex(t=>t>o.to);const a=Math.max(0,i0),z=i1<0?T.length:i1;
   const ts=T.slice(a,z);if(ts.length<2)return '<div class="lbl">Nema podataka.</div>';
@@ -512,7 +518,7 @@ function chart(o){
     const t0=ts[0],t1=ts[ts.length-1];const d=new Date(t0);d.setHours(12,0,0,0);d.setDate(d.getDate()-1);
     for(;d.getTime()<t1+864e5;d.setDate(d.getDate()+1)){const a1=sunTimes(d,LOC.lat,LOC.lng),nx=new Date(d);nx.setDate(nx.getDate()+1);const a2=sunTimes(nx,LOC.lat,LOC.lng);if(!a1||!a2)continue;
       const s0=Math.max(a1.set,t0),s1=Math.min(a2.rise,t1);if(s1>s0)g+=`<rect x="${X(s0).toFixed(1)}" y="${TP}" width="${(X(s1)-X(s0)).toFixed(1)}" height="${H-TP-B}" fill="#000" opacity=".28"/>`}}
-  if(o.bars){const bv=o.bars.v.slice(a,z),bm=Math.max(.5,...bv.map(v=>v||0)),bw=Math.max(1.5,(W-L-R)/ts.length*.7);bv.forEach((v,k)=>{if(!v||v<0.05)return;const hgt=v/bm*(H-TP-B)*.45;g+=`<rect x="${(X(ts[k])-bw/2).toFixed(1)}" y="${(H-B-hgt).toFixed(1)}" width="${bw.toFixed(1)}" height="${hgt.toFixed(1)}" rx="1" fill="${o.bars.c}" opacity=".4"/>`});if(bm>.5)g+=`<text x="${W-R}" y="${H-B-(H-TP-B)*.45-3}" font-size="9" fill="#7a8296" text-anchor="end">${esc(fx(bm))} mm</text>`}
+  if(o.bars){const bv=o.bars.v.slice(a,z),bm=Math.max(.5,...bv.map(v=>v||0)),bw=Math.max(1.5,(W-L-R)/(bv.filter(v=>v!=null).length||ts.length)*.7);bv.forEach((v,k)=>{if(!v||v<0.05)return;const hgt=v/bm*(H-TP-B)*.45;g+=`<rect x="${(X(ts[k])-bw/2).toFixed(1)}" y="${(H-B-hgt).toFixed(1)}" width="${bw.toFixed(1)}" height="${hgt.toFixed(1)}" rx="1" fill="${o.bars.c}" opacity=".4"/>`});if(bm>.5)g+=`<text x="${W-R}" y="${H-B-(H-TP-B)*.45-3}" font-size="9" fill="#7a8296" text-anchor="end">${esc(fx(bm))} mm</text>`}
   for(let k=0;k<ts.length&&o.days!==false;k++){const d=new Date(ts[k]);if(d.getHours()===0){const x=X(ts[k]).toFixed(1);g+=`<line x1="${x}" x2="${x}" y1="${TP}" y2="${H-B}" stroke="rgba(238,240,245,.08)"/><text x="${(+x+3)}" y="${H-4}" font-size="10" fill="#7a8296">${esc(DAYS[d.getDay()])}</text>`}
     else if(o.hours!==false&&ts[ts.length-1]-ts[0]<3.5*864e5&&!(o.marks||[]).some(m=>!m.up&&m.l&&Math.abs(X(m.t)-X(ts[k]))<24)&&d.getMinutes()===0&&(ts[ts.length-1]-ts[0]<.4*864e5||d.getHours()===12||(ts[ts.length-1]-ts[0]<1.5*864e5&&d.getHours()%6===0))){g+=`<text x="${X(ts[k]).toFixed(1)}" y="${H-4}" font-size="9" fill="#4d5466" text-anchor="middle">${d.getHours()}h</text>`}}
   const f=o.fmt||(v=>Math.round(v));
