@@ -511,7 +511,7 @@ function chart(o){
   const ts=T.slice(a,z);if(ts.length<2)return '<div class="lbl">Nema podataka.</div>';
   let mn=Infinity,mx=-Infinity;o.series.forEach(sr=>sr.v.slice(a,z).forEach(v=>{if(v!=null){mn=Math.min(mn,v);mx=Math.max(mx,v)}}));
   if(!isFinite(mn))return '<div class="lbl">Nema podataka.</div>';
-  const span=(mx-mn)||1;mn-=span*.08;mx+=span*.08;if(o.zero)mn=Math.min(0,Math.max(mn,0));
+  if(o.minSpan&&mx-mn<o.minSpan){const c=(mx+mn)/2;mn=c-o.minSpan/2;mx=c+o.minSpan/2}const span=(mx-mn)||1;mn-=span*.08;mx+=span*.08;if(o.zero)mn=Math.min(0,Math.max(mn,0));
   const X=t=>L+(t-ts[0])/(ts[ts.length-1]-ts[0])*(W-L-R),Y=v=>TP+(mx-v)/(mx-mn)*(H-TP-B);
   let g='';
   if(o.night!==false&&o.days!==false&&ts[ts.length-1]-ts[0]<9*864e5&&typeof LOC!=='undefined'){
@@ -565,7 +565,7 @@ function condCharts(S,from,to,now,nowL,pick){
   const out=[];const m=S.m,w=S.w;
   if((!pick||pick==='plima')&&m&&m.sea_level_height_msl){const V=m.sea_level_height_msl,vv=V.filter(x=>x!=null),avg=vv.reduce((a,b)=>a+b,0)/(vv.length||1);const R=V.map(v=>v==null?null:Math.round((v-avg)*100));
     const ex=extremes(m.T,R.map(v=>v??0)).filter(e=>e.t>=from&&e.t<=to);const cur=at(m.T,R,now);
-    out.push(`<div class="card ch"><div class="top"><b>Plima i oseka <span class="lbl">cm</span></b><span class="lbl">${cur!=null?(cur>0?'+':'')+cur+' cm':''}</span></div>${chart({T:m.T,from,to,now,nowL,label:'Razina mora',fmt:v=>(v>0?'+':'')+Math.round(v),series:[{v:R,c:'#4FC3D9',fill:1,n:'Razina',f:v=>(v>0?'+':'')+Math.round(v),u:' cm'}],tip:(gi)=>{const a=R[gi],b=R[gi+1]??R[gi];return [a==null?'':b>a?'more raste ↑':'more pada ↓']},marks:ex.map(e=>({t:e.t,v:e.v,c:e.hi?AC:'#4FC3D9',l:to-from>3.2*864e5?'':hm(e.t),up:e.hi}))})}
+    out.push(`<div class="card ch"><div class="top"><b>Plima i oseka <span class="lbl">cm</span></b><span class="lbl">${cur!=null?(cur>0?'+':'')+cur+' cm':''}</span></div>${chart({T:m.T,from,to,now,nowL,label:'Razina mora',minSpan:20,fmt:v=>(v>0?'+':'')+Math.round(v),series:[{v:R,c:'#4FC3D9',fill:1,n:'Razina',f:v=>(v>0?'+':'')+Math.round(v),u:' cm'}],tip:(gi)=>{const a=R[gi],b=R[gi+1]??R[gi];return [a==null?'':b>a?'more raste ↑':'more pada ↓']},marks:ex.map(e=>({t:e.t,v:e.v,c:e.hi?AC:'#4FC3D9',l:to-from>3.2*864e5?'':hm(e.t),up:e.hi}))})}
     <div class="lbl">${ex.filter(e=>e.t>now).slice(0,4).map(e=>(e.hi?'Plima ':'Oseka ')+esc(DAYS[new Date(e.t).getDay()])+' '+hm(e.t)).join(' · ')}</div></div>`)}
   if((!pick||pick==='vjetar')&&w&&w.wind_speed_10m){const cur=at(w.T,w.wind_speed_10m,now),dir=at(w.T,w.wind_direction_10m,now),gu=at(w.T,w.wind_gusts_10m,now);
     const arrows=w.T.map((t,i)=>({t,dir:w.wind_direction_10m[i]})).filter((r,i)=>new Date(r.t).getHours()%(to-from>3.2*864e5?12:3)===0&&r.dir!=null);
@@ -800,7 +800,7 @@ async function loadWx(){
   const pick=`<div class="chips" style="margin-bottom:8px">${WXC.map(([k,l])=>`<button class="chip${k===wxChart?' on':''}" data-a="wxchart:${k}">${l}</button>`).join('')}</div>`;
   const main=wxChart==='temp'?`<div class="card wxmain"><div class="top"><b>${sp[1]}</b><span class="lbl">temperatura i kiša</span></div>${tChart}<div class="wxleg"><span><i style="background:${AC}"></i>Temperatura</span><span><i style="background:#a3a9b8;opacity:.6"></i>Kiša mm/h</span></div></div>`:condCharts(S,from,to,now,'sada',wxChart).replace('<div class="card ch"><div class="top"><b>',`<div class="card ch wxmain"><div class="lbl" style="margin-bottom:2px">${sp[1]}</div><div class="top"><b>`);
   e2.innerHTML=`${f._old?oldNote(f._old):''}${f._src==='met'?'<div class="card oldn">Open-Meteo trenutno ne odgovara (dnevni limit), pa je prognoza s MET Norway. Ima do 9 dana i nema prikaza po 30 min.</div>':''}${pick}${main}${wxChart==='vjetar'||wxChart==='valovi'?windyBlock():''}
-  ${mini}<div class="card wxc">${head}${rows.join('')}</div><div class="lbl" style="margin-top:8px">Vjetar u ${UW==='bf'?'Boforima':wl()}: brzina / udari, strelica pokazuje kamo puše. Tlak u hPa, strelica pokazuje raste li ili pada u zadnja 3 sata. ${wxRes==='30m'?'Prikaz po 30 min za 3 dana. ':''}${wxNote()}</div>`;
+  ${mini}<div class="card wxc">${head}${rows.join('')}</div><div class="lbl" style="margin-top:8px">Vjetar u ${UW==='bf'?'Boforima':wl()}: brzina / udari, strelica pokazuje kamo puše. Tlak u hPa, strelica pokazuje raste li ili pada u zadnja 3 sata. ${wxRes==='30m'?'Prikaz po 30 min za sljedeća 3 sata. ':''}${wxNote()}</div>`;
 }
 const oldNote=at=>{const d=new Date(at);return `<div class="card oldn">Nema interneta. Prikazana je zadnja spremljena prognoza od ${esc(dayName(at).toLowerCase())} u ${hm(at)}.</div>`};
 function wxNote(){return 'Izvor: Open-Meteo (ICON, ECMWF). Prva 2–3 dana su pouzdana, nakon 5 dana samo okvirno.'}
