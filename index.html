@@ -290,6 +290,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:null};
 const fmtN=n=>n==null?'':String(n).replace('.',',');
 const pad=n=>String(n).padStart(2,'0');
+const localAt=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
 const localNow=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
 const fmtDate=s=>{const d=new Date(s);if(isNaN(d))return '';const t=new Date();const same=d.toDateString()===t.toDateString();return (same?'danas':d.getDate()+'. '+MON[d.getMonth()])+', '+pad(d.getHours())+':'+pad(d.getMinutes())};
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -405,8 +406,8 @@ function catchRow(c,act){{
     const u=thumb(c.photo);const pc=u?`<img src="${u}" alt="" decoding="async">`:FISHSVG;
     const sp=spotName(c.spotId);
     return `<button class="row" data-a="${act||'edit-catch'}:${esc(c.id)}"><div class="ic">${pc}</div><div class="mid">
-      <div class="top"><b>${c.blank?'Bez ulova':esc(c.species||'Nepoznato')}</b><span class="num">${esc(sizeTxt(c))}</span></div>
-      <div class="sub">${c.ts?mglyph(c.ts):''}<span style="overflow:hidden;text-overflow:ellipsis">${esc([sp,fmtDate(c.at),c.tech].filter(Boolean).join(' · '))}</span></div>
+      <div class="top"><b>${c.blank?'Bez ulova'+(c.target?' · '+esc(fLbl(c.target)):''):esc(c.species||'Nepoznato')}</b><span class="num">${esc(sizeTxt(c))}</span></div>
+      <div class="sub">${c.ts?mglyph(c.ts):''}<span style="overflow:hidden;text-overflow:ellipsis">${esc([sp,fmtDate(c.at)+(c.end?'–'+hm(c.end):''),c.tech].filter(Boolean).join(' · '))}</span></div>
       ${c.blank?'':c.released||c.moonIn?`<div class="tags">${c.released?'<span class="tag g">Pušten</span>':''}${c.moonIn?'<span class="tag">±3 mjesec</span>':''}</div>`:''}
       <div class="cond">${esc(condTxt(c))}</div>
     </div></button>`}
@@ -744,11 +745,13 @@ async function fillConditions(){
   if(filling||!navigator.onLine)return;filling=true;
   let done=0;
   try{for(const c of [...catches].sort((a,b)=>(b.ts||0)-(a.ts||0))){
-      if((c.cond&&c.cond.v===2)||!c.ts||c.ts<Date.UTC(2022,0,2)||c.ts>Date.now()+864e5)continue;
+      if((c.cond&&c.cond.v===2&&!(c.blank&&c.end&&!c.condH))||!c.ts||c.ts<Date.UTC(2022,0,2)||c.ts>Date.now()+864e5)continue;
       if(++done>80)break;if(done>1)await new Promise(r=>setTimeout(r,250));
       const cond=await getConditions(c);if(!cond.tide&&!cond.wind&&!cond.sst)continue;
-      const cur=catches.find(x=>x.id===c.id);if(!cur||(cur.cond&&cur.cond.v===2))continue;
-      await put('c',{...cur,cond:{...cond,at:Date.now()}});
+      const cur=catches.find(x=>x.id===c.id);if(!cur||(cur.cond&&cur.cond.v===2&&!(cur.blank&&cur.end&&!cur.condH)))continue;
+      const upd={...cur,cond:{...cond,at:Date.now()}};
+      if(cur.blank&&cur.end>cur.ts){const H=[];for(let t=cur.ts;t<=cur.end&&H.length<25;t+=36e5){const k=await getConditions({...cur,ts:t});H.push({...k,t})}upd.condH=H}
+      await put('c',upd);
   }}catch(e){}finally{filling=false}
 }
 function condTxt(c,long){
@@ -894,22 +897,26 @@ function facts(x){const f={};const cap=t=>t.replace(/^./,y=>y.toUpperCase());
   const mo=new Date(x.ts).getMonth();f.sez=mo<2||mo===11?'Zima':mo<5?'Proljeće':mo<8?'Ljeto':'Jesen';
   return f}
 let OUTC=null;
-function outings(){if(OUTC&&OUTC.n===catches.length&&OUTC.k===catches.reduce((a,c)=>a+(c.ts||0)%9973+(c.cond?1:0)+(c.trip?2:0),0))return OUTC.O;
+function outings(){if(OUTC&&OUTC.n===catches.length&&OUTC.k===catches.reduce((a,c)=>a+(c.ts||0)%9973+(c.cond?1:0)+(c.trip?2:0)+(c.condH?3:0)+(c.end?5:0),0))return OUTC.O;
   const L=catches.filter(c=>c.ts).sort((a,b)=>a.ts-b.ts),O=[],byK={};
-  for(const c of L){if(c.blank){O.push({ts:c.ts,spot:c.spotId,tech:c.tech,rep:c,fish:[]});continue}
+  for(const c of L){if(c.blank){O.push({ts:c.ts,spot:c.spotId,tech:c.tech,rep:c,fish:[],target:c.target||null});continue}
     const k=gk(c);let o=k&&byK[k];
     if(!o)for(let i=O.length-1;i>=0;i--){const z=O[i];if(c.ts-(z.last||z.ts)>4*36e5)break;if(z.fish.length&&z.spot===c.spotId){o=z;break}}
     if(!o){o={ts:c.ts,spot:c.spotId,tech:c.tech,rep:c,fish:[],last:c.ts};O.push(o)}
     o.fish.push(c);o.last=Math.max(o.last||0,c.ts);if(k)byK[k]=o;if(!o.rep.cond&&c.cond)o.rep=c}
   O.forEach(o=>{const r=o.rep;o.f=facts({ts:r.ts,...(r.cond||{}),ill:r.moonIll});if(!r.cond)COND_KEYS.filter(k=>k!=='mill').forEach(k=>delete o.f[k]);
-    o.f.spot=spotName(o.spot)||undefined;o.f.tech=o.tech||undefined});
-  OUTC={n:catches.length,k:catches.reduce((a,c)=>a+(c.ts||0)%9973+(c.cond?1:0)+(c.trip?2:0),0),O};return O}
+    o.f.spot=spotName(o.spot)||undefined;o.f.tech=o.tech||undefined;
+    // sve vrijednosti uvjeta kroz koje je izlazak prošao (prazni izlazak s trajanjem, ili više ulova u različito vrijeme)
+    const src=o.fish.length?o.fish.filter(c=>c.cond).map(c=>({...c.cond,ts:c.ts,ill:c.moonIll})):(r.condH||[]).map(k=>({...k,ts:k.t}));
+    o.fv={};for(const k of Object.keys(FN))o.fv[k]=new Set(o.f[k]!=null?[o.f[k]]:[]);
+    src.forEach(x=>{const f=facts(x);COND_KEYS.forEach(k=>{if(f[k]!=null)o.fv[k].add(f[k])})})});
+  OUTC={n:catches.length,k:catches.reduce((a,c)=>a+(c.ts||0)%9973+(c.cond?1:0)+(c.trip?2:0)+(c.condH?3:0)+(c.end?5:0),0),O};return O}
 function lnC(n,k){let r=0;for(let i=1;i<=k;i++)r+=Math.log((n-k+i)/i);return r}
 function binTail(k,n,p,up){if(p<=0)return up?(k<=0?1:0):1;if(p>=1)return up?1:(k>=n?1:0);let s=0;for(let i=up?k:0;up?i<=n:i<=k;i++)s+=Math.exp(lnC(n,i)+i*Math.log(p)+(n-i)*Math.log(1-p));return Math.min(1,s)}
-function insight(S){const O=outings();if(!O.length)return null;
+function insight(S){const O=outings().filter(o=>!S||!o.target||o.target===S||o.fish.length);if(!O.length)return null;
   const hit=o=>S?o.fish.some(c=>c.species===S):o.fish.length>0;
   const n=O.length,h=O.filter(hit).length,base=h/n,rows=[];
-  for(const k of Object.keys(FN)){const g={};O.forEach(o=>{const v=o.f[k];if(v==null)return;(g[v]=g[v]||{t:0,s:0}).t++;if(hit(o))g[v].s++});
+  for(const k of Object.keys(FN)){const g={};O.forEach(o=>{for(const v of o.fv[k]){(g[v]=g[v]||{t:0,s:0}).t++;if(hit(o))g[v].s++}});
     for(const [v,x] of Object.entries(g)){const r=x.s/x.t;let st='';
       const pu=binTail(x.s,x.t,base,true),pd=binTail(x.s,x.t,base,false);
       if(r>base&&x.s>=3){if(x.t>=8&&pu<.05)st='jak';else if(x.t>=5&&pu<.2)st='slab'}
@@ -1062,15 +1069,8 @@ async function shareCatch(id){
   o.innerHTML=`<div class="wfh"><b style="flex:1;font-weight:600">Slika za Instagram</b><button class="x" data-a="sh-x" aria-label="Zatvori">${X}</button></div><div class="shimg"><img src="${URL.createObjectURL(blob)}" alt="Slika ulova"></div><div class="chips" style="justify-content:center;padding:4px 12px 0">${SHLOGO.map(([k,l])=>`<button class="chip${k===shLogo?' on':''}" data-a="sh-logo:${k}">${l}</button>`).join('')}</div><div class="shacts"><button class="btn big pri" data-a="sh-go">Podijeli</button><button class="btn" data-a="sh-save">Spremi</button></div>${sp&&sp.secret?'<div class="lbl" style="text-align:center;padding:0 16px 10px">Pozicija je tajna, pa njen naziv nije na slici.</div>':''}`;
 }
 function toast(html,ms){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.append(t)}clearTimeout(t._t);if(!html){t.classList.remove('on');return}t.innerHTML=html;t.classList.add('on');t._t=setTimeout(()=>t.classList.remove('on'),ms||5000)}
-async function quickBlank(){
-  toast('Tražim lokaciju…',8000);
-  const pos=await new Promise(r=>{if(!navigator.geolocation)return r(null);navigator.geolocation.getCurrentPosition(p=>r(p.coords),()=>r(null),{enableHighAccuracy:true,timeout:7000,maximumAge:60000})});
-  let sp=null,bd=600;if(pos)spots.forEach(s=>{if(s.lat==null)return;const d=dist(pos.latitude,pos.longitude,s.lat,s.lng);if(d<bd){bd=d;sp=s}});
-  const now=Date.now(),c={id:newId(),blank:true,at:localNow(),ts:now,spotId:sp?sp.id:'',tech:'',bait:'',note:'',moonIn:moon(now).inWin,moonIll:moon(now).ill};
-  if(pos&&!sp){c.lat=pos.latitude;c.lng=pos.longitude}
-  await put('c',c);fillConditions();
-  toast(`Spremljeno: izlazak bez ulova${sp?' · '+esc(sp.name):pos?' · GPS':''} <button data-a="undo-blank:${c.id}">Poništi</button>`,6000);
-}
+function quickBlank(){const now=Date.now(),st=Math.floor((now-2*36e5)/9e5)*9e5;
+  catchForm({id:null,blank:true,at:localAt(st),end:Math.floor(now/9e5)*9e5,tech:''})}
 const curMode=()=>{try{return localStorage.getItem('af_mode')||'auto'}catch(e){return 'auto'}};
 function settingsSheet(){
   const blue=document.documentElement.classList.contains('blue');
@@ -1121,7 +1121,7 @@ function catchForm(c){
   c=c||{id:null,at:localNow(),released:false,tech:'Spinning'};
   pending={photo:c.photo||null,pins:[],edit:!!c.id,cur:c};
   const spOpts='<option value="">Bez pozicije</option><option value="__new">+ Nova pozicija</option>'+[...spots].sort((a,b)=>a.name.localeCompare(b.name,'hr')).map(s=>`<option value="${esc(s.id)}"${s.id===c.spotId?' selected':''}>${esc(s.name)}</option>`).join('');
-  openSheet(`<div class="phead"><h2 id="ptitle">${c.id?'Uredi unos':'Novi ulov'}</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
+  openSheet(`<div class="phead"><h2 id="ptitle">${c.id?'Uredi unos':c.blank?'Izlazak bez ulova':'Novi ulov'}</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
   ${tgl('blank',!!c.blank,'Izlazak bez ulova','Upiši i prazne dane, zbog statistike')}
   <div id="fishpart" class="${c.blank?'hide':''}">
     <div id="phwrap"></div>
@@ -1136,7 +1136,11 @@ function catchForm(c){
   <div class="f"><span class="l">Tehnika</span>${chips('tech',TECH,c.tech,false)}</div>
   <div class="f"><label for="bait">Mamac / varalica</label><input id="bait" value="${esc(c.bait)}" placeholder="npr. wobler 12 cm, srebrni"></div>
   ${c.id?`<div class="card" style="margin-bottom:10px"><div class="lbl" style="margin-bottom:4px">Uvjeti u trenutku ulova</div><div style="font-size:14px">${esc(condTxt(c,true))}</div></div><div id="ccharts" style="margin-bottom:14px"></div>`:''}
-  <div class="f"><label for="at">Datum i vrijeme</label><input id="at" type="datetime-local" value="${esc(c.at)}"><small id="mn"></small><small id="exm" class="coords"></small></div>
+  <div class="f"><label for="at">Datum i vrijeme<span id="atl">${c.blank?' (početak)':''}</span></label><input id="at" type="datetime-local" value="${esc(c.at)}"><small id="mn"></small><small id="exm" class="coords"></small></div>
+  <div id="blankpart" class="${c.blank?'':'hide'}">
+    <div class="f"><label for="endt">Do kada si bio</label><input id="endt" type="time" value="${c.end?hm(c.end):''}"><small id="endh">Ako je kraj iza ponoći (npr. 01:00), aplikacija zna da je sutradan.</small></div>
+    <div class="f"><span class="l">Koju ribu si ciljao</span>${chips('tgt',['Bilo što',...[...new Set([...(c.target?[c.target]:[]),...fishOrder().slice(0,9)])]],c.target||'Bilo što',false)}</div>
+  </div>
   <div id="relpart" class="${c.blank?'hide':''}">${tgl('rel',c.released!==false,'Pušten (catch &amp; release)','Ugasi ako je riba zadržana')}</div>
   <div class="f"><label for="nt">Bilješka</label><textarea id="nt" placeholder="vjetar, more, što je radilo">${esc(c.note)}</textarea></div>
   <div class="err" id="ferr"></div>
@@ -1756,6 +1760,10 @@ async function saveCatch(id){
   const keep=pending&&pending.cur&&pending.cur.group?{group:pending.cur.group,pin:pending.cur.pin}:{};void old;
   if(old.cond&&old.at===at&&old.spotId===SPID)keep.cond=old.cond;if(old.trip)keep.trip=old.trip;
   const c={...keep,id:id||newId(),blank,at,ts:isFinite(t)?t:Date.now(),spotId:SPID,tech:getChips('tech')[0]||'',bait:$('#bait').value.trim(),note:$('#nt').value.trim(),moonIn:moon(t).inWin,moonIll:moon(t).ill};
+  if(blank){const et=$('#endt').value;if(et&&isFinite(t)){const [hh,mm]=et.split(':').map(Number);const e=new Date(t);e.setHours(hh,mm,0,0);if(e.getTime()<=t)e.setDate(e.getDate()+1);
+      if(e.getTime()-t>24*36e5){$('#ferr').textContent='Izlazak ne može trajati dulje od 24 sata.';return}c.end=e.getTime()}
+    const tg=getChips('tgt')[0];if(tg&&tg!=='Bilo što')c.target=canonFish(tg);
+    if(old.condH&&old.at===at&&old.end===c.end&&old.spotId===SPID)c.condH=old.condH}
   if(!blank){c.species=canonFish($('#sp').value);rememberFish(c.species);c.kg=num($('#kg').value);c.cm=num($('#cm').value);c.released=isOn('rel');c.photo=pending?.photo||null;
     if(!c.species){$('#ferr').textContent='Upiši vrstu ili uključi "Izlazak bez ulova".';return}}
   try{await saveSp();await put('c',c);closeSheet();fillConditions()}catch(e){$('#ferr').textContent='Spremanje nije uspjelo. Pokušaj ponovno.'}
@@ -1786,7 +1794,7 @@ document.addEventListener('click',async e=>{
   else if(a==='edit-spot')spotForm(spots.find(s=>s.id===v));
   else if(a==='close')closeSheet();
   else if(a==='chip'){const g=b.parentElement;if(g.dataset.m!=='1')g.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.toggle('on',g.dataset.m==='1'?!b.classList.contains('on'):true)}
-  else if(a==='tgl'){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');if(b.id==='blank'){const on=isOn('blank');$('#fishpart').classList.toggle('hide',on);$('#relpart').classList.toggle('hide',on)}}
+  else if(a==='tgl'){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');if(b.id==='blank'){const on=isOn('blank');$('#fishpart').classList.toggle('hide',on);$('#relpart').classList.toggle('hide',on);$('#blankpart').classList.toggle('hide',!on);$('#atl').textContent=on?' (početak)':''}}
   else if(a==='save-catch')saveCatch(b.dataset.id);
   else if(a==='save-spot')saveSpot(b.dataset.id);
   else if(a==='ask-del'){b.outerHTML=`<span class="lbl" style="align-self:center">Sigurno? Ne može se vratiti.</span><button class="btn del" data-a="do-del:${v}:${w}">Da, obriši</button>`}
