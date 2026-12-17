@@ -172,10 +172,11 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 .leaflet-control-layers-expanded{color:var(--ink)}
 .pinic{background:none;border:0}
 .wxc{padding:6px 10px}
-.wxh,.wxr{display:grid;grid-template-columns:38px 24px 30px 42px minmax(0,1fr) 36px 32px;gap:4px;align-items:center}
+.wxh,.wxr{display:grid;grid-template-columns:42px 24px minmax(34px,.9fr) minmax(34px,.9fr) minmax(62px,1.5fr) minmax(40px,1fr) minmax(38px,.9fr);column-gap:6px;align-items:center}
+.wxh>*:nth-child(n+3),.wxr>*:nth-child(n+3){text-align:center;justify-self:center}.wxh>*:nth-child(5),.wxr>*:nth-child(5){justify-self:start;text-align:left}
 .wxh{font-size:11px;color:var(--mu);font-weight:600;padding:6px 0;border-bottom:1px solid var(--ln)}
 .wxr{padding:6px 0;border-bottom:1px solid #182a37;font-size:13.5px}.wxr:last-child{border-bottom:0}
-.wxd{grid-template-columns:42px 24px 48px 40px minmax(0,1fr) 34px 32px}.wxd>b:first-child{font-size:12.5px;line-height:1.2}
+.wxd{grid-template-columns:42px 24px minmax(50px,1.1fr) minmax(34px,.8fr) minmax(62px,1.5fr) minmax(40px,1fr) minmax(38px,.9fr)}.wxd>b:first-child{font-size:12.5px;line-height:1.2}
 .wxr small{display:block;font-size:10.5px;color:var(--mu);font-weight:500}
 .wxr .mu{color:var(--mu)}.rain{color:#8fd3f5}.wnd{display:flex;flex-direction:column;font-size:13px;overflow:hidden}.wnd small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wnd>span{display:flex;align-items:center;gap:3px}.wnd .mu{color:var(--mu);font-size:11.5px}.wnd svg{color:#cfd8de;flex:none}
 .sea{color:#F2C38F;font-size:12.5px;text-align:right}
