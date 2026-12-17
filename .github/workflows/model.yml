@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     paths: ['.github/workflows/model.yml']
+permissions:
+  contents: write
 jobs:
   export:
     runs-on: ubuntu-latest
@@ -22,9 +24,8 @@ jobs:
           json.dump(n,open('names.json','w'))
           P
           ls -la
-      - uses: actions/upload-artifact@v4
-        with:
-          name: models
-          path: |
-            *.onnx
-            names.json
+      - run: |
+          mkdir out && mv *.onnx names.json out/ && cd out
+          git init -q -b models && git add -A
+          git -c user.name=model-bot -c user.email=bot@users.noreply.github.com commit -qm models
+          git push -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} models
