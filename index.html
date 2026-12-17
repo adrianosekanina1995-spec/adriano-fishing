@@ -407,11 +407,30 @@ const GOPEN=new Set();
 function listRows(list,act){const cnt={};list.forEach(c=>{if(c.group&&!c.blank)cnt[c.group]=(cnt[c.group]||0)+1});const done=new Set();
   return list.map(c=>{if(!c.group||cnt[c.group]<2)return catchRow(c,act);if(done.has(c.group))return'';done.add(c.group);
     const g=list.filter(x=>x.group===c.group).sort((a,b)=>((a.pin&&a.pin.n)||0)-((b.pin&&b.pin.n)||0));return groupRow(g,act)}).join('')}
+function grpSum(g){const by={};g.forEach(x=>{const k=x.species||'Nepoznato';by[k]=(by[k]||0)+1});return Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,n])=>(n>1?n+'× ':'')+k).join(', ')}
+function groupSheet(gid){const g=catches.filter(x=>x.group===gid&&!x.blank).sort((a,b)=>((a.pin&&a.pin.n)||0)-((b.pin&&b.pin.n)||0));if(!g.length)return;
+  if(g.length===1){catchForm(g[0]);return}
+  const c=g[0],u=pic(c.photo),rel=g.filter(x=>x.released).length;
+  const kg=g.reduce((t,x)=>t+(+x.kg||0),0);
+  pending={photo:c.photo,pins:[],edit:true,cur:c,gview:gid};
+  const pins=g.map((x,i)=>x.pin?`<span class="fpin" style="left:${x.pin.x}%;top:${x.pin.y}%">${x.pin.n||i+1}</span>`:'').join('');
+  openSheet(`<div class="phead"><h2 id="ptitle">${g.length} ulova</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
+  ${c.photo?`<div class="phbox" id="gph"><div class="phin"><img id="gimg" src="${u||''}" alt="Fotka ulova" style="cursor:default">${pins}</div></div>`:''}
+  <div class="card" style="margin-bottom:10px"><b style="font-size:17px">${esc(grpSum(g))}</b>
+    <div class="lbl" style="margin-top:4px">${esc([spotName(c.spotId),fmtDate(c.at),c.tech,c.bait].filter(Boolean).join(' · '))}</div>
+    <div class="tags" style="margin-top:6px">${kg?`<span class="tag">Ukupno ${fx(kg,2)} kg</span>`:''}${rel?`<span class="tag g">Pušteno ${rel===g.length?'sve':rel+' od '+g.length}</span>`:''}${c.moonIn?'<span class="tag">±3 mjesec</span>':''}</div></div>
+  <div class="card" style="margin-bottom:10px"><div class="lbl" style="margin-bottom:4px">Uvjeti u trenutku ulova</div><div style="font-size:14px">${esc(condTxt(c,true))}</div></div>
+  <div id="ccharts" style="margin-bottom:14px"></div>
+  <div class="sec" style="margin-top:4px">Ribe na fotki</div><div class="list" style="margin-top:0">${g.map(x=>catchRow(x)).join('')}</div>
+  <div class="lbl" style="margin:6px 0 12px">Dodirni ribu da je urediš (vrsta, težina, pušten).</div>
+  <div class="after"><div class="acts"><button class="btn" data-a="share-catch:${esc(c.id)}">Slika za Instagram</button></div></div>`);
+  if(c.photo&&!u)getP(c.photo).then(b=>{const im=$('#gimg');if(b&&im)im.src=pic(c.photo)||URL.createObjectURL(b)});
+  if(c.ts)catchCharts(c)}
 function groupRow(g,act){const c=g[0],u=thumb(c.photo);const pc=u?`<img src="${u}" alt="" decoding="async">`:FISHSVG;
   const by={};g.forEach(x=>{const k=x.species||'Nepoznato';by[k]=(by[k]||0)+1});
   const sum=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,n])=>(n>1?n+'× ':'')+k).join(', ');
   const rel=g.filter(x=>x.released).length,gid=esc(c.group),open=GOPEN.has(c.group);
-  return `<div class="grp${open?' open':''}" data-g="${gid}"><button class="row grow" data-a="grp-tg:${gid}" aria-expanded="${open}"><div class="ic">${pc}<span class="gcnt">${g.length}</span></div><div class="mid">
+  return `<div class="grp${open?' open':''}" data-g="${gid}"><button class="row grow" data-a="grp-open:${gid}"><div class="ic">${pc}<span class="gcnt">${g.length}</span></div><div class="mid">
     <div class="top"><b>${g.length} ulova</b><span class="gchev" aria-hidden="true"></span></div>
     <div class="gsum">${esc(sum)}</div>
     <div class="sub">${c.ts?mglyph(c.ts):''}<span style="overflow:hidden;text-overflow:ellipsis">${esc([spotName(c.spotId),fmtDate(c.at),c.tech].filter(Boolean).join(' · '))}</span></div>
@@ -437,8 +456,12 @@ function catchOverview(){
   const g=Object.values(by);
   g.forEach(({s,list})=>{
     const d=document.createElement('div');d.className='mpop';const b=document.createElement('b');b.textContent=s.name+' · '+list.length+' ulova';d.append(b);
-    list.sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,8).forEach(c=>{const bt=document.createElement('button');bt.className='plink';bt.textContent=(c.species||'')+(sizeTxt(c)?' '+sizeTxt(c):'')+' · '+fmtDate(c.at);bt.onclick=()=>catchForm(catches.find(x=>x.id===c.id));d.append(bt)});
-    if(list.length>8){const m=document.createElement('div');m.className='lbl';m.textContent='…i još '+(list.length-8);d.append(m)}
+    const ents=[],seen={};list.sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(c=>{if(c.group&&list.filter(x=>x.group===c.group).length>1){if(seen[c.group])return;seen[c.group]=1;ents.push({g:c.group,l:list.filter(x=>x.group===c.group),c})}else ents.push({c})});
+    b.textContent=s.name+' · '+list.length+' ulova'+(ents.length<list.length?' ('+ents.length+' izlazaka)':'');
+    ents.slice(0,8).forEach(e=>{const bt=document.createElement('button');bt.className='plink';
+      if(e.g){bt.textContent=grpSum(e.l)+' · '+fmtDate(e.c.at);bt.onclick=()=>groupSheet(e.g)}
+      else{const c=e.c;bt.textContent=(c.species||'')+(sizeTxt(c)?' '+sizeTxt(c):'')+' · '+fmtDate(c.at);bt.onclick=()=>catchForm(catches.find(x=>x.id===c.id))}d.append(bt)});
+    if(ents.length>8){const m=document.createElement('div');m.className='lbl';m.textContent='…i još '+(ents.length-8);d.append(m)}
     const icon=L.divIcon({className:'pinic',html:PINSVG(AC)+'<span class="pcount">'+list.length+'</span>',iconSize:[34,44],iconAnchor:[17,43],popupAnchor:[0,-38]});
     omarks[s.id]=L.marker([s.lat,s.lng],{icon}).addTo(omap).bindPopup(d,{maxWidth:260})});
   const pts=g.map(x=>[x.s.lat,x.s.lng]);
@@ -518,9 +541,11 @@ function getSeries(lat,lng,start,end){
   if(serCache[key]&&Date.now()-serCache[key].at<3*36e5)return serCache[key].p;
   const q='latitude='+lat+'&longitude='+lng+'&timezone=Europe%2FZagreb&start_date='+start+'&end_date='+end;
   const j=u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null);
+  const hist=Date.now()-new Date(start).getTime()>80*864e5;
   const p=Promise.all([j('https://marine-api.open-meteo.com/v1/marine?'+q+'&hourly=sea_level_height_msl,sea_surface_temperature,wave_height'),
-    j('https://api.open-meteo.com/v1/forecast?'+q+'&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,temperature_2m,weather_code,precipitation_probability&wind_speed_unit=kmh')])
-    .then(async([m,w])=>{if(!w){const mf=await metFetch(lat,lng);if(mf)w={hourly:mf.hourly,_src:'met'}}const lk='af_ser_'+lat.toFixed(2)+','+lng.toFixed(2);let old=0;
+    j('https://'+(hist?'historical-forecast-api':'api')+'.open-meteo.com/v1/forecast?'+q+'&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,temperature_2m,weather_code,precipitation_probability&wind_speed_unit=kmh')])
+    .then(async([m,w])=>{if(hist){if(!m||!w)delete serCache[key];const S={m:m&&m.hourly?{T:m.hourly.time.map(t=>new Date(t).getTime()),...m.hourly}:null,w:w&&w.hourly?{T:w.hourly.time.map(t=>new Date(t).getTime()),...w.hourly}:null};return S}
+      if(!w){const mf=await metFetch(lat,lng);if(mf)w={hourly:mf.hourly,_src:'met'}}const lk='af_ser_'+lat.toFixed(2)+','+lng.toFixed(2);let old=0;
       if(m&&w){try{localStorage.setItem(lk,JSON.stringify({at:Date.now(),m,w}))}catch(e){}}
       else{delete serCache[key];try{const o=JSON.parse(localStorage.getItem(lk)||'null');if(o){m=m||o.m;w=w||o.w;old=o.at}}catch(e){}}
       const S={m:m&&m.hourly?{T:m.hourly.time.map(t=>new Date(t).getTime()),...m.hourly}:null,w:w&&w.hourly?{T:w.hourly.time.map(t=>new Date(t).getTime()),...w.hourly}:null};if(old)S.old=old;return S});
@@ -688,7 +713,7 @@ async function getConditions(c){
   if(!condCache[key]){const q='latitude='+lat+'&longitude='+lng+'&timezone=Europe%2FZagreb&start_date='+ymd(d0)+'&end_date='+ymd(d1);
     condCache[key]=Promise.all([
       fetch('https://marine-api.open-meteo.com/v1/marine?'+q+'&hourly=sea_level_height_msl,sea_surface_temperature').then(r=>r.ok?r.json():null).catch(()=>null),
-      fetch('https://api.open-meteo.com/v1/forecast?'+q+'&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl&wind_speed_unit=kmh').then(r=>r.ok?r.json():null).catch(()=>null)])}
+      fetch('https://'+(Date.now()-c.ts>80*864e5?'historical-forecast-api':'api')+'.open-meteo.com/v1/forecast?'+q+'&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl&wind_speed_unit=kmh').then(r=>r.ok?r.json():null).catch(()=>null)])}
   const [m,w]=await condCache[key];const out={};
   const near=(times)=>{let bi=-1,bd=1e15;times.forEach((t,i)=>{const dd=Math.abs(new Date(t).getTime()-c.ts);if(dd<bd){bd=dd;bi=i}});return bd<=36e5?bi:-1};
   if(m&&m.hourly){const T=m.hourly.time.map(t=>new Date(t).getTime()),V=m.hourly.sea_level_height_msl,S=m.hourly.sea_surface_temperature,i=near(m.hourly.time);
@@ -705,7 +730,7 @@ let filling=false;
 async function fillConditions(){
   if(filling||!navigator.onLine)return;filling=true;
   try{for(const c of [...catches].sort((a,b)=>(b.ts||0)-(a.ts||0))){
-      if((c.cond&&c.cond.v===2)||!c.ts||Date.now()-c.ts>85*864e5||c.ts>Date.now()+864e5)continue;
+      if((c.cond&&c.cond.v===2)||!c.ts||c.ts<Date.UTC(2022,0,2)||c.ts>Date.now()+864e5)continue;
       const cond=await getConditions(c);if(!cond.tide&&!cond.wind&&!cond.sst)continue;
       const cur=catches.find(x=>x.id===c.id);if(!cur||(cur.cond&&cur.cond.v===2))continue;
       await put('c',{...cur,cond:{...cond,at:Date.now()}});
@@ -717,7 +742,7 @@ function condTxt(c,long){
   if(k&&k.tide){let t='More '+(k.tide.up?'raste ↑':'pada ↓');if(k.tide.next)t+=', '+(k.tide.next.hi?'plima':'oseka')+' '+hm(k.tide.next.t);if(long)t+=' ('+(k.tide.cm>0?'+':'')+k.tide.cm+' cm)';p.push(t)}
   if(k&&k.sst!=null)p.push(String(k.sst).replace('.',',')+' °C');
   if(k&&k.wind){let t=(k.wind.kmh<5?'Bez vjetra':windName(k.wind.dir).replace(/^./,x=>x.toUpperCase())+' '+wsU(k.wind.kmh));if(long&&k.wind.gust>k.wind.kmh+5)t+=' (udari '+wv(k.wind.gust)+')';p.push(t)}
-  if(!k&&c.ts&&Date.now()-c.ts<85*864e5)p.push('uvjeti se učitavaju…');
+  if(!k&&c.ts&&c.ts>Date.UTC(2022,0,2))p.push('uvjeti se učitavaju…');
   return p.join(' · ');
 }
 
@@ -1021,7 +1046,7 @@ function catchForm(c){
   <div class="savebar"><button class="btn pri big" data-a="save-catch" data-id="${esc(c.id||'')}">Spremi</button></div>
   <div class="after">${c.id?`<div class="acts">${c.blank?'':`<button class="btn" data-a="share-catch:${esc(c.id)}">Slika za Instagram</button>`}<button class="btn del" data-a="ask-del:c:${esc(c.id)}">Obriši unos</button></div>`:''}</div>`);
   moonNote();renderPhoto();
-  if(c.id&&c.ts&&Date.now()-c.ts<85*864e5)catchCharts(c);
+  if(c.id&&c.ts&&c.ts>Date.UTC(2022,0,2))catchCharts(c);
   if(!c.id)nearestSpot();
 }
 async function catchCharts(c){
@@ -1692,6 +1717,7 @@ document.addEventListener('click',async e=>{
   else if(a==='ns-gps')nsGps();
   else if(a==='ns-use'){$('#spot').value=v;closeNewSpot();const h=$('#spoth');if(h)h.textContent=''}
   else if(a==='share-catch')shareCatch(v);
+  else if(a==='grp-open')groupSheet(v);
   else if(a==='sh-logo'){shLogo=v;try{localStorage.setItem('af_shlogo',v)}catch(e){}if(shId)shareCatch(shId)}
   else if(a==='sh-x'){const o=$('#shv');if(o)o.remove()}
   else if(a==='sh-go'){if(shFile&&navigator.canShare&&navigator.canShare({files:[shFile]})){navigator.share({files:[shFile]}).catch(()=>{})}else{const u=URL.createObjectURL(shFile),l=document.createElement('a');l.href=u;l.download=shFile.name;document.body.append(l);l.click();l.remove()}}
@@ -1940,7 +1966,7 @@ nav{transform:translateZ(0)}
 .gcnt{position:absolute;right:-6px;bottom:-6px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:var(--ac,#12D6F5);color:#06202a;font:700 12px/22px Inter,system-ui,sans-serif;text-align:center;border:2px solid var(--sf)}
 .gsum{font-size:13.5px;color:var(--ink);margin:2px 0 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gchev{width:10px;height:10px;border-right:2px solid var(--mu);border-bottom:2px solid var(--mu);transform:rotate(45deg);margin:0 4px 4px 0;transition:transform .2s}
-.grp.open .gchev{transform:rotate(-135deg);margin-bottom:-4px}
+.grp .gchev{transform:rotate(-45deg);margin:0 6px 0 0}
 .cst{background:none;border:0}.cpt{position:relative;white-space:nowrap;pointer-events:auto}
 .cpt i{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 2px rgba(0,0,0,.7);background:#8fa3b2}
 .cpt span{position:absolute;left:9px;top:-9px;font:600 12.5px/18px Inter,system-ui,sans-serif;color:#fff;text-shadow:0 0 2px #000,0 0 3px #000,1px 1px 2px #000,-1px -1px 2px #000}
