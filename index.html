@@ -514,7 +514,7 @@ function chart(o){
       const s0=Math.max(a1.set,t0),s1=Math.min(a2.rise,t1);if(s1>s0)g+=`<rect x="${X(s0).toFixed(1)}" y="${TP}" width="${(X(s1)-X(s0)).toFixed(1)}" height="${H-TP-B}" fill="#000" opacity=".28"/>`}}
   if(o.bars){const bv=o.bars.v.slice(a,z),bm=Math.max(.5,...bv.map(v=>v||0)),bw=Math.max(1.5,(W-L-R)/ts.length*.7);bv.forEach((v,k)=>{if(!v||v<0.05)return;const hgt=v/bm*(H-TP-B)*.45;g+=`<rect x="${(X(ts[k])-bw/2).toFixed(1)}" y="${(H-B-hgt).toFixed(1)}" width="${bw.toFixed(1)}" height="${hgt.toFixed(1)}" rx="1" fill="${o.bars.c}" opacity=".4"/>`});if(bm>.5)g+=`<text x="${W-R}" y="${H-B-(H-TP-B)*.45-3}" font-size="9" fill="#7a8296" text-anchor="end">${esc(fx(bm))} mm</text>`}
   for(let k=0;k<ts.length&&o.days!==false;k++){const d=new Date(ts[k]);if(d.getHours()===0){const x=X(ts[k]).toFixed(1);g+=`<line x1="${x}" x2="${x}" y1="${TP}" y2="${H-B}" stroke="rgba(238,240,245,.08)"/><text x="${(+x+3)}" y="${H-4}" font-size="10" fill="#7a8296">${esc(DAYS[d.getDay()])}</text>`}
-    else if(o.hours!==false&&ts[ts.length-1]-ts[0]<3.5*864e5&&!(o.marks||[]).some(m=>!m.up&&m.l&&Math.abs(X(m.t)-X(ts[k]))<24)&&(d.getHours()===12||(ts[ts.length-1]-ts[0]<1.5*864e5&&d.getHours()%6===0))){g+=`<text x="${X(ts[k]).toFixed(1)}" y="${H-4}" font-size="9" fill="#4d5466" text-anchor="middle">${d.getHours()}h</text>`}}
+    else if(o.hours!==false&&ts[ts.length-1]-ts[0]<3.5*864e5&&!(o.marks||[]).some(m=>!m.up&&m.l&&Math.abs(X(m.t)-X(ts[k]))<24)&&d.getMinutes()===0&&(ts[ts.length-1]-ts[0]<.4*864e5||d.getHours()===12||(ts[ts.length-1]-ts[0]<1.5*864e5&&d.getHours()%6===0))){g+=`<text x="${X(ts[k]).toFixed(1)}" y="${H-4}" font-size="9" fill="#4d5466" text-anchor="middle">${d.getHours()}h</text>`}}
   const f=o.fmt||(v=>Math.round(v));
   g+=`<text x="${L-4}" y="${TP+4}" font-size="10" fill="#7a8296" text-anchor="end">${esc(f(mx))}</text><text x="${L-4}" y="${H-B}" font-size="10" fill="#7a8296" text-anchor="end">${esc(f(mn))}</text>`;
   o.series.forEach((sr,si)=>{let d='',pen=false;for(let k=a;k<z;k++){const v=sr.v[k];if(v==null){pen=false;continue}d+=(pen?'L':'M')+X(T[k]).toFixed(1)+' '+Y(v).toFixed(1);pen=true}
@@ -704,7 +704,7 @@ function windyFull(){
 function windyClose(){const o=$('#wfull');if(o)o.remove();document.documentElement.classList.remove('noscroll')}
 function saveWxPrefs(){try{localStorage.setItem('af_wxmode',wxMode);localStorage.setItem('af_wxchart',wxChart)}catch(e){}}
 const WXC=[['temp','Temp.'],['plima','Plima'],['vjetar','Vjetar'],['valovi','Valovi'],['tlak','Tlak'],['more','More']];
-const SPAN={'30m':[1,'Sljedeća 24 h'],'1h':[2,'Sljedeća 2 dana'],'3h':[5,'Sljedećih 5 dana'],'d':[7,'Sljedećih 7 dana']};
+const SPAN={'30m':[.125,'Sljedeća 3 sata'],'1h':[1,'Sljedeća 24 sata'],'3h':[3,'Sljedeća 3 dana'],'d':[7,'Sljedećih 7 dana']};
 function wxView(){
   const seg=`<div class="seg2">${[['prognoza','Prognoza'],['mjesec','Mjesec']].map(([k,l])=>`<button class="${k===wxMode?'on':''}" data-a="wxmode:${k}">${l}</button>`).join('')}</div>`;
   if(wxMode==='mjesec')return seg+moonPart();
@@ -784,8 +784,9 @@ async function loadWx(){
     let pr=src.precipitation[i]||0;if(useH&&step===3){pr=(src.precipitation[i]||0)+(src.precipitation[i+1]||0)+(src.precipitation[i+2]||0)}else if(!useH){pr=(src.precipitation[i]||0)+(src.precipitation[i+1]||0)}
     const pp=at(HT,H.precipitation_probability,t);
     rows.push(`<div class="wxr"><b>${hm(t)}</b>${wxIcon(src.weather_code[i],at(HT,H.is_day||[],t)??1)}<span><b>${src.temperature_2m[i]!=null?Math.round(src.temperature_2m[i])+'°':''}</b></span><span class="rain">${pr>=0.1?fx(pr):'–'}${pp?'<small>'+pp+'%</small>':''}</span><span class="wnd"><span>${arrow(src.wind_direction_10m[i])} <b>${wv(src.wind_speed_10m[i]??0)}</b><span class="mu">/${wv(src.wind_gusts_10m[i]??0)}</span></span><small>${esc(windName(src.wind_direction_10m[i]??0))}</small></span><span class="prs">${prs(t)}</span><span class="sea">${sea(t)}</span></div>`)}
-  const to=now+sp[0]*864e5,from=now-3*36e5;
-  const tChart=chart({T:HT,from,to,now,nowL:'sada',h:150,label:'Temperatura i kiša',fmt:v=>Math.round(v)+'°',bars:{v:H.precipitation,c:'#a3a9b8',n:'Kiša'},series:[{v:H.temperature_2m,c:AC,w:2.2,n:'Zrak',f:v=>fx(v),u:' °C'}]});
+  const to=now+sp[0]*864e5,from=now-(sp[0]<1?18e5:3*36e5);
+  const M15=wxRes==='30m'&&f.minutely_15&&f.minutely_15.time?f.minutely_15:null;
+  const tChart=M15?chart({T:M15.time.map(t=>new Date(t).getTime()),from,to,now,nowL:'sada',h:150,label:'Temperatura i kiša',fmt:v=>Math.round(v)+'°',bars:{v:M15.precipitation,c:'#a3a9b8',n:'Kiša'},series:[{v:M15.temperature_2m,c:AC,w:2.2,n:'Zrak',f:v=>fx(v),u:' °C'}]}):chart({T:HT,from,to,now,nowL:'sada',h:150,label:'Temperatura i kiša',fmt:v=>Math.round(v)+'°',bars:{v:H.precipitation,c:'#a3a9b8',n:'Kiša'},series:[{v:H.temperature_2m,c:AC,w:2.2,n:'Zrak',f:v=>fx(v),u:' °C'}]});
   const pv=at(PT,PV,now),pv3=at(PT,PV,now-3*36e5),ws=at(HT,H.wind_speed_10m,now),wd=at(HT,H.wind_direction_10m,now),gu=at(HT,H.wind_gusts_10m,now);
   const D=await getDhmz();const sm=seaMeasured(D);const sv=sm?sm.temp:at(mT,mS,now);
   const mini=`<div class="card mini"><div><div class="v">${ws==null?'–':ws<5?'Tiho':esc(windName(wd).replace(/^./,x=>x.toUpperCase()))+' '+wv(ws)}</div><div class="l">${gu!=null?'udari '+wsU(gu):wl()}</div></div><div><div class="v">${pv!=null?Math.round(pv)+' hPa':'–'}</div><div class="l">${pv3==null?'tlak':pv-pv3>0.7?'raste':pv-pv3<-0.7?'pada':'stabilan'}</div></div><div><div class="v">${sv!=null?fx(sv)+' °C':'–'}</div><div class="l">more${sm?' · DHMZ':''}</div></div></div>`;
