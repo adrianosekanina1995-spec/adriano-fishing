@@ -211,6 +211,9 @@ body.maptab{overflow:hidden}
 .fpin.cur{background:#7FD8B0;z-index:2;transform:translate(-50%,-50%) scale(1.15)}.fpin.auto{opacity:.92}
 .fth{position:relative;width:64px;height:44px;padding:0;border-radius:10px;background-color:var(--sf);background-repeat:no-repeat;border:1px solid var(--ln);overflow:visible}.fth .fpin.st{position:absolute;left:-6px;top:-6px;width:22px;height:22px;font-size:12px;border-width:1.5px}
 .fall{margin:2px 0 10px}
+.gstrip{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}.gstrip img{height:120px;border-radius:12px;flex:none;object-fit:cover}
+.tpr{position:relative}.tpr .ic{position:relative;overflow:visible}.tpr .tpck{width:24px;height:24px;border-radius:50%;border:2px solid var(--ln);flex:none;align-self:center;margin-left:6px}
+.tpr.on .tpck{background:var(--ac);border-color:var(--ac);box-shadow:inset 0 0 0 4px var(--sf)}.tpr[disabled]{opacity:1}
 #mlov{position:fixed;inset:0;z-index:3000;background:rgba(5,12,20,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;color:#fff;animation:mlIn .2s ease;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #mlov.out{opacity:0;transition:opacity .25s}
 #mlov img{width:min(58vw,260px);height:auto;animation:mlPulse 1.3s ease-in-out infinite;filter:drop-shadow(0 0 0 rgba(18,214,245,0));margin-bottom:10px}
@@ -404,32 +407,55 @@ function catchRow(c,act){{
 
 /* Više ulova s iste slike prikazuje se kao jedna sažeta kartica koja se otvara */
 const GOPEN=new Set();
-function listRows(list,act){const cnt={};list.forEach(c=>{if(c.group&&!c.blank)cnt[c.group]=(cnt[c.group]||0)+1});const done=new Set();
-  return list.map(c=>{if(!c.group||cnt[c.group]<2)return catchRow(c,act);if(done.has(c.group))return'';done.add(c.group);
-    const g=list.filter(x=>x.group===c.group).sort((a,b)=>((a.pin&&a.pin.n)||0)-((b.pin&&b.pin.n)||0));return groupRow(g,act)}).join('')}
+const gk=c=>c.blank?null:(c.trip||c.group||null);
+const gsort=(a,b)=>(a.ts||0)-(b.ts||0)||String(a.group||'').localeCompare(String(b.group||''))||((a.pin&&a.pin.n)||0)-((b.pin&&b.pin.n)||0);
+function listRows(list,act){const cnt={};list.forEach(c=>{const k=gk(c);if(k)cnt[k]=(cnt[k]||0)+1});const done=new Set();
+  return list.map(c=>{const k=gk(c);if(!k||cnt[k]<2)return catchRow(c,act);if(done.has(k))return'';done.add(k);
+    return groupRow(list.filter(x=>gk(x)===k).sort(gsort),act)}).join('')}
 function grpSum(g){const by={};g.forEach(x=>{const k=x.species||'Nepoznato';by[k]=(by[k]||0)+1});return Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,n])=>(n>1?n+'× ':'')+k).join(', ')}
-function groupSheet(gid){const g=catches.filter(x=>x.group===gid&&!x.blank).sort((a,b)=>((a.pin&&a.pin.n)||0)-((b.pin&&b.pin.n)||0));if(!g.length)return;
+function groupSheet(gid){const g=catches.filter(x=>gk(x)===gid).sort(gsort);if(!g.length)return;
   if(g.length===1){catchForm(g[0]);return}
-  const c=g[0],u=pic(c.photo),rel=g.filter(x=>x.released).length;
+  const c=g[0],u=pic(c.photo),rel=g.filter(x=>x.released).length,phs=[...new Set(g.map(x=>x.photo).filter(Boolean))];
   const kg=g.reduce((t,x)=>t+(+x.kg||0),0);
   pending={photo:c.photo,pins:[],edit:true,cur:c,gview:gid};
   const pins=g.map((x,i)=>x.pin?`<span class="fpin" style="left:${x.pin.x}%;top:${x.pin.y}%">${x.pin.n||i+1}</span>`:'').join('');
   openSheet(`<div class="phead"><h2 id="ptitle">${g.length} ulova</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
-  ${c.photo?`<div class="phbox" id="gph"><div class="phin"><img id="gimg" src="${u||''}" alt="Fotka ulova" style="cursor:default">${pins}</div></div>`:''}
+  ${phs.length>1?`<div class="gstrip">${phs.map(ph=>{const t=thumb(ph);return t?`<img src="${t}" alt="">`:''}).join('')}</div>`:c.photo?`<div class="phbox" id="gph"><div class="phin"><img id="gimg" src="${u||''}" alt="Fotka ulova" style="cursor:default">${pins}</div></div>`:''}
   <div class="card" style="margin-bottom:10px"><b style="font-size:17px">${esc(grpSum(g))}</b>
     <div class="lbl" style="margin-top:4px">${esc([spotName(c.spotId),fmtDate(c.at),c.tech,c.bait].filter(Boolean).join(' · '))}</div>
     <div class="tags" style="margin-top:6px">${kg?`<span class="tag">Ukupno ${fx(kg,2)} kg</span>`:''}${rel?`<span class="tag g">Pušteno ${rel===g.length?'sve':rel+' od '+g.length}</span>`:''}${c.moonIn?'<span class="tag">±3 mjesec</span>':''}</div></div>
   <div class="card" style="margin-bottom:10px"><div class="lbl" style="margin-bottom:4px">Uvjeti u trenutku ulova</div><div style="font-size:14px">${esc(condTxt(c,true))}</div></div>
   <div id="ccharts" style="margin-bottom:14px"></div>
   <div class="sec" style="margin-top:4px">Ribe na fotki</div><div class="list" style="margin-top:0">${g.map(x=>catchRow(x)).join('')}</div>
-  <div class="lbl" style="margin:6px 0 12px">Dodirni ribu da je urediš (vrsta, težina, pušten).</div>
-  <div class="after"><div class="acts"><button class="btn" data-a="share-catch:${esc(c.id)}">Slika za Instagram</button></div></div>`);
+  <div class="lbl" style="margin:6px 0 12px">Dodirni ribu da je urediš (vrsta, težina, pušten).${phs.length>1?' Ulovi su spojeni u jedan izlazak; uvjeti i krivulje su za prvi ulov.':''}</div>
+  <div class="after"><div class="acts"><button class="btn" data-a="trip-pick:${esc(c.id)}">Dodaj ili makni ulove iz izlaska</button><button class="btn" data-a="share-catch:${esc(c.id)}">Slika za Instagram</button></div></div>`);
   if(c.photo&&!u)getP(c.photo).then(b=>{const im=$('#gimg');if(b&&im)im.src=pic(c.photo)||URL.createObjectURL(b)});
   if(c.ts)catchCharts(c)}
+let TP=null;
+function tripPick(id){const c=catches.find(x=>x.id===id);if(!c)return;const me=gk(c)||'c:'+c.id;
+  const unit=x=>gk(x)||'c:'+x.id;
+  const near=catches.filter(x=>!x.blank&&x.ts&&Math.abs(x.ts-c.ts)<3*864e5).sort(gsort);const U={};
+  near.forEach(x=>{const k=unit(x);(U[k]=U[k]||[]).push(x)});
+  TP={id,me,U,sel:new Set(Object.keys(U).filter(k=>k===me||(c.trip&&U[k].some(x=>x.trip===c.trip))))};
+  const keys=Object.keys(U).sort((a,b)=>U[a][0].ts-U[b][0].ts);
+  openSheet(`<div class="phead"><h2 id="ptitle">Isti izlazak</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
+  <div class="lbl" style="margin-bottom:10px">Označi ulove koji su bili u istom ribolovu. Prikazani su ulovi 3 dana prije i poslije. Predloženi su oni s iste pozicije unutar 12 sati.</div>
+  <div class="list" style="margin-top:0">${keys.map(k=>{const l=U[k],x=l[0],t=thumb(x.photo),sug=k!==me&&x.spotId&&x.spotId===c.spotId&&Math.abs(x.ts-c.ts)<12*36e5;
+    return `<button class="row tpr${TP.sel.has(k)?' on':''}" data-a="trip-tg:${esc(k)}"${k===me?' disabled':''}><div class="ic">${t?`<img src="${t}" alt="">`:FISHSVG}${l.length>1?`<span class="gcnt">${l.length}</span>`:''}</div><div class="mid">
+      <div class="top"><b>${esc(l.length>1?grpSum(l):(x.species||''))}</b>${k===me?'<span class="tag">ovaj ulov</span>':sug?'<span class="tag g">predloženo</span>':''}</div>
+      <div class="sub"><span>${esc([spotName(x.spotId),fmtDate(x.at)].filter(Boolean).join(' · '))}</span></div></div><span class="tpck" aria-hidden="true"></span></button>`}).join('')}</div>
+  <div class="savebar"><button class="btn pri big" data-a="trip-save">Spremi izlazak</button></div>`)}
+async function tripSave(){if(!TP)return;const {U,sel}=TP;const c=catches.find(x=>x.id===TP.id);
+  const ks=[...sel],old=c&&c.trip;const ids=new Set(ks.flatMap(k=>U[k].map(x=>x.id)));
+  if(ks.length<2){if(old)for(const x of catches.filter(y=>y.trip===old)){const {trip,...r}=x;await put('c',r)}TP=null;closeSheet();toast('Ulov više nije spojen s drugima');return}
+  const tid=old||'t'+newId();
+  for(const x of catches.filter(y=>ids.has(y.id)&&y.trip!==tid))await put('c',{...x,trip:tid});
+  for(const x of catches.filter(y=>y.trip===tid&&!ids.has(y.id))){const {trip,...r}=x;await put('c',r)}
+  TP=null;closeSheet();groupSheet(tid)}
 function groupRow(g,act){const c=g[0],u=thumb(c.photo);const pc=u?`<img src="${u}" alt="" decoding="async">`:FISHSVG;
   const by={};g.forEach(x=>{const k=x.species||'Nepoznato';by[k]=(by[k]||0)+1});
   const sum=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,n])=>(n>1?n+'× ':'')+k).join(', ');
-  const rel=g.filter(x=>x.released).length,gid=esc(c.group),open=GOPEN.has(c.group);
+  const rel=g.filter(x=>x.released).length,gid=esc(gk(c)),open=false;
   return `<div class="grp${open?' open':''}" data-g="${gid}"><button class="row grow" data-a="grp-open:${gid}"><div class="ic">${pc}<span class="gcnt">${g.length}</span></div><div class="mid">
     <div class="top"><b>${g.length} ulova</b><span class="gchev" aria-hidden="true"></span></div>
     <div class="gsum">${esc(sum)}</div>
@@ -456,7 +482,7 @@ function catchOverview(){
   const g=Object.values(by);
   g.forEach(({s,list})=>{
     const d=document.createElement('div');d.className='mpop';const b=document.createElement('b');b.textContent=s.name+' · '+list.length+' ulova';d.append(b);
-    const ents=[],seen={};list.sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(c=>{if(c.group&&list.filter(x=>x.group===c.group).length>1){if(seen[c.group])return;seen[c.group]=1;ents.push({g:c.group,l:list.filter(x=>x.group===c.group),c})}else ents.push({c})});
+    const ents=[],seen={};list.sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(c=>{const k=gk(c);if(k&&list.filter(x=>gk(x)===k).length>1){if(seen[k])return;seen[k]=1;ents.push({g:k,l:list.filter(x=>gk(x)===k).sort(gsort),c})}else ents.push({c})});
     b.textContent=s.name+' · '+list.length+' ulova'+(ents.length<list.length?' ('+ents.length+' izlazaka)':'');
     ents.slice(0,8).forEach(e=>{const bt=document.createElement('button');bt.className='plink';
       if(e.g){bt.textContent=grpSum(e.l)+' · '+fmtDate(e.c.at);bt.onclick=()=>groupSheet(e.g)}
@@ -1044,7 +1070,7 @@ function catchForm(c){
   <div class="f"><label for="nt">Bilješka</label><textarea id="nt" placeholder="vjetar, more, što je radilo">${esc(c.note)}</textarea></div>
   <div class="err" id="ferr"></div>
   <div class="savebar"><button class="btn pri big" data-a="save-catch" data-id="${esc(c.id||'')}">Spremi</button></div>
-  <div class="after">${c.id?`<div class="acts">${c.blank?'':`<button class="btn" data-a="share-catch:${esc(c.id)}">Slika za Instagram</button>`}<button class="btn del" data-a="ask-del:c:${esc(c.id)}">Obriši unos</button></div>`:''}</div>`);
+  <div class="after">${c.id?`<div class="acts">${c.blank?'':`<button class="btn" data-a="trip-pick:${esc(c.id)}">Spoji s drugim ulovima u isti izlazak</button><button class="btn" data-a="share-catch:${esc(c.id)}">Slika za Instagram</button>`}<button class="btn del" data-a="ask-del:c:${esc(c.id)}">Obriši unos</button></div>`:''}</div>`);
   moonNote();renderPhoto();
   if(c.id&&c.ts&&c.ts>Date.UTC(2022,0,2))catchCharts(c);
   if(!c.id)nearestSpot();
@@ -1652,7 +1678,7 @@ async function saveCatch(id){
   }
   const old=id?catches.find(x=>x.id===id)||{}:{};
   const keep=pending&&pending.cur&&pending.cur.group?{group:pending.cur.group,pin:pending.cur.pin}:{};void old;
-  if(old.cond&&old.at===at&&old.spotId===SPID)keep.cond=old.cond;
+  if(old.cond&&old.at===at&&old.spotId===SPID)keep.cond=old.cond;if(old.trip)keep.trip=old.trip;
   const c={...keep,id:id||newId(),blank,at,ts:isFinite(t)?t:Date.now(),spotId:SPID,tech:getChips('tech')[0]||'',bait:$('#bait').value.trim(),note:$('#nt').value.trim(),moonIn:moon(t).inWin,moonIll:moon(t).ill};
   if(!blank){c.species=canonFish($('#sp').value);rememberFish(c.species);c.kg=num($('#kg').value);c.cm=num($('#cm').value);c.released=isOn('rel');c.photo=pending?.photo||null;
     if(!c.species){$('#ferr').textContent='Upiši vrstu ili uključi "Izlazak bez ulova".';return}}
@@ -1718,6 +1744,9 @@ document.addEventListener('click',async e=>{
   else if(a==='ns-use'){$('#spot').value=v;closeNewSpot();const h=$('#spoth');if(h)h.textContent=''}
   else if(a==='share-catch')shareCatch(v);
   else if(a==='grp-open')groupSheet(v);
+  else if(a==='trip-pick')tripPick(v);
+  else if(a==='trip-tg'){if(!TP)return;const k=b.dataset.a.slice(8);if(TP.sel.has(k))TP.sel.delete(k);else TP.sel.add(k);b.classList.toggle('on',TP.sel.has(k))}
+  else if(a==='trip-save')tripSave();
   else if(a==='sh-logo'){shLogo=v;try{localStorage.setItem('af_shlogo',v)}catch(e){}if(shId)shareCatch(shId)}
   else if(a==='sh-x'){const o=$('#shv');if(o)o.remove()}
   else if(a==='sh-go'){if(shFile&&navigator.canShare&&navigator.canShare({files:[shFile]})){navigator.share({files:[shFile]}).catch(()=>{})}else{const u=URL.createObjectURL(shFile),l=document.createElement('a');l.href=u;l.download=shFile.name;document.body.append(l);l.click();l.remove()}}
