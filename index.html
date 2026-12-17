@@ -374,7 +374,7 @@ function logView(){
    if(catches.length>=3&&Date.now()-sn>7*864e5&&(lb?Date.now()-lb>30*864e5:Date.now()-first>7*864e5))
      h+=`<div class="card hint bk"><button class="hintb" data-a="settings"><b>${lb?'Zadnja kopija prije '+Math.floor((Date.now()-lb)/864e5)+' dana':'Još nemaš sigurnosnu kopiju'}</b><span class="lbl">Podaci su samo na ovom mobitelu. Spremi kopiju na Drive ili mail.</span></button><button class="x sm" data-a="bk-snooze" aria-label="Podsjeti za tjedan">${X}</button></div>`}
   let hid=false;try{hid=!!localStorage.getItem('af_insthint')}catch(e){}
-  if(!isStandalone()&&!hid)h+=`<div class="card hint"><button class="hintb" data-a="install"><b>Dodaj app na zaslon</b><span class="lbl">Otvara se preko ikone, preko cijelog zaslona</span></button><button class="x sm" data-a="hint-x" aria-label="Zatvori">${X}</button></div>`;
+  if(!isStandalone()&&!hid)h+=`<div class="card hint"><button class="hintb" data-a="install"><b>Dodaj app na zaslon</b><span class="lbl">${isIOS()?'Na iPhoneu važno: Safari briše podatke stranice koju 7 dana ne otvoriš. S ikone na zaslonu podaci ostaju.':'Otvara se preko ikone, preko cijelog zaslona'}</span></button><button class="x sm" data-a="hint-x" aria-label="Zatvori">${X}</button></div>`;
   const used=['Sve',...TECH.filter(t=>catches.some(c=>c.tech===t))];
   if(!used.includes(filter))filter='Sve';
   if(catches.length)h+='<div class="chips">'+used.map(t=>`<button class="chip${t===filter?' on':''}" data-a="filter:${esc(t)}">${esc(t)}</button>`).join('')+'</div>';
@@ -500,18 +500,6 @@ function catchOverview(){
   const pts=g.map(x=>[x.s.lat,x.s.lng]);
   if(pts.length>1)omap.fitBounds(pts,{padding:[30,30],maxZoom:16});else if(pts.length)omap.setView(pts[0],15);
   setTimeout(()=>omap&&omap.invalidateSize(),60);
-}
-function spotsView(){
-  const imp='<button class="btn" data-a="imp-spots" style="width:100%;justify-content:center;margin-bottom:12px">Uvezi pozicije (Fishing Points, GPX, KML, KMZ)</button><input type="file" id="impS" class="hide">';
-  if(!spots.length)return imp+'<div class="empty" style="margin-top:0"><b>Nema spremljenih pozicija</b>Dodaj prvu: na karti pomakneš pin na mjesto, upišeš naziv, tip i dno. Ili uvezi pozicije iz druge aplikacije.</div>';
-  return '<div class="map big" id="omap"></div>'+imp+'<div class="list" style="margin-top:0">'+[...spots].sort((a,b)=>a.name.localeCompare(b.name,'hr')).map(s=>{
-    const mine=real().filter(c=>c.spotId===s.id);
-    const tc={};mine.forEach(c=>{if(c.tech)tc[c.tech]=(tc[c.tech]||0)+1});
-    const best=Object.entries(tc).sort((a,b)=>b[1]-a[1])[0];
-    const info=[s.type,(s.bottom||[]).join(', '),s.depth?s.depth+' m':'',best?'najčešće '+best[0]:''].filter(Boolean).join(' · ');
-    return `<button class="row" data-a="edit-spot:${esc(s.id)}"><div class="ic sm">${PIN}</div><div class="mid">
-      <div class="top"><b>${esc(s.name)} ${s.secret?'<span style="color:var(--mu)">'+LOCK+'</span>':''}</b><span class="num">${mine.length}</span></div>
-      <div class="sub">${esc(info||'Bez detalja')}</div></div></button>`}).join('')+'</div>';
 }
 
 const DAYS=['ned','pon','uto','sri','čet','pet','sub'];
@@ -687,14 +675,6 @@ let dhmz=null,dhmzAt=0;
 async function getDhmz(){if(dhmz&&Date.now()-dhmzAt<15*6e4)return dhmz;try{const r=await fetch('data/dhmz.json',{cache:'no-cache'});if(r.ok){dhmz=await r.json();dhmzAt=Date.now()}}catch(e){}return dhmz}
 const DIRN={N:'tramontana',NE:'bura',E:'levant',SE:'jugo',S:'oštro',SW:'lebić',W:'pulenat',NW:'maestral',NNE:'bura',ENE:'bura',ESE:'jugo',SSE:'jugo',SSW:'lebić',WSW:'lebić',WNW:'maestral',NNW:'maestral'};
 function nearest(list,lat,lng,max){let b=null,bd=max||1e9;(list||[]).forEach(x=>{const d=dist(lat,lng,x.lat,x.lon)/1000;if(d<bd){bd=d;b=x}});return b?{...b,km:Math.round(bd)}:null}
-function dhmzBlock(d){
-  if(!d)return '';const o=[];
-  const st=d.postaje&&nearest(d.postaje.lista,LOC.lat,LOC.lng,60);
-  if(st){const w=st.vjetarSmjer==='C'||!st.vjetarMs?'tiho':(DIRN[st.vjetarSmjer]||st.vjetarSmjer)+' '+wsU(st.vjetarMs*3.6);
-    o.push(`<div class="card dcard"><div class="top"><b>DHMZ mjerenje · ${esc(st.ime)}</b><span class="lbl">${esc(d.postaje.sat)} h</span></div><div class="tsub">${[st.temp!=null?fx(st.temp)+' °C':'',w,st.tlak?Math.round(st.tlak)+' hPa'+(st.tlakTend>0.5?' ↑':st.tlakTend<-0.5?' ↓':''):'',st.vrijeme].filter(Boolean).map(esc).join(' · ')}</div></div>`)}
-  const j=d.jadran;if(j&&j.upozorenje)o.push(`<div class="card dwarn"><b>Upozorenje DHMZ za Jadran</b><div class="tsub">${esc(j.upozorenje)}</div></div>`);
-  return o.join('');
-}
 function seaMeasured(d){const m=d&&d.more&&nearest(d.more.postaje,LOC.lat,LOC.lng,60);return m}
 async function loadToday(){
   if(!$('#today'))return;
@@ -729,7 +709,7 @@ async function loadJadran(){const d=await getDhmz();const el=$('#jadran');if(!el
   const sm=seaMeasured(d);if(sm)h+=`<div class="card dcard"><b>Izmjerena temperatura mora · ${esc(sm.ime)}</b><div class="tsub">${fx(sm.temp)} °C u ${esc(sm.sat)} h · DHMZ${sm.km>3?' · '+sm.km+' km od lokacije':''}</div></div>`;
   if(j){h+=`<div class="sec">Pomorska prognoza DHMZ</div><div class="card"><div class="lbl" style="margin-bottom:8px">${esc(j.naslov)}</div>${j.upozorenje?`<div class="dwarn" style="margin-bottom:8px"><b>Upozorenje</b><div class="tsub">${esc(j.upozorenje)}</div></div>`:''}${(j.prognoza||[]).map(p=>`<b style="font-size:14px">${esc(p.naslov)}</b><p class="ptxt">${esc(p.tekst)}</p>`).join('')}${j.stanje?`<div class="lbl">${esc(j.stanje)}</div>`:''}</div>`}
   el.innerHTML=h}
-const pad2=n=>String(n).padStart(2,'0');
+
 
 const WINDS=[['tramontana',0],['bura',45],['levant',90],['jugo',135],['oštro',180],['lebić',225],['pulenat',270],['maestral',315]];
 const windName=d=>WINDS[Math.round(((d%360)+360)%360/45)%8][0];
@@ -762,8 +742,10 @@ async function getConditions(c){
 let filling=false;
 async function fillConditions(){
   if(filling||!navigator.onLine)return;filling=true;
+  let done=0;
   try{for(const c of [...catches].sort((a,b)=>(b.ts||0)-(a.ts||0))){
       if((c.cond&&c.cond.v===2)||!c.ts||c.ts<Date.UTC(2022,0,2)||c.ts>Date.now()+864e5)continue;
+      if(++done>80)break;if(done>1)await new Promise(r=>setTimeout(r,250));
       const cond=await getConditions(c);if(!cond.tide&&!cond.wind&&!cond.sst)continue;
       const cur=catches.find(x=>x.id===c.id);if(!cur||(cur.cond&&cur.cond.v===2))continue;
       await put('c',{...cur,cond:{...cond,at:Date.now()}});
@@ -1018,10 +1000,6 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instP=e;if(
 window.addEventListener('appinstalled',()=>{instP=null;if(tab==='ulovi')render()});
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-function installBlock(){
-  if(isStandalone())return '';
-  return `<div class="sec">Aplikacija na zaslonu</div><button class="btn big pri" data-a="install"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 8v6M9 11h6"/></svg>Dodaj app na zaslon</button><div class="lbl" style="margin-top:8px">Aplikacija se tada otvara preko ikone, preko cijelog zaslona i radi i bez interneta.</div>`;
-}
 function installSheet(){
   const ig=/Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly/i.test(navigator.userAgent);
   const step=(n,t,d)=>`<div style="display:flex;gap:12px;margin-bottom:16px"><span style="flex:none;width:28px;height:28px;border-radius:8px;background:var(--sf2);display:flex;align-items:center;justify-content:center;font-weight:600">${n}</span><div><b style="font-weight:500">${t}</b><div class="lbl">${d}</div></div></div>`;
@@ -1037,6 +1015,7 @@ const svgUrl=x=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x.include
 const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
 const SHLOGO=[['wide','Široki'],['round','Okrugli'],['af','AF'],['none','Bez loga']];
 let shLogo='wide',shId=null;try{shLogo=localStorage.getItem('af_shlogo')||'wide'}catch(e){}
+if(typeof CanvasRenderingContext2D!=='undefined'&&!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(+r||0,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this};
 async function shareCatch(id){
   const c=catches.find(x=>x.id===id);if(!c)return;shId=id;
   toast('Pripremam sliku…',4000);
@@ -1204,7 +1183,7 @@ async function mlLoad(){if(ML.s)return ML.s;
     for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;const pc=Math.min(99,Math.round(got/tot*100));
       if(pc!==last&&pending&&pending.det&&pending.det.st==='dl'){last=pc;pending.det.pct=pc;mlHintUpd()}}
     const buf=new Uint8Array(got);let o=0;for(const q of parts){buf.set(q,o);o+=q.length}
-    ML.s=await ort.InferenceSession.create(buf,{executionProviders:['wasm']});return ML.s})().catch(e=>{ML.p=null;throw e});
+    try{ML.s=await ort.InferenceSession.create(buf,{executionProviders:['wasm']})}catch(e){ort.env.wasm.proxy=false;ML.s=await ort.InferenceSession.create(buf,{executionProviders:['wasm']})}return ML.s})().catch(e=>{ML.p=null;throw e});
   return ML.p}
 async function mlDetect(img){const sess=await mlLoad();const C=[192,487,445,454],W0=img.naturalWidth,H0=img.naturalHeight,out=[];
   for(const rot of [0,1]){const c=document.createElement('canvas');c.width=c.height=640;const g=c.getContext('2d');g.fillStyle='rgb(114,114,114)';g.fillRect(0,0,640,640);
@@ -1629,18 +1608,6 @@ function bigGps(auto,keep){
     if(meMark)meMark.remove();if(coneMk)coneMk.remove();
     coneMk=L.marker(ll,{interactive:false,icon:L.divIcon({className:'conei',iconSize:[120,120],iconAnchor:[60,60],html:'<div class="cone"'+(HEAD==null?' style="opacity:0"':'')+'><svg width="120" height="120" viewBox="0 0 120 120"><defs><radialGradient id="cg" cx="50%" cy="100%" r="100%"><stop offset="0" stop-color="#4FC3D9" stop-opacity=".55"/><stop offset="1" stop-color="#4FC3D9" stop-opacity="0"/></radialGradient></defs><path d="M60 60 L38 8 A56 56 0 0 1 82 8 Z" fill="url(#cg)"/></svg></div>'})}).addTo(bmap);
     meMark=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#4FC3D9',fillOpacity:1}).addTo(bmap);if(!moved)bmap.setView(ll,auto?Math.max(bmap.getZoom(),14):16);drawCompass()},()=>{},{enableHighAccuracy:true,timeout:12000,maximumAge:auto?60000:30000});
-}
-function overview(){
-  if(!window.L)return;
-  const pts=spots.filter(s=>s.lat!=null);
-  omap=L.map('omap').setView(PULA,12);layers(omap);
-  pts.forEach(s=>{const n=real().filter(c=>c.spotId===s.id).length;
-    const div=document.createElement('div');const b=document.createElement('b');b.textContent=s.name;const t=document.createElement('div');t.textContent=n+' ulova';
-    const btn=document.createElement('button');btn.textContent='Otvori';btn.onclick=()=>spotForm(spots.find(x=>x.id===s.id));div.append(b,t,btn);
-    L.marker([s.lat,s.lng],{icon:pinIcon(s.secret?'#8FA3B2':AC)}).addTo(omap).bindPopup(div)});
-  omap.on('click',async e=>{if(!omap._depthOn)return;const m=await depthAt(e.latlng.lat,e.latlng.lng);if(m==null||!omap)return;L.popup().setLatLng(e.latlng).setContent(m?'Dubina oko '+m+' m':'Kopno / obala').openOn(omap)});
-  if(pts.length>1)omap.fitBounds(pts.map(s=>[s.lat,s.lng]),{padding:[30,30],maxZoom:16});else if(pts.length)omap.setView([pts[0].lat,pts[0].lng],15);
-  setTimeout(()=>omap&&omap.invalidateSize(),60);
 }
 function dist(a,b,c,d){const R=6371e3,t=Math.PI/180,x=(d-b)*t*Math.cos((a+c)/2*t),y=(c-a)*t;return Math.sqrt(x*x+y*y)*R}
 function nearestSpot(){
