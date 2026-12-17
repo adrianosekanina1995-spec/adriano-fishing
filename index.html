@@ -617,8 +617,8 @@ async function loadToday(){
   const el=$('#today');if(!el||tab!=='log')return;
   const m=S.m,w=S.w;let tide='',facts=[];
   if(m&&m.sea_level_height_msl){const T=m.T,V=m.sea_level_height_msl;const i=T.findIndex(t=>t>now)-1;const up=i>=0&&V[i+1]!=null&&V[i+1]>V[i];
-    const a=now-3*36e5,b=now+21*36e5,idx=T.map((t,k)=>k).filter(k=>T[k]>=a&&T[k]<=b&&V[k]!=null);
-    if(idx.length>3){const vs=T.map((t,k)=>k).filter(k=>T[k]>=now-3*36e5&&T[k]<=now+45*36e5&&V[k]!=null).map(k=>V[k]),mn=Math.min(...vs),mx=Math.max(...vs),sp=(mx-mn)||1;
+    const d0=new Date(now);d0.setHours(0,0,0,0);const a=d0.getTime(),b=a+864e5,idx=T.map((t,k)=>k).filter(k=>T[k]>=a&&T[k]<=b&&V[k]!=null);
+    if(idx.length>3){const vs=T.map((t,k)=>k).filter(k=>T[k]>=a&&T[k]<=a+2*864e5&&V[k]!=null).map(k=>V[k]),mn=Math.min(...vs),mx=Math.max(...vs),sp=(mx-mn)||1;
       const X=t=>(t-a)/(b-a)*390,Y=v=>8+(mx-v)/sp*48;
       const d=idx.map((k,j)=>(j?'L':'M')+X(T[k]).toFixed(1)+' '+Y(V[k]).toFixed(1)).join('');
       const nv=at(T,V,now),nx=X(now).toFixed(1),ny=Y(nv).toFixed(1);
