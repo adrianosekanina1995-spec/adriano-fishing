@@ -1277,7 +1277,7 @@ function layers(map){
     d.innerHTML=DSTOPS.map(([m,c])=>`<span><i style="background:${c}"></i>${m}</span>`).join('')+'<b>m</b>';return d}});
   const leg=new Leg().addTo(map);map._leg=leg.getContainer();
   map.on('baselayerchange',e=>{map._depthOn=!!e.layer._isDepth;map._leg.classList.toggle('hide',!map._depthOn)});
-  const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{crossOrigin:'',maxZoom:19,attribution:'Esri, Maxar, Earthstar Geographics'});
+  const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{crossOrigin:'',maxZoom:21,attribution:'Esri, Maxar, Earthstar Geographics'});
   const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{crossOrigin:'',maxZoom:19,attribution:'&copy; OpenStreetMap'});
   const depth=L.layerGroup([
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{crossOrigin:'',maxZoom:19,className:'naut-base',attribution:'&copy; OpenStreetMap'}),
@@ -1285,12 +1285,29 @@ function layers(map){
     L.tileLayer.wms('https://ows.emodnet-bathymetry.eu/wms',{crossOrigin:'',layers:'emodnet:mean',styles:'',sld_body:CONTOUR_SLD,interpolations:'bicubic',format:'image/png',transparent:true,tileSize:512,zoomOffset:0,maxZoom:19})]);
   depth._isDepth=true;
   const seamarks=SeaHalo({maxZoom:19,attribution:'OpenSeaMap'});
-  const names=L.layerGroup([CoastLayer(),L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{crossOrigin:'',maxZoom:19,className:'lbl-tl',attribution:'Esri'})]);
+  const names=L.layerGroup([CoastLayer(),L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{crossOrigin:'',maxZoom:21,maxNativeZoom:19,className:'lbl-tl',attribution:'Esri'})]);
 
-  sat.addTo(map);map._bases={sat,osm,depth};map._base='sat';map._sea=seamarks;map._names=names;
+  sat.addTo(map);map._bases={sat,osm,depth};map._base='sat';
+  map.on('moveend baselayerchange',()=>satCap(map));setTimeout(()=>satCap(map),0);map._sea=seamarks;map._names=names;
   let lblOn=false;try{lblOn=localStorage.getItem('af_lbl')==='1'}catch(e){}if(lblOn)names.addTo(map);try{if(localStorage.getItem('af_sea')==='1')seamarks.addTo(map)}catch(e){}
   if(map!==bmap)L.control.layers({'Satelit':sat,'Karta':osm,'Dubine (nautička)':depth},{'Nazivi mjesta i uvala':names,'Pomorske oznake':seamarks},{position:'topright'}).addTo(map);
 }
+// Satelit: dopusti zumiranje točno do razine za koju Esri ima snimku na tom mjestu (nigdje "Map data not yet available").
+const SATMAX={};
+function tileXY(lat,lng,z){const n=2**z,r=lat*Math.PI/180;return [Math.floor((lng+180)/360*n),Math.floor((1-Math.asinh(Math.tan(r))/Math.PI)/2*n)]}
+function satAvail(lat,lng){const [kx,ky]=tileXY(lat,lng,14),key=kx+','+ky;
+  if(!SATMAX[key])SATMAX[key]=(async()=>{try{const sv=JSON.parse(localStorage.getItem('af_satmax')||'{}');if(sv[key])return sv[key]}catch(e){}
+    for(const z of [21,20,19,18,17,16]){const [x,y]=tileXY(lat,lng,z);
+      const j=await fetch(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tilemap/${z}/${y}/${x}/1/1`).then(r=>r.ok?r.json():null).catch(()=>null);
+      if(!j){delete SATMAX[key];return null}
+      if(j.data&&j.data[0]){try{const sv=JSON.parse(localStorage.getItem('af_satmax')||'{}');sv[key]=z;const ks=Object.keys(sv);if(ks.length>400)delete sv[ks[0]];localStorage.setItem('af_satmax',JSON.stringify(sv))}catch(e){}return z}}
+    return 16})();
+  return SATMAX[key]}
+function satCap(map){if(!map||!map._bases)return;
+  if(map._base!=='sat'&&!map.hasLayer(map._bases.sat)){if(map.getMaxZoom()!==19)map.setMaxZoom(19);return}
+  const c=map.getCenter(),tk=map._satTk=(map._satTk||0)+1;
+  satAvail(c.lat,c.lng).then(z=>{if(z==null||tk!==map._satTk||!map.hasLayer(map._bases.sat))return;
+    if(map.getMaxZoom()!==z)map.setMaxZoom(z);if(map.getZoom()>z)map.setZoom(z)})}
 function setBase(map,k){if(!map||!map._bases||map._base===k)return;map.removeLayer(map._bases[map._base]);map._bases[k].addTo(map);map._base=k;map.fire('baselayerchange',{layer:map._bases[k]});drawStylePick()}
 function setNames(map,on){if(!map||!map._names)return;if(on)map._names.addTo(map);else map.removeLayer(map._names);try{localStorage.setItem('af_lbl',on?'1':'0')}catch(e){}drawStylePick()}
 function setSea(map,on){if(!map||!map._sea)return;if(on)map._sea.addTo(map);else map.removeLayer(map._sea);try{localStorage.setItem('af_sea',on?'1':'0')}catch(e){}drawStylePick()}
