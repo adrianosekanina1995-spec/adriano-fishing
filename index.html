@@ -211,6 +211,12 @@ body.maptab{overflow:hidden}
 .fpin.cur{background:#7FD8B0;z-index:2;transform:translate(-50%,-50%) scale(1.15)}.fpin.auto{opacity:.92}
 .fth{position:relative;width:64px;height:44px;padding:0;border-radius:10px;background-color:var(--sf);background-repeat:no-repeat;border:1px solid var(--ln);overflow:visible}.fth .fpin.st{position:absolute;left:-6px;top:-6px;width:22px;height:22px;font-size:12px;border-width:1.5px}
 .fall{margin:2px 0 10px}
+.inssp{margin-bottom:10px}.insc .inst{font-size:15px;margin-bottom:2px}.insw{margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(240,160,60,.13);font-size:13px}
+.insr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--ln)}.insr small{display:block;color:var(--mu);font-size:12px}
+.insn{text-align:right;font-size:13px}.ib{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--sf2);color:var(--mu)}.ib.jak{background:rgba(60,200,140,.18);color:#2fb67f}.ib.slab{background:rgba(18,214,245,.14);color:var(--ac)}.ib.los{background:rgba(240,90,90,.14);color:#e06464}
+.insd{margin-top:12px}.insd summary{cursor:pointer;color:var(--ac);font-weight:600;padding:6px 0}
+.tipb{margin-bottom:12px}.tipw{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--ln);padding:10px 0;color:inherit;font:inherit;cursor:pointer}.tipw:first-of-type{border-top:0}.tipw .lbl{display:block;margin-top:2px}
+.tipc{display:flex;gap:12px;align-items:center;width:100%;text-align:left;margin:10px 0 0;border:1px solid rgba(60,200,140,.35);color:inherit;font:inherit;cursor:pointer}.tipc .lbl{display:block}.tipi{color:#2fb67f;font-size:20px}
 .gstrip{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}.gstrip img{height:120px;border-radius:12px;flex:none;object-fit:cover}
 .tpr{position:relative}.tpr .ic{position:relative;overflow:visible}.tpr .tpck{width:24px;height:24px;border-radius:50%;border:2px solid var(--ln);flex:none;align-self:center;margin-left:6px}
 .tpr.on .tpck{background:var(--ac);border-color:var(--ac);box-shadow:inset 0 0 0 4px var(--sf)}.tpr[disabled]{opacity:1}
@@ -351,7 +357,8 @@ function render(){
   if(bmap){bmapView={c:bmap.getCenter(),z:bmap.getZoom()};bmap.remove();bmap=null;coneMk=null;meMark=null}
   $('#view').innerHTML=tab==='wx'?wxView():tab==='log'?logView():tab==='ulovi'?uloviView():tab==='map'?'<div id="bigmap" class="bigmap"></div><div class="mapbtns"><button class="btn" data-a="bgps">Moja lokacija</button><button class="btn" data-a="new-spot">+ Pozicija</button><button class="btn" data-a="imp-spots">Uvezi</button><input type="file" id="impS" class="hide"></div><button class="btn mapstyle" data-a="map-style" aria-label="Stil karte"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 13 10 5 10-5"/></svg></button><div id="stylepick" class="stylepick chips hide"></div><div id="ctape" class="ctape hide"></div><button id="cbtn" class="btn cbtn hide" data-a="comp-ask">Uključi kompas</button>':statsView();
   if(tab==='map')bigMap();
-  if(tab==='wx')loadWx();
+  if(tab==='wx'){loadWx();if(wxMode==='prognoza')tipsRender('wx')}
+  if(tab==='log')tipsRender('log');
   if(tab==='log'){if(lastTab!=='log'){tideAnim=true;tideT0=null;animMoon()}loadToday()}
   lastTab=tab;
   if(tab==='ulovi'&&$('#omap'))catchOverview();
@@ -359,7 +366,7 @@ function render(){
 
 function logView(){
   const r=real(), rel=r.filter(c=>c.released).length;
-  let h=`<div class="card ev" id="today">${evHead()}<div class="evtide"><div class="lbl" style="padding:20px 18px">Učitavam plimu, vjetar i more…</div></div></div>`;
+  let h=`<div class="card ev" id="today">${evHead()}<div class="evtide"><div class="lbl" style="padding:20px 18px">Učitavam plimu, vjetar i more…</div></div></div><div id="tiplog"></div>`;
   if(r.length)h+=`<div class="srow"><span><b>${r.length}</b>${r.length%10===1&&r.length%100!==11?'ulov':'ulova'}</span><span><b>${new Set(r.map(c=>c.spotId).filter(Boolean)).size}</b>${(n=>n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'pozicije':'pozicija')(new Set(r.map(c=>c.spotId).filter(Boolean)).size)}</span><span><b>${Math.round(rel/r.length*100)} %</b>pušteno</span></div>`;
   h+=`<button class="btn qb" data-a="quick-blank"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Bio sam, bez ulova</button>`;
   {let lb=0,sn=0;try{lb=+localStorage.getItem('af_lastbk')||0;sn=+localStorage.getItem('af_bksnooze')||0}catch(e){}
@@ -794,7 +801,7 @@ function wxView(){
   const seg=`<div class="seg2">${[['prognoza','Prognoza'],['mjesec','Mjesec']].map(([k,l])=>`<button class="${k===wxMode?'on':''}" data-a="wxmode:${k}">${l}</button>`).join('')}</div>`;
   if(wxMode==='mjesec')return seg+moonPart();
   return seg+`<div class="chips" style="margin-bottom:12px">${Object.entries(RES).map(([k,o])=>`<button class="chip${k===wxRes?' on':''}" data-a="wxres:${k}">${o.l}</button>`).join('')}</div>
-  <div id="wx"><div class="card"><div class="lbl">Učitavam prognozu…</div></div></div><div id="jadran"></div>`;
+  <div id="tipwx"></div><div id="wx"><div class="card"><div class="lbl">Učitavam prognozu…</div></div></div><div id="jadran"></div>`;
 }
 const fcCache={};
 function getForecast(lat,lng){
@@ -884,39 +891,124 @@ async function loadWx(){
 const oldNote=at=>{const d=new Date(at);return `<div class="card oldn">Nema interneta. Prikazana je zadnja spremljena prognoza od ${esc(dayName(at).toLowerCase())} u ${hm(at)}.</div>`};
 function wxNote(){return 'Izvor: Open-Meteo (ICON, ECMWF). Prva 2–3 dana su pouzdana, nakon 5 dana samo okvirno.'}
 
-function condStats(){
-  const W=catches.filter(c=>c.cond);
-  const head=`<div class="sec">Kad loviš · prema uvjetima</div>`;
-  if(W.length<3)return head+'<div class="lbl">Uvjeti se spremaju uz svaki unos (zadnjih 85 dana). Ovdje se pojave nakon nekoliko unosa s internetom.</div>';
-  const tbl=(title,fn,order)=>{const g={};W.forEach(c=>{const k=fn(c);if(k==null)return;g[k]=g[k]||{n:0,b:0};c.blank?g[k].b++:g[k].n++});
-    const keys=(order||Object.keys(g)).filter(k=>g[k]);if(!keys.length)return '';
-    const mx=Math.max(...keys.map(k=>g[k].n),1);
-    return `<div class="ctit">${title}</div>`+keys.map(k=>{const x=g[k],tot=x.n+x.b;return `<div class="bar cb"><span class="sub">${esc(k)}</span><i style="width:${Math.max(4,x.n/mx*100)}%"></i><span>${x.n}</span><small class="cpct">${tot?Math.round(x.n/tot*100):0}% od ${tot}</small></div>`}).join('')};
-  const k=c=>c.cond;
-  return head+`<div class="lbl" style="margin-bottom:8px">Broj ulova, a desno postotak izlazaka s ulovom i ukupno izlazaka.</div>`
-   +tbl('Plima',c=>k(c).tide?(k(c).tide.up?'More raste':'More pada'):null,['More raste','More pada'])
-   +tbl('Doba dana',c=>({zora:'Zora',dan:'Dan',sumrak:'Sumrak',noc:'Noć'})[k(c).dob]??null,['Zora','Dan','Sumrak','Noć'])
-   +tbl('Vjetar',c=>{const w=k(c).wind;if(!w)return null;return w.kmh<5?'Tiho':w.kmh<15?'Slab':w.kmh<30?'Umjeren':'Jak'},['Tiho','Slab','Umjeren','Jak'])
-   +tbl('Smjer vjetra',c=>{const w=k(c).wind;if(!w||w.kmh<5)return null;return windName(w.dir).replace(/^./,x=>x.toUpperCase())})
-   +tbl('Tlak',c=>{const p=k(c).prs;if(!p)return null;return p.tr>0?'Raste':p.tr<0?'Pada':'Stabilan'},['Raste','Stabilan','Pada'])
-   +tbl('Temperatura mora',c=>{const t=k(c).sst;if(t==null)return null;return t<12?'ispod 12 °C':t<16?'12–16 °C':t<20?'16–20 °C':'iznad 20 °C'},['ispod 12 °C','12–16 °C','16–20 °C','iznad 20 °C'])
-   +(W.length<30?`<div class="lbl" style="margin-top:6px">Za sada ${W.length} unosa s uvjetima. Uzorak postaje pouzdan nakon 30+ izlazaka, s praznima uključenima.</div>`:'');
-}
 function bars(obj){
   const e=Object.entries(obj).sort((a,b)=>b[1]-a[1]).slice(0,6);if(!e.length)return '<div class="lbl">Nema podataka.</div>';
   const mx=e[0][1];return e.map(([k,v])=>`<div class="bar"><span class="sub">${esc(k)}</span><i style="width:${Math.max(4,v/mx*100)}%"></i><span>${v}</span></div>`).join('');
 }
+
+// ===== Uvidi: kad ti najbolje ide (po izlascima, ne po broju riba) =====
+let insSp='';try{insSp=localStorage.getItem('af_inssp')||''}catch(e){}
+const FN={tide:'Plima',dob:'Doba dana',ws:'Vjetar',wd:'Smjer vjetra',prs:'Tlak',sst:'More',mill:'Mjesec',sez:'Sezona',spot:'Pozicija',tech:'Tehnika'};
+const FORD={tide:['Pred vrh plime','More raste','Pred oseku','More pada'],dob:['Zora','Dan','Sumrak','Noć'],ws:['Bez vjetra','Slab vjetar','Umjeren vjetar','Jak vjetar'],prs:['Tlak raste','Tlak stabilan','Tlak pada'],
+  sst:['More ispod 12 °C','More 12–16 °C','More 16–20 °C','More iznad 20 °C'],mill:['Oko mlađaka','Pola mjeseca','Oko punog mjeseca'],sez:['Zima','Proljeće','Ljeto','Jesen']};
+const COND_KEYS=['tide','dob','ws','wd','prs','sst','mill'];
+function facts(x){const f={};const cap=t=>t.replace(/^./,y=>y.toUpperCase());
+  if(x.tide){const dt=x.tide.next?(x.tide.next.t-x.ts)/36e5:9;f.tide=x.tide.up?(dt<=1.5?'Pred vrh plime':'More raste'):(dt<=1.5?'Pred oseku':'More pada')}
+  if(x.dob)f.dob={zora:'Zora',dan:'Dan',sumrak:'Sumrak',noc:'Noć'}[x.dob];
+  if(x.wind){const k=x.wind.kmh;f.ws=k<5?'Bez vjetra':k<15?'Slab vjetar':k<30?'Umjeren vjetar':'Jak vjetar';if(k>=5)f.wd=cap(windName(x.wind.dir))}
+  if(x.prs)f.prs=x.prs.tr>0?'Tlak raste':x.prs.tr<0?'Tlak pada':'Tlak stabilan';
+  if(x.sst!=null)f.sst=x.sst<12?'More ispod 12 °C':x.sst<16?'More 12–16 °C':x.sst<20?'More 16–20 °C':'More iznad 20 °C';
+  const ill=x.ill??moon(x.ts).ill;f.mill=ill<25?'Oko mlađaka':ill<75?'Pola mjeseca':'Oko punog mjeseca';
+  const mo=new Date(x.ts).getMonth();f.sez=mo<2||mo===11?'Zima':mo<5?'Proljeće':mo<8?'Ljeto':'Jesen';
+  return f}
+let OUTC=null;
+function outings(){if(OUTC&&OUTC.n===catches.length&&OUTC.k===catches.reduce((a,c)=>a+(c.ts||0)%9973+(c.cond?1:0)+(c.trip?2:0),0))return OUTC.O;
+  const L=catches.filter(c=>c.ts).sort((a,b)=>a.ts-b.ts),O=[],byK={};
+  for(const c of L){if(c.blank){O.push({ts:c.ts,spot:c.spotId,tech:c.tech,rep:c,fish:[]});continue}
+    const k=gk(c);let o=k&&byK[k];
+    if(!o)for(let i=O.length-1;i>=0;i--){const z=O[i];if(c.ts-(z.last||z.ts)>4*36e5)break;if(z.fish.length&&z.spot===c.spotId){o=z;break}}
+    if(!o){o={ts:c.ts,spot:c.spotId,tech:c.tech,rep:c,fish:[],last:c.ts};O.push(o)}
+    o.fish.push(c);o.last=Math.max(o.last||0,c.ts);if(k)byK[k]=o;if(!o.rep.cond&&c.cond)o.rep=c}
+  O.forEach(o=>{const r=o.rep;o.f=facts({ts:r.ts,...(r.cond||{}),ill:r.moonIll});if(!r.cond)COND_KEYS.filter(k=>k!=='mill').forEach(k=>delete o.f[k]);
+    o.f.spot=spotName(o.spot)||undefined;o.f.tech=o.tech||undefined});
+  OUTC={n:catches.length,k:catches.reduce((a,c)=>a+(c.ts||0)%9973+(c.cond?1:0)+(c.trip?2:0),0),O};return O}
+function lnC(n,k){let r=0;for(let i=1;i<=k;i++)r+=Math.log((n-k+i)/i);return r}
+function binTail(k,n,p,up){if(p<=0)return up?(k<=0?1:0):1;if(p>=1)return up?1:(k>=n?1:0);let s=0;for(let i=up?k:0;up?i<=n:i<=k;i++)s+=Math.exp(lnC(n,i)+i*Math.log(p)+(n-i)*Math.log(1-p));return Math.min(1,s)}
+function insight(S){const O=outings();if(!O.length)return null;
+  const hit=o=>S?o.fish.some(c=>c.species===S):o.fish.length>0;
+  const n=O.length,h=O.filter(hit).length,base=h/n,rows=[];
+  for(const k of Object.keys(FN)){const g={};O.forEach(o=>{const v=o.f[k];if(v==null)return;(g[v]=g[v]||{t:0,s:0}).t++;if(hit(o))g[v].s++});
+    for(const [v,x] of Object.entries(g)){const r=x.s/x.t;let st='';
+      const pu=binTail(x.s,x.t,base,true),pd=binTail(x.s,x.t,base,false);
+      if(r>base&&x.s>=3){if(x.t>=8&&pu<.05)st='jak';else if(x.t>=5&&pu<.2)st='slab'}
+      else if(r<base&&x.t>=8&&pd<.05)st='los';
+      rows.push({k,v,t:x.t,s:x.s,r,st,lift:base?r/base:0})}}
+  return {S,n,h,base,rows,blanks:O.filter(o=>!o.fish.length).length,fish:real().filter(c=>!S||c.species===S)}}
+const pctS=x=>Math.round(x*100)+' %';
+function insRow(r,base){return `<div class="insr"><div><b>${esc(r.v)}</b><small>${esc(FN[r.k])}</small></div><div class="insn">${r.s} od ${r.t} izlazaka · <b>${pctS(r.r)}</b><small>inače ${pctS(base)}</small></div><span class="ib ${r.st}">${r.st==='jak'?'jak':r.st==='slab'?'slab':'lošije'}</span></div>`}
+function insightView(){
+  const sp={};real().forEach(c=>{if(c.species)sp[c.species]=(sp[c.species]||0)+1});
+  const list=Object.entries(sp).sort((a,b)=>b[1]-a[1]).slice(0,14).map(x=>x[0]);if(insSp&&!sp[insSp])insSp='';
+  const chipsH=`<div class="chips inssp">${[['','Sve ribe'],...list.map(x=>[x,fLbl(x)])].map(([k,l])=>`<button class="chip${k===insSp?' on':''}" data-a="ins-sp:${esc(k)}">${esc(l)}</button>`).join('')}</div>`;
+  const I=insight(insSp||null);let h=`<div class="sec">Kad ti najbolje ide</div>`+chipsH;
+  if(!I)return h+'<div class="lbl">Još nema izlazaka.</div>';
+  const big=I.fish.reduce((m,c)=>(+c.kg||0)>(+m.kg||0)?c:m,{});
+  h+=`<div class="card insc"><div class="inst"><b>${esc(insSp?fLbl(insSp):'Bilo koja riba')}</b> · ulov na ${I.h} od ${I.n} ${I.n%10>=2&&I.n%10<=4&&(I.n%100<12||I.n%100>14)?'izlaska':'izlazaka'} (${pctS(I.base)})</div>
+    <div class="lbl">${I.fish.length} ${I.fish.length===1?'riba':'riba'} ukupno${big.kg?' · najveća '+fx(big.kg,2)+' kg ('+esc(fmtDate(big.at))+')':''}</div>`;
+  const good=I.rows.filter(r=>r.st==='jak'||r.st==='slab').sort((a,b)=>(b.st==='jak')-(a.st==='jak')||b.lift-a.lift).slice(0,8);
+  const bad=I.rows.filter(r=>r.st==='los').sort((a,b)=>a.lift-b.lift).slice(0,4);
+  if(!I.blanks&&!insSp)h+=`<div class="insw">Nemaš upisanih izlazaka bez ulova, pa „bilo koja riba” uvijek izgleda kao 100 %. Upisuj i prazne izlaske, tek onda ovo nešto znači.</div>`;
+  if(good.length)h+=`<div class="ctit">Bolje od prosjeka</div>`+good.map(r=>insRow(r,I.base)).join('');
+  if(bad.length)h+=`<div class="ctit">Lošije od prosjeka</div>`+bad.map(r=>insRow(r,I.base)).join('');
+  if(!good.length&&!bad.length)h+=`<div class="lbl" style="margin-top:8px">${I.h<3?'Premalo ulova za zaključke.':'Još nema uvjeta koji se jasno izdvajaju.'} Za prvi zaključak treba otprilike 5–8 izlazaka u istim uvjetima s barem 3 ulova. Sad imaš ${I.n} ${I.n===1?'izlazak':'izlazaka'}.</div>`;
+  h+=`<div class="lbl" style="margin-top:10px"><b>jak</b> = vrlo vjerojatno nije slučajnost · <b>slab</b> = naznaka, treba još podataka. Broji se izlazak, ne broj riba, pa 13 šaruna s jedne fotke ne napuhuje rezultat.</div></div>`;
+  const tb=k=>{const rs=I.rows.filter(r=>r.k===k);if(!rs.length)return '';const ord=FORD[k];rs.sort((a,b)=>ord?ord.indexOf(a.v)-ord.indexOf(b.v):b.t-a.t);
+    return `<div class="ctit">${FN[k]}</div>`+rs.slice(0,8).map(r=>`<div class="bar cb"><span class="sub">${esc(r.v)}</span><i style="width:${Math.max(4,r.r*100)}%"></i><span>${pctS(r.r)}</span><small class="cpct">${r.s} od ${r.t}</small></div>`).join('')};
+  h+=`<details class="insd"><summary>Svi uvjeti (postotak izlazaka s ulovom)</summary>${Object.keys(FN).map(tb).join('')}</details>`;
+  return h}
+// Prijedlozi iz prognoze
+async function tipsCompute(){const O=outings();if(O.length<5)return {why:'malo',n:O.length};
+  const sp={};real().forEach(c=>{if(c.species)sp[c.species]=(sp[c.species]||0)+1});
+  const SPS=Object.keys(sp).filter(k=>sp[k]>=3);const F={};
+  for(const S of SPS){const I=insight(S);const pos=I.rows.filter(r=>COND_KEYS.includes(r.k)&&(r.st==='jak'||r.st==='slab')),neg=I.rows.filter(r=>COND_KEYS.includes(r.k)&&r.st==='los');
+    if(pos.some(r=>r.st==='jak'))F[S]={pos,neg,I}}
+  if(!Object.keys(F).length)return {why:'nema',n:O.length};
+  const now=Date.now(),S=await getSeries(LOC.lat,LOC.lng,ymd(new Date(now-864e5)),ymd(new Date(now+3*864e5)));
+  if(!S.w)return {why:'net'};
+  const TX=S.m&&S.m.sea_level_height_msl?extremes(S.m.T,S.m.sea_level_height_msl.map(v=>v??0)):[];
+  const end=new Date(now);end.setHours(24*3,0,0,0);const out=[];
+  const W=S.w;for(let i=0;i<W.T.length;i++){const t=W.T[i];if(t<now-36e5||t>end.getTime())continue;
+    const nx=TX.find(e=>e.t>t),x={ts:t};if(nx)x.tide={up:nx.hi,next:nx};
+    const su=sunTimes(new Date(t),LOC.lat,LOC.lng);if(su){const hh=36e5;x.dob=Math.abs(t-su.rise)<=hh?'zora':Math.abs(t-su.set)<=hh?'sumrak':t>su.rise&&t<su.set?'dan':'noc'}
+    if(W.wind_speed_10m&&W.wind_speed_10m[i]!=null)x.wind={kmh:W.wind_speed_10m[i],dir:W.wind_direction_10m[i]};
+    const P=W.pressure_msl;if(P&&P[i]!=null&&P[i-3]!=null){const d=P[i]-P[i-3];x.prs={tr:d>.7?1:d<-.7?-1:0}}
+    if(S.m&&S.m.sea_surface_temperature){const j=S.m.T.findIndex(q=>q>=t);const v=j>=0?S.m.sea_surface_temperature[j]:null;if(v!=null)x.sst=v}
+    const f=facts(x);
+    for(const [sp_,d] of Object.entries(F)){const m=d.pos.filter(r=>f[r.k]===r.v);if(d.neg.some(r=>f[r.k]===r.v))continue;
+      if(m.length>=2&&m.some(r=>r.st==='jak'))out.push({sp:sp_,t,m,sc:m.reduce((a,r)=>a+r.lift,0)})}}
+  // spoji uzastopne sate u prozore
+  const wins=[];out.sort((a,b)=>a.sp.localeCompare(b.sp)||a.t-b.t).forEach(o=>{const w=wins[wins.length-1];
+    if(w&&w.sp===o.sp&&o.t-w.to<=36e5){w.to=o.t;w.sc=Math.max(w.sc,o.sc);o.m.forEach(r=>{if(!w.m.some(q=>q.k===r.k&&q.v===r.v))w.m.push(r)})}
+    else wins.push({sp:o.sp,from:o.t,to:o.t,sc:o.sc,m:[...o.m]})});
+  wins.forEach(w=>{w.to+=36e5;w.m.sort((a,b)=>(b.st==='jak')-(a.st==='jak')||b.lift-a.lift);
+    const I=F[w.sp].I,bs=I.rows.filter(r=>r.k==='spot'&&r.t>=2&&r.s>=1).sort((a,b)=>b.r-a.r||b.s-a.s)[0];if(bs)w.spot=bs});
+  const day=t=>{const d0=new Date();d0.setHours(0,0,0,0);return Math.floor((t-d0)/864e5)};
+  const best={};wins.forEach(w=>{const k=day(w.from)+'|'+w.sp;if(!best[k]||w.sc>best[k].sc)best[k]=w});
+  return {wins:Object.values(best).filter(w=>w.to>now).sort((a,b)=>a.from-b.from||b.sc-a.sc),day}}
+function winTxt(w,day){const d=day(w.from),dn=['Danas','Sutra','Prekosutra'][d]||DAYS[new Date(w.from).getDay()];
+  return `${dn} ${new Date(w.from).getHours()}–${new Date(w.to).getHours()||24} h`}
+async function tipsRender(where){const el=$(where==='log'?'#tiplog':'#tipwx');if(!el)return;
+  let R;try{R=await tipsCompute()}catch(e){return}const e2=$(where==='log'?'#tiplog':'#tipwx');if(!e2)return;
+  if(where==='log'){const ws=(R.wins||[]).filter(w=>R.day(w.from)===0&&w.m.some(r=>r.st==='jak'));if(!ws.length){e2.innerHTML='';return}
+    const w=ws.sort((a,b)=>b.sc-a.sc)[0];
+    e2.innerHTML=`<button class="card tipc" data-a="tab:wx"><span class="tipi">★</span><span><b>${winTxt(w,R.day)}: ${esc(fLbl(w.sp))}</b><span class="lbl">Uvjeti kao tvoji najbolji izlasci: ${esc(w.m.slice(0,3).map(r=>r.v.toLowerCase()).join(', '))}</span></span></button>`;return}
+  let b='';
+  if(R.why==='malo')b=`<div class="lbl">Prijedlozi se pojave kad aplikacija iz tvojih izlazaka nauči kad ti ide (sad ${R.n} ${R.n===1?'izlazak':'izlazaka'}, treba ih desetak i više). Upisuj i izlaske bez ulova.</div>`;
+  else if(R.why==='nema')b=`<div class="lbl">Iz ${R.n} izlazaka još se ne izdvaja nijedan uvjet dovoljno jasno za prijedlog. Upisuj i dalje, i prazne izlaske.</div>`;
+  else if(R.why==='net')b=`<div class="lbl">Nema prognoze za usporedbu.</div>`;
+  else if(!R.wins.length)b=`<div class="lbl">Idućih dana nema termina koji sliči tvojim najboljim izlascima.</div>`;
+  else b=R.wins.slice(0,5).map(w=>`<button class="tipw" data-a="ins-open:${esc(w.sp)}"><b>${winTxt(w,R.day)} · ${esc(fLbl(w.sp))}</b><span class="lbl">${esc(w.m.slice(0,3).map(r=>r.v).join(' · '))}${w.spot?' · najbolje ti je išlo: '+esc(w.spot.v)+' ('+w.spot.s+' od '+w.spot.t+')':''}</span></button>`).join('')+'<div class="lbl" style="margin-top:6px">Dodirni prijedlog za brojke na kojima se temelji.</div>';
+  e2.innerHTML=`<div class="card tipb"><div class="ctit" style="margin-top:0">Prijedlozi iz tvojih ulova</div>${b}</div>`}
 function statsView(){
   if(!catches.length)return '<div class="empty"><b>Statistika čeka podatke</b>Nakon 20 do 30 unosa ovdje ćeš vidjeti koje pozicije, tehnike i mjesečeve faze stvarno donose ribu.</div>';
-  const grp=f=>{const g={};catches.filter(f).forEach(c=>{const k=c.moonIn?'in':'out';g[k]=g[k]||{n:0,b:0};c.blank?g[k].b++:g[k].n++});return g};
-  const g=grp(()=>true), pct=x=>x&&(x.n+x.b)?Math.round(x.n/(x.n+x.b)*100)+'%':'–';
+  const g={},O=outings();O.forEach(o=>{const k=o.rep.moonIn?'in':'out';g[k]=g[k]||{n:0,b:0};o.fish.length?g[k].n++:g[k].b++});
+  const pct=x=>x&&(x.n+x.b)?Math.round(x.n/(x.n+x.b)*100)+'%':'–';
   const bySpot={},byTech={},bySp={};
   real().forEach(c=>{const s=spotName(c.spotId)||'Bez pozicije';bySpot[s]=(bySpot[s]||0)+1;if(c.tech)byTech[c.tech]=(byTech[c.tech]||0)+1;if(c.species)bySp[c.species]=(bySp[c.species]||0)+1});
-  return `<div class="sec">Tvoje pravilo ±3 dana oko punog mjeseca</div>
-  <div class="cmp"><div class="card"><div class="num">${pct(g.in)}</div><div class="lbl">unosa s ulovom u prozoru<br>${g.in?g.in.n+' ulova, '+g.in.b+' praznih':'nema unosa'}</div></div>
-  <div class="card"><div class="num">${pct(g.out)}</div><div class="lbl">unosa s ulovom izvan<br>${g.out?g.out.n+' ulova, '+g.out.b+' praznih':'nema unosa'}</div></div></div>
-  <div class="lbl" style="margin-top:8px">${catches.length<30?'Premalo unosa za zaključak ('+catches.length+'). Pravi odgovor tek nakon 30+ izlazaka, uključujući one bez ulova.':'Usporedba se temelji na '+catches.length+' unosa.'}</div>
-  ${condStats()}
+  return insightView()+`<div class="sec">Tvoje pravilo ±3 dana oko punog mjeseca</div>
+  <div class="cmp"><div class="card"><div class="num">${pct(g.in)}</div><div class="lbl">izlazaka s ulovom u prozoru<br>${g.in?g.in.n+' s ulovom, '+g.in.b+' praznih':'nema izlazaka'}</div></div>
+  <div class="card"><div class="num">${pct(g.out)}</div><div class="lbl">izlazaka s ulovom izvan<br>${g.out?g.out.n+' s ulovom, '+g.out.b+' praznih':'nema izlazaka'}</div></div></div>
+  <div class="lbl" style="margin-top:8px">${O.length<30?'Premalo izlazaka za zaključak ('+O.length+'). Pravi odgovor tek nakon 30+ izlazaka, uključujući one bez ulova.':'Usporedba se temelji na '+O.length+' izlazaka.'}</div>
   <div class="sec">Pozicije po ulovu</div>${bars(bySpot)}
   <div class="sec">Tehnike</div>${bars(byTech)}
   <div class="sec">Vrste</div>${bars(bySp)}`;
@@ -1768,6 +1860,8 @@ document.addEventListener('click',async e=>{
   else if(a==='sh-x'){const o=$('#shv');if(o)o.remove()}
   else if(a==='sh-go'){if(shFile&&navigator.canShare&&navigator.canShare({files:[shFile]})){navigator.share({files:[shFile]}).catch(()=>{})}else{const u=URL.createObjectURL(shFile),l=document.createElement('a');l.href=u;l.download=shFile.name;document.body.append(l);l.click();l.remove()}}
   else if(a==='sh-save'){const u=URL.createObjectURL(shFile),l=document.createElement('a');l.href=u;l.download=shFile.name;document.body.append(l);l.click();l.remove();toast('Slika spremljena: '+esc(shFile.name),3000)}
+  else if(a==='ins-sp'){insSp=b.dataset.a.slice(7);try{localStorage.setItem('af_inssp',insSp)}catch(e){}const y=window.scrollY;render();window.scrollTo(0,y)}
+  else if(a==='ins-open'){insSp=b.dataset.a.slice(9);try{localStorage.setItem('af_inssp',insSp)}catch(e){}tab='ulovi';uloviMode='stat';try{localStorage.setItem('af_ulmode','stat')}catch(e){}render();window.scrollTo(0,0)}
   else if(a==='ulmode'){uloviMode=v;try{localStorage.setItem('af_ulmode',v)}catch(e){}render()}
   else if(a==='wxmode'){wxMode=v;saveWxPrefs();render()}
   else if(a==='windy-on'){windyFull();try{history.pushState({w:1},'')}catch(e){}}
