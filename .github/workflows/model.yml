@@ -1,0 +1,30 @@
+name: model
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/model.yml']
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q ultralytics onnx onnxslim onnxruntime
+      - run: |
+          for m in yolov8n-oiv7 yolov8s-oiv7 yolov8m-oiv7; do
+            yolo export model=$m.pt format=onnx imgsz=640 opset=12 simplify=True
+          done
+          python - <<'P'
+          from ultralytics import YOLO
+          import json
+          n=YOLO('yolov8n-oiv7.pt').names
+          json.dump(n,open('names.json','w'))
+          P
+          ls -la
+      - uses: actions/upload-artifact@v4
+        with:
+          name: models
+          path: |
+            *.onnx
+            names.json
