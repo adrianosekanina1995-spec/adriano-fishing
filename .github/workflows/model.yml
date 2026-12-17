@@ -14,18 +14,16 @@ jobs:
         with: {python-version: '3.11'}
       - run: pip install -q ultralytics onnx onnxslim onnxruntime
       - run: |
-          for m in yolov8n-oiv7 yolov8s-oiv7; do
-            yolo export model=$m.pt format=onnx imgsz=640 opset=12 simplify=True
-          done
+          yolo export model=yolov8s-oiv7.pt format=onnx imgsz=640 opset=12 simplify=True
           python - <<'P'
-          from ultralytics import YOLO
-          import json
-          n=YOLO('yolov8n-oiv7.pt').names
-          json.dump(n,open('names.json','w'))
+          from onnxruntime.quantization import quantize_dynamic, QuantType
+          quantize_dynamic('yolov8s-oiv7.onnx','yolov8s-oiv7-int8.onnx',weight_type=QuantType.QUInt8)
           P
-          ls -la
+          mkdir -p out/ort && mv yolov8s-oiv7.onnx yolov8s-oiv7-int8.onnx out/
+          cd out/ort && npm pack -s onnxruntime-web@1.20.1 && tar xzf onnxruntime-web-*.tgz && ls package/dist > list.txt
+          cp package/dist/ort.wasm.min.js package/dist/ort-wasm-simd-threaded.wasm . ; rm -rf package *.tgz; ls -la
       - run: |
-          mkdir out && mv *.onnx names.json out/ && cd out
+          cd out
           git init -q -b models && git add -A
           git -c user.name=model-bot -c user.email=bot@users.noreply.github.com commit -qm models
           git push -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} models
