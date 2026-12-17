@@ -631,7 +631,7 @@ async function loadToday(){
   let extra='';
   if(j&&j.upozorenje)extra+=`<div class="card dwarn" style="margin:0 -18px;border-radius:0;border-width:1px 0 0"><b>Upozorenje DHMZ za Jadran</b><div class="tsub">${esc(j.upozorenje)}</div></div>`;
   if(!tide&&!facts.length){el.innerHTML=evHead()+'<div class="lbl" style="padding:16px 0">Plima i prognoza trenutno nisu dostupne. Provjeri internet.</div>';return}
-  el.innerHTML=evHead()+`${S.old?`<div class="lbl" style="margin-top:8px">Bez interneta · podaci od ${hm(S.old)}</div>`:''}<div class="evtide">${tide}</div>${facts.length?`<div class="facts">${facts.join('')}</div>`:''}${extra}<button class="evmore" data-a="tab:wx">Prognoza i DHMZ${st?' · '+esc(st.ime):''} ›</button>`;
+  el.innerHTML=evHead()+`${S.old?`<div class="lbl" style="margin-top:8px">Zadnji spremljeni podaci od ${hm(S.old)}</div>`:''}<div class="evtide">${tide}</div>${facts.length?`<div class="facts">${facts.join('')}</div>`:''}${extra}<button class="evmore" data-a="tab:wx">Prognoza i DHMZ${st?' · '+esc(st.ime):''} ›</button>`;
 }
 async function loadJadran(){const d=await getDhmz();const el=$('#jadran');if(!el||!d)return;const j=d.jadran;let h='';
   const sm=seaMeasured(d);if(sm)h+=`<div class="card dcard"><b>Izmjerena temperatura mora · ${esc(sm.ime)}</b><div class="tsub">${fx(sm.temp)} °C u ${esc(sm.sat)} h · DHMZ${sm.km>3?' · '+sm.km+' km od lokacije':''}</div></div>`;
