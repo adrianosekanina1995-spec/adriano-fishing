@@ -783,19 +783,19 @@
   ]
  },
  "jadran": {
-  "naslov": "Izvješće Službe Pomorskog meteorološkog centra Split DHMZ-a dana 18.12.2026. u 12 sati",
-  "upozorenje": "Mjestimice udari SE i S vjetra 35-40 čvorova. Na srednjem i dijelu sjevernog Jadrana postoji manja mogućnost za more 5. Moguće su nevere, naročito u noći na sjeveru Jadrana.",
+  "naslov": "Izvješće Službe Pomorskog meteorološkog centra Split DHMZ-a dana 18.12.2026. u 19 sati",
+  "upozorenje": "Mjestimice udari juga 35-40 čvorova. Postoji manja mogućnost za more 5. Moguće su nevere, naročito u noći i prijepodne na sjevernom dijelu Jadrana.",
   "stanje": "Jadranu se sa sjeverozapada približava dolina s frontalnim poremećajem, a po visini s jugozapada pristiže vlažni i nestabilni zrak.",
   "prognoza": [
    {
     "naslov": "Vremenska prognoza za Jadran za prvih 12 sati",
-    "tekst": "Jugo 12-28 čvorova, u noći će malo oslabiti. More 3-4, na srednjem i dijelu sjevernog Jadrana postoji manja mogućnost za 5. Vidljivost 10-20 km. Pretežno oblačno, mjestimice kiša, mogući su pljuskovi i grmljavina, naročito u noći na sjeveru Jadrana."
+    "tekst": "Jugo 12-28 čvorova. More 3-4, postoji manja mogućnost za 5. Vidljivost 10-20 km. Pretežno oblačno, mjestimice kiša, mogući su pljuskovi i grmljavina, uglavnom na sjeveru Jadrana."
    },
    {
     "naslov": "Vremenska prognoza za sljedećih 12 sati",
-    "tekst": "Umjereno do jako, samo ponegdje kratkotrajno vrlo jako jugo. More umjereno valovito i valovito, na srednjem i dijelu sjevernog Jadrana postoji mala mogućnost za jače valovito. Pretežno oblačno, mjestimice kiša, mogući su pljuskovi i grmljavina."
+    "tekst": "Umjereno do vrlo jako jugo. More umjereno valovito i valovito, postoji manja mogućnost za jače valovito. Pretežno oblačno, mjestimice kiša, mogući su pljuskovi i grmljavina."
    }
   ]
  },
- "preuzeto": "2026-12-18T16:41+00:00"
+ "preuzeto": "2026-12-18T17:40+00:00"
 }
