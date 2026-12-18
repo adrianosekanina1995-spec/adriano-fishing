@@ -189,12 +189,12 @@
     "ime": "Dubrovnik",
     "lat": 42.645,
     "lon": 18.085,
-    "temp": 11.9,
-    "vlaga": 76.0,
-    "tlak": 1025.0,
+    "temp": 11.8,
+    "vlaga": 77.0,
+    "tlak": 1024.8,
     "tlakTend": -0.4,
-    "vjetarSmjer": "-",
-    "vjetarMs": 4.0,
+    "vjetarSmjer": "E",
+    "vjetarMs": 4.3,
     "vrijeme": "slab vjetar"
    },
    {
@@ -213,12 +213,12 @@
     "ime": "RC Gradište (kod Županje)",
     "lat": 45.159,
     "lon": 18.704,
-    "temp": 4.3,
-    "vlaga": 99.0,
-    "tlak": 1021.9,
-    "tlakTend": -0.6,
+    "temp": 3.9,
+    "vlaga": 100.0,
+    "tlak": 1022.0,
+    "tlakTend": -0.7,
     "vjetarSmjer": "SE",
-    "vjetarMs": 1.6,
+    "vjetarMs": 1.7,
     "vrijeme": "povjetarac"
    },
    {
@@ -261,37 +261,37 @@
     "ime": "Knin",
     "lat": 44.041,
     "lon": 16.207,
-    "temp": 8.7,
-    "vlaga": 85.0,
-    "tlak": 1023.7,
-    "tlakTend": null,
-    "vjetarSmjer": "E",
-    "vjetarMs": 2.5,
-    "vrijeme": "povjetarac"
+    "temp": 9.0,
+    "vlaga": 76.0,
+    "tlak": 1023.6,
+    "tlakTend": -1.0,
+    "vjetarSmjer": "SE",
+    "vjetarMs": 3.8,
+    "vrijeme": "slab vjetar"
    },
    {
     "ime": "Križevci",
     "lat": 46.029,
     "lon": 16.554,
     "temp": 7.0,
-    "vlaga": 85.0,
-    "tlak": 1019.5,
+    "vlaga": 95.0,
+    "tlak": 1019.7,
     "tlakTend": -0.7,
     "vjetarSmjer": "S",
-    "vjetarMs": 3.1,
+    "vjetarMs": 3.3,
     "vrijeme": "povjetarac"
    },
    {
     "ime": "Kutjevo",
     "lat": 45.424,
     "lon": 17.876,
-    "temp": 7.6,
-    "vlaga": 76.0,
-    "tlak": 1022.8,
+    "temp": 1.9,
+    "vlaga": 94.0,
+    "tlak": 1021.8,
     "tlakTend": -0.6,
-    "vjetarSmjer": "NW",
-    "vjetarMs": 1.8,
-    "vrijeme": "povjetarac"
+    "vjetarSmjer": "NE",
+    "vjetarMs": 0.4,
+    "vrijeme": "lahor"
    },
    {
     "ime": "Lastovo",
@@ -369,12 +369,12 @@
     "ime": "Ogulin",
     "lat": 45.263,
     "lon": 15.222,
-    "temp": 11.0,
-    "vlaga": 71.0,
+    "temp": 11.9,
+    "vlaga": 69.0,
     "tlak": 1020.0,
-    "tlakTend": -0.8,
-    "vjetarSmjer": "-",
-    "vjetarMs": 2.3,
+    "tlakTend": -0.9,
+    "vjetarSmjer": "SE",
+    "vjetarMs": 3.1,
     "vrijeme": "povjetarac"
    },
    {
@@ -393,12 +393,12 @@
     "ime": "RC Osijek-Čepin",
     "lat": 45.503,
     "lon": 18.561,
-    "temp": 3.8,
-    "vlaga": 99.0,
-    "tlak": 1021.7,
-    "tlakTend": -0.6,
+    "temp": 4.1,
+    "vlaga": 100.0,
+    "tlak": 1021.8,
+    "tlakTend": -0.5,
     "vjetarSmjer": "SE",
-    "vjetarMs": 1.6,
+    "vjetarMs": 2.4,
     "vrijeme": "povjetarac"
    },
    {
@@ -621,12 +621,12 @@
     "ime": "Slavonski Brod",
     "lat": 45.159,
     "lon": 17.995,
-    "temp": 1.5,
-    "vlaga": 91.0,
-    "tlak": 1022.0,
+    "temp": 1.1,
+    "vlaga": 100.0,
+    "tlak": 1022.2,
     "tlakTend": -0.5,
     "vjetarSmjer": "E",
-    "vjetarMs": 0.3,
+    "vjetarMs": 0.5,
     "vrijeme": "lahor"
    },
    {
@@ -766,5 +766,5 @@
    }
   ]
  },
- "preuzeto": "2026-12-17T23:37+00:00"
+ "preuzeto": "2026-12-18T00:08+00:00"
 }
