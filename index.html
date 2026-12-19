@@ -775,10 +775,10 @@ function windyBlock(){
 }
 function windyFull(){
   let o=$('#wfull');
-  if(!o){o=document.createElement('div');o.id='wfull';o.setAttribute('role','dialog');o.setAttribute('aria-label','Karta vjetra');document.body.append(o);document.documentElement.classList.add('noscroll')}
-  o.innerHTML=`<div class="wfh"><div class="chips">${WOV.map(([k,l])=>`<button class="chip${k===windyOv?' on':''}" data-a="windyov:${k}">${l}</button>`).join('')}</div><button class="x" data-a="windy-x" aria-label="Zatvori kartu">${X}</button></div><iframe src="${windyUrl()}" title="Windy karta" allowfullscreen></iframe>`;
+  if(!o){o=document.createElement('div');o.id='wfull';o.setAttribute('role','dialog');o.setAttribute('aria-label','Karta vjetra');document.body.append(o);document.documentElement.classList.add('wopen');document.documentElement.classList.add('noscroll')}
+  o.innerHTML=`<div class="wfh"><div class="chips">${WOV.map(([k,l])=>`<button class="chip${k===windyOv?' on':''}" data-a="windyov:${k}">${l}</button>`).join('')}</div><a class="wfo" href="https://www.windy.com/${windyOv}?${LOC.lat.toFixed(3)},${LOC.lng.toFixed(3)},11" target="_blank" rel="noopener">Windy ›</a><button class="x" data-a="windy-x" aria-label="Zatvori kartu">${X}</button></div><iframe src="${windyUrl()}" title="Windy karta" allowfullscreen></iframe>`;
 }
-function windyClose(){const o=$('#wfull');if(o)o.remove();document.documentElement.classList.remove('noscroll')}
+function windyClose(){const o=$('#wfull');if(o)o.remove();document.documentElement.classList.remove('noscroll','wopen')}
 function saveWxPrefs(){try{localStorage.setItem('af_wxmode',wxMode);localStorage.setItem('af_wxchart',wxChart)}catch(e){}}
 const WXC=[['temp','Temp.'],['plima','Plima'],['vjetar','Vjetar'],['valovi','Valovi'],['tlak','Tlak'],['more','More']];
 const SPAN={'30m':[.125,'Sljedeća 3 sata'],'1h':[1,'Sljedeća 24 sata'],'3h':[3,'Sljedeća 3 dana'],'d':[7,'Sljedećih 7 dana']};
@@ -2045,6 +2045,8 @@ html.offline header::after{content:"Bez interneta · zadnji spremljeni podaci";p
 #wfull .wfh .chips{flex:1;margin:0}
 #wfull iframe{flex:1;width:100%;border:0;padding-bottom:env(safe-area-inset-bottom);background:#0b0d14}
 html.noscroll,html.noscroll body{overflow:hidden}
+html.wopen body,#wfull,#wfull iframe{touch-action:auto}
+#wfull .wfo{flex:none;font-size:13px;color:var(--ac);text-decoration:none;padding:6px 4px;white-space:nowrap}
 .wmap{margin-bottom:12px}.wmap a{text-decoration:none;color:var(--ac)}
 .wframe{position:relative;height:62vh;min-height:360px;border-radius:12px;overflow:hidden;margin:0 -4px;background:#0a0c12}
 .wframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
