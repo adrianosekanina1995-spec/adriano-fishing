@@ -12,11 +12,11 @@ jobs:
     steps:
       - uses: actions/setup-python@v5
         with: {python-version: '3.11'}
-      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q onnx onnxruntime numpy onnxscript
+      - run: pip install -q torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu && pip install -q onnx onnxruntime numpy onnxscript
       - run: |
           mkdir -p out && cd out
           curl -sSL -o cls.zip https://storage.googleapis.com/fishial-ml-resources/classification_model_v0.10.2.zip
-          unzip -q cls.zip -d cls && find cls -type f | head -50 && du -sh cls
+          unzip -q cls.zip -d cls && find cls -type f | head -50 && du -sh cls && cat cls/info.json | head -c 3000; echo; grep -n 'input_size\|Resize\|mean\|def \|logits\|softmax' cls/inference.py | head -60
       - run: |
           cd out
           python - <<'P'
@@ -43,7 +43,7 @@ jobs:
           torch.onnx.export(W(m),x,'fishial.onnx',input_names=['input'],output_names=['emb','logits'],opset_version=17,dynamo=False)
           print('onnx MB',os.path.getsize('fishial.onnx')/1e6)
           from onnxruntime.quantization import quantize_dynamic,QuantType
-          quantize_dynamic('fishial.onnx','fishial-int8.onnx',weight_type=QuantType.QUInt8)
+          quantize_dynamic('fishial.onnx','fishial-int8.onnx',weight_type=QuantType.QUInt8,use_external_data_format=False)
           print('int8 MB',os.path.getsize('fishial-int8.onnx')/1e6)
           import onnxruntime as ort
           for fn in ['fishial.onnx','fishial-int8.onnx']:
