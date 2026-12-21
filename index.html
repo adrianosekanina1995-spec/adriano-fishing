@@ -1339,17 +1339,18 @@ function sugAllUpd(){const el=$('#sugall');if(!el||!pending)return;const n=pendi
 function spSt(t){const el=$('#spst');if(el)el.innerHTML=t||''}
 async function spRun(){const P=pending;if(!P||P.edit||!P.photo||!spOn())return;const photo=P.photo;
   if(!SPM.s&&localStorage.getItem('af_spok')!=='1'){const cn=navigator.connection;if(cn&&(cn.type==='cellular'||cn.saveData)&&P.spAsk!==2){P.spAsk=1;spSt('<button type="button" class="btn sm" data-a="sp-dl">Prepoznaj vrste (jednom preuzima 98 MB)</button>');return}}
-  if(P.spBusy)return;P.spBusy=1;
-  try{if(!SPM.s){spSt('<span class="mlst"><span class="spin"></span>Pripremam prepoznavanje vrsta (samo prvi put) <b id="sppc">0</b> %</span>');await spLoad(pc=>{const e=$('#sppc');if(e)e.textContent=pc})}
-    spSt('');if(pending!==P||P.photo!==photo)return;
+  if(P.spBusy||P.spStop)return;P.spBusy=1;const todo=P.pins.filter(p=>!p.sugSt).length;
+  P.spov=SPM.s?{st:'run',i:0,n:todo}:{st:'dl',pct:0};mlOv();
+  try{if(!SPM.s){await spLoad(pc=>{if(P.spov&&P.spov.st==='dl'){P.spov.pct=pc;if(pending===P)mlOv()}})}
+    if(pending!==P||P.photo!==photo||P.spStop)return;P.spov={st:'run',i:0,n:todo};mlOv();
     const img=new Image();img.src=pic(photo)||URL.createObjectURL(await getP(photo));await img.decode();const ar=img.naturalWidth/img.naturalHeight;
-    for(;;){if(pending!==P||P.photo!==photo)return;const i=P.pins.findIndex(p=>!p.sugSt);if(i<0)break;const p=P.pins[i];p.sugSt='run';sugUpd(i);
+    let done=0;for(;;){if(pending!==P||P.photo!==photo||P.spStop)return;const i=P.pins.findIndex(p=>!p.sugSt);if(i<0)break;const p=P.pins[i];p.sugSt='run';sugUpd(i);if(P.spov){P.spov.i=done;P.spov.n=Math.max(P.spov.n,done+P.pins.filter(z=>!z.sugSt||z.sugSt==='run').length);mlOv()}
       const b=p.b?{x:p.x,y:p.y,w:p.b.w,h:p.b.h}:{x:p.x,y:p.y,w:30,h:30*ar*154/434};
       try{const r=await spClassify(img,b);p.emb=r.emb;p.sug=sugFor(r);p.sugSt=p.sug?'ok':'none'}catch(e){p.sugSt='none'}
-      sugUpd(i);if(i===P.ap)spApUpd()}
+      sugUpd(i);if(i===P.ap)spApUpd();done++}
     if(!P.pins.length&&!P.spSingle){P.spSingle=1;const r=await spClassify(img,{x:50,y:50,w:100,h:100});if(pending!==P)return;P.emb=r.emb;P.sug=sugFor(r);spSingleUpd()}}
   catch(e){spSt('Prepoznavanje vrsta nije uspjelo ('+esc(e&&e.message||'greška')+').')}
-  finally{P.spBusy=0}}
+  finally{P.spBusy=0;P.spov=null;if(pending===P)mlOv()}}
 function spApUpd(){const el=$('#apsug');if(!el||!pending)return;const p=pending.pins[pending.ap];el.innerHTML=p&&!String(p.species||'').trim()&&p.sug?`<button type="button" class="sugb big" data-a="pin-sug:${pending.ap}">✓ ${esc(fLbl(p.sug.sp))}<small>prijedlog · ${esc(p.sug.src)}</small></button>`:''}
 function spSingleUpd(){const el=$('#spsug');if(!el||!pending)return;const s=pending.sug,cur=$('#sp')&&$('#sp').value.trim();el.innerHTML=s&&!cur?`<button type="button" class="sugb big" data-a="sp-sug">✓ ${esc(fLbl(s.sp))}<small>prijedlog · ${esc(s.src)}</small></button>`:''}
 
@@ -1364,12 +1365,16 @@ function mlHint(){const d=pending.det,n=pending.pins.length;
   if(n)return 'Dodirni još ribu ili upiši vrste ispod.';
   return 'Dodirni svaku ribu na fotki da je označiš.'+(localStorage.getItem('af_ml')!=='0'?'':' <button type="button" class="btn sm" data-a="ml-go" style="margin-top:6px">Pronađi ribe automatski</button>')}
 function mlHintUpd(){const h=$('#phhint');if(h)h.innerHTML=mlHint();mlOv()}
-function mlOv(){const d=pending&&pending.det,on=d&&(d.st==='dl'||d.st==='run');let o=$('#mlov');
-  if(!on){if(o){o.classList.add('out');setTimeout(()=>o.remove(),250)}return}
-  if(!o){o=document.createElement('div');o.id='mlov';o.setAttribute('role','status');o.innerHTML='<img src="logo-round.webp" alt=""><b id="mlt"></b><span id="mls" class="lbl"></span><div class="mlbar"><i id="mlp"></i></div><button class="btn" data-a="ml-skip">Preskoči, označit ću sam</button>';document.body.appendChild(o)}
-  $('#mlt').textContent=d.st==='dl'?'Pripremam brojanje riba':'Brojim ribe…';
-  $('#mls').textContent=d.st==='dl'?'Samo prvi put, preuzima se oko 23 MB. Poslije radi i bez interneta.':'Tražim svaku ribu na fotki';
-  const bar=o.querySelector('.mlbar');bar.style.visibility=d.st==='dl'?'visible':'hidden';$('#mlp').style.width=(d.pct||0)+'%'}
+function mlOv(){const d=pending&&pending.det,sv=pending&&pending.spov,dOn=d&&(d.st==='dl'||d.st==='run');let o=$('#mlov');
+  if(!dOn&&!sv){if(o){o.classList.add('out');setTimeout(()=>o.remove(),250)}return}
+  if(!o){o=document.createElement('div');o.id='mlov';o.setAttribute('role','status');o.innerHTML='<img src="logo-round.webp" alt=""><b id="mlt"></b><span id="mls" class="lbl"></span><div class="mlbar"><i id="mlp"></i></div><button class="btn" id="mlsk" data-a="ml-skip"></button>';document.body.appendChild(o)}
+  o.classList.remove('out');let t,sub,pct=null,sk;
+  if(dOn){t=d.st==='dl'?'Pripremam brojanje riba':'Brojim ribe…';sub=d.st==='dl'?'Samo prvi put, preuzima se oko 23 MB. Poslije radi i bez interneta.':'Tražim svaku ribu na fotki';pct=d.st==='dl'?d.pct||0:null;sk='Preskoči, označit ću sam'}
+  else{const n=sv.n||0;t=sv.st==='dl'?'Pripremam prepoznavanje vrsta':n>1?'Prepoznajem vrste…':'Prepoznajem vrstu…';
+    sub=sv.st==='dl'?'Samo prvi put, preuzima se oko 98 MB. Poslije radi i bez interneta.':(n>1?'Riba '+Math.min(sv.i+1,n)+' od '+n:(pending.det&&pending.det.n?'Pronašao sam '+pending.det.n+(pending.det.n===1?' ribu':' ribe'):'Gledam ribu na fotki'));
+    pct=sv.st==='dl'?sv.pct||0:(n>1?Math.round(sv.i/n*100):null);sk='Preskoči, upisat ću sam'}
+  $('#mlt').textContent=t;$('#mls').textContent=sub;$('#mlsk').textContent=sk;
+  const bar=o.querySelector('.mlbar');bar.style.visibility=pct==null?'hidden':'visible';$('#mlp').style.width=(pct||0)+'%'}
 function thumbCss(p){const u=pic(pending&&pending.photo);if(!u)return '';const ar=pending.ar||1,K=44/64;
   const bx=p.b||{w:22,h:14/ar};const Zw=100/Math.min(100,bx.w*1.05),Zh=K*100/(Math.min(100,bx.h*2.2)*ar);const Z=Math.max(1,Math.max(Zw,Math.min(Zh,6)));
   const fx=1/Z,fy=Math.min(1,K/(Z*ar));
@@ -1409,7 +1414,7 @@ async function mlRun(user){const P=pending;if(!P||!P.photo||P.edit)return;const 
     bx.sort((a,b)=>Math.abs(a.y-b.y)>6?a.y-b.y:a.x-b.x);
     const man=P.pins.filter(p=>!bx.some(b=>Math.abs(b.x-p.x)<b.w/2&&Math.abs(b.y-p.y)<b.h/2));
     P.pins=bx.map(b=>({x:Math.round(b.x*10)/10,y:Math.round(b.y*10)/10,b:{w:b.w,h:b.h},species:'',kg:'',cm:''})).concat(man);
-    P.ap=0;P.det={st:'done',n:bx.length};renderPhoto();mlOv();spRun()}
+    P.ap=0;P.det={st:'done',n:bx.length};renderPhoto();spRun();mlOv()}
   catch(e){if(!gone()){setTimeout(spRun,0);P.det={st:'err',msg:e&&e.message&&e.message.length<40?e.message:'greška'};mlHintUpd()}}}
 function renderPhoto(){
   const w=$('#phwrap');if(!w||!pending)return;
@@ -2082,7 +2087,7 @@ document.addEventListener('click',async e=>{
   else if(a==='sug-all'){if(pending){pending.pins.forEach(q=>{if(q.sug&&!String(q.species||'').trim())q.species=q.sug.sp});renderPhoto()}}
   else if(a==='sp-dl'){if(pending){pending.spAsk=2;spRun()}}
   else if(a==='sp-set'){localStorage.setItem('af_sp',v);settingsSheet()}
-  else if(a==='ml-skip'){if(pending){pending.det={st:'skip'};mlHintUpd();spRun()}}
+  else if(a==='ml-skip'){if(pending){if(pending.spov){pending.spStop=1;pending.spov=null;pending.pins.forEach((q,i)=>{if(q.sugSt==='run'||!q.sugSt){q.sugSt='none';sugUpd(i)}});mlOv()}else{pending.det={st:'skip'};mlHintUpd();spRun()}}}
   else if(a==='ml-set'){localStorage.setItem('af_ml',v);settingsSheet()}
   else if(a==='import')$('#imp').click();
   else if(a==='copy'){const s=spots.find(x=>x.id===v);try{await navigator.clipboard.writeText(s.lat+', '+s.lng);b.textContent='Kopirano'}catch(err){b.textContent=s.lat+', '+s.lng}}
@@ -2108,7 +2113,7 @@ document.addEventListener('change',async e=>{
   if(e.target.id!=='file'||!e.target.files[0])return;
   const f=e.target.files[0];const l=$('#phl');if(l)l.textContent='Učitavam fotku…';
   readExif(f).then(applyExif).catch(()=>{});
-  try{const blob=await shrink(f);const id='p'+newId();await tx('p','readwrite',o=>o.put(blob,id));purl[id]=URL.createObjectURL(blob);pending.photo=id;pending.pins=[];pending.det=null;pending.ar=null;pending.lastSp='';
+  try{const blob=await shrink(f);const id='p'+newId();await tx('p','readwrite',o=>o.put(blob,id));purl[id]=URL.createObjectURL(blob);pending.photo=id;pending.pins=[];pending.det=null;pending.ar=null;pending.lastSp='';pending.spStop=0;pending.spov=null;pending.spSingle=0;pending.sug=null;pending.emb=null;
     if(pending.edit&&pending.cur){pending.cur={...pending.cur,group:null,pin:null}}
     renderPhoto();if(!pending.edit&&localStorage.getItem('af_ml')!=='0')mlRun(false);else spRun()}
   catch(err){if(l)l.textContent='Fotka se nije učitala. Pokušaj ponovno.'}
