@@ -197,6 +197,7 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 .pcount.pc-f{border-color:#2FB67F}.plock{position:absolute;left:-4px;top:-3px;width:16px;height:16px;border-radius:8px;background:#0B1620;color:#fff;display:flex;align-items:center;justify-content:center}
 .mpop .pst-f{color:#2fb67f;font-weight:600}.mpop .pst-b{color:#4F7FA3;font-weight:600}.mpop .pst-n{color:var(--mu)}
 .pcount{position:absolute;top:-4px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#0B1620;color:#fff;font:700 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 4px;border:1.5px solid var(--ac)}
+.duprow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 4px;border:0;background:none;color:var(--ink);font:inherit;border-top:1px solid var(--ln)}.duprow:first-of-type{border-top:0}.duprow .rad{width:20px;height:20px;border-radius:50%;border:2px solid var(--ln);flex:none}.duprow.on .rad{border:6px solid var(--ac)}.duprow .dmid{display:flex;flex-direction:column;gap:2px}.duprow b{font-size:15px}.mapbtns .dupb{background:#E8A33D;color:#1a1206;border-color:#E8A33D}
 .mapbtns{position:fixed;left:12px;right:60px;top:calc(12px + env(safe-area-inset-top));z-index:2;display:flex;gap:8px;flex-wrap:wrap}.mapbtns .btn{box-shadow:0 4px 12px rgba(0,0,0,.4)}
 .plink{display:block;width:100%;text-align:left;background:var(--sf2)!important;color:var(--ink)!important;font-weight:500!important;margin-top:4px!important;font-size:13px}
 .bigmap{position:fixed;left:0;right:0;top:0;bottom:calc(68px + env(safe-area-inset-bottom));z-index:1;background:#0F2636}
@@ -377,7 +378,7 @@ function render(){
   $('#hdr').innerHTML='<div style="display:flex;gap:8px;align-items:center">'+((tab==='log'||tab==='wx')?locBtn():'')+'<button class="gear" data-a="settings" aria-label="Postavke"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>';
   if(omap){omap.remove();omap=null}
   if(bmap){bmapView={c:bmap.getCenter(),z:bmap.getZoom()};bmap.remove();bmap=null;coneMk=null;meMark=null}
-  $('#view').innerHTML=tab==='wx'?wxView():tab==='log'?logView():tab==='ulovi'?uloviView():tab==='map'?'<div id="bigmap" class="bigmap"></div><div class="mapbtns"><button class="btn" data-a="bgps">Moja lokacija</button><button class="btn" data-a="new-spot">+ Pozicija</button><button class="btn" data-a="imp-spots">Uvezi</button><input type="file" id="impS" class="hide"></div><button class="btn mapstyle" data-a="map-style" aria-label="Stil karte"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 13 10 5 10-5"/></svg></button><div id="stylepick" class="stylepick chips hide"></div><div id="ctape" class="ctape hide"></div><button id="cbtn" class="btn cbtn hide" data-a="comp-ask">Uključi kompas</button>':statsView();
+  $('#view').innerHTML=tab==='wx'?wxView():tab==='log'?logView():tab==='ulovi'?uloviView():tab==='map'?'<div id="bigmap" class="bigmap"></div><div class="mapbtns"><button class="btn" data-a="bgps">Moja lokacija</button><button class="btn" data-a="new-spot">+ Pozicija</button><button class="btn" data-a="imp-spots">Uvezi</button><input type="file" id="impS" class="hide">'+(()=>{const n=dupGroups().length;return n?'<button class="btn dupb" data-a="dup-open">'+n+(n===1?' duplikat':' duplikata')+' · Spoji</button>':''})()+'</div><button class="btn mapstyle" data-a="map-style" aria-label="Stil karte"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 13 10 5 10-5"/></svg></button><div id="stylepick" class="stylepick chips hide"></div><div id="ctape" class="ctape hide"></div><button id="cbtn" class="btn cbtn hide" data-a="comp-ask">Uključi kompas</button>':statsView();
   if(tab==='map')bigMap();
   if(tab==='wx'){loadWx();if(wxMode==='prognoza')tipsRender('wx')}
   if(tab==='log')tipsRender('log');
@@ -1213,6 +1214,7 @@ function settingsSheet(){
   openSheet(`<div class="phead"><h2 id="ptitle">Postavke</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
   <div class="sec" style="margin-top:0">Aplikacija na zaslonu</div>${inst}
   <div class="sec">Uvoz pozicija</div><div class="card"><div class="lbl" style="margin-bottom:10px">Iz Fishing Pointsa ili druge aplikacije izvezi pozicije kao GPX, KML ili KMZ datoteku, pa je ovdje odaberi.</div><button class="btn" data-a="imp-spots">Odaberi datoteku</button><input type="file" id="impS" class="hide"></div>
+  <div class="sec">Duplikati pozicija</div><div class="card"><div class="top"><span>${(()=>{const n=dupGroups().length;return n?n+(n===1?' mjesto ima':' mjesta imaju')+' više pozicija':'Nema duplikata'})()}</span><button class="btn" data-a="dup-open">Provjeri</button></div><div class="lbl" style="margin-top:6px">Pozicije na ${DUPM} m ili bliže spajaju se u jednu, bez gubitka ulova.</div></div>
   ${backup()}
   <div class="sec">Prepoznavanje riba na fotki</div><div class="chips">${[['1','Automatski'],['0','Isključeno']].map(([k,l])=>`<button class="chip${(localStorage.getItem('af_ml')==='0'?'0':'1')===k?' on':''}" data-a="ml-set:${k}">${l}</button>`).join('')}</div><div class="lbl" style="margin-top:6px">Kad dodaš fotku, aplikacija sama označi ribe (radi na mobitelu, i bez interneta). Lignje i sipe ne prepoznaje, njih dodirni sam. Prvi put preuzima oko 23 MB.</div>
   <div class="sec">Prepoznavanje vrste</div><div class="chips">${[['1','Uključeno'],['0','Isključeno']].map(([k,l])=>`<button class="chip${(localStorage.getItem('af_sp')==='0'?'0':'1')===k?' on':''}" data-a="sp-set:${k}">${l}</button>`).join('')}</div><div class="lbl" style="margin-top:6px">Uz svaku ribu predloži vrstu (samo jadranske vrste) i uči iz ulova koje upišeš, pa s vremenom prepozna i lignje. Ništa ne upisuje samo. Prvi put preuzima oko 98 MB, najbolje na Wi-Fi-ju.</div>
@@ -1773,6 +1775,37 @@ function parseShared(t){t=String(t||'');
   const c=parseCoords(t);if(!c)return null;const first=t.split('\n').map(x=>x.trim()).find(x=>x&&!/\d+\.\d{3,}/.test(x)&&!/^https?:/.test(x));
   return{name:(first||'Pozicija').slice(0,80),lat:c.lat,lng:c.lng,type:'',bottom:[],depth:'',access:''}}
 function distM(a,b){const R=6371e3,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r;const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const DUPM=15;let DUPSEL={},DUPF='';
+const dupKey=l=>l.map(x=>x.s.id).sort().join(',');
+function dupGroups(){const P=spots.filter(s=>s.lat!=null),par=P.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
+  for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++)if(dist(P[i].lat,P[i].lng,P[j].lat,P[j].lng)<=DUPM)par[f(i)]=f(j);
+  const g={};P.forEach((s,i)=>{const r=f(i);(g[r]=g[r]||[]).push(s)});
+  return Object.values(g).filter(x=>x.length>1).map(l=>l.map(s=>({s,...spotStat(s.id)})).sort((a,b)=>b.fish-a.fish||b.outs-a.outs||(a.s.id<b.s.id?-1:1)))}
+function nearSpot(lat,lng,skip){let best=null,bd=DUPM+.001;spots.forEach(s=>{if(s.lat==null||s.id===skip)return;const d=dist(lat,lng,s.lat,s.lng);if(d<bd){bd=d;best=s}});return best?{s:best,d:bd}:null}
+async function mergeSpots(keepId,ids){
+  const k={...spots.find(s=>s.id===keepId)};if(!k.id)return 0;let n=0;
+  for(const id of ids){if(id===keepId)continue;const d=spots.find(s=>s.id===id);if(!d)continue;
+    for(const f of ['type','depth','access'])if(!k[f]&&d[f])k[f]=d[f];
+    if((!k.bottom||!k.bottom.length)&&d.bottom&&d.bottom.length)k.bottom=d.bottom;
+    if(!k.park&&d.park)k.park=d.park;
+    if(d.note&&!(k.note||'').includes(d.note))k.note=(k.note?k.note+'\n':'')+d.note;
+    k.secret=!!(k.secret||d.secret);
+    for(const c of catches)if(c.spotId===id){c.spotId=keepId;await tx('c','readwrite',o=>o.put(c))}
+    if(SESS&&SESS.segs){SESS.segs.forEach(z=>{if(z.spotId===id)z.spotId=keepId});sessSave()}
+    await tx('s','readwrite',o=>o.delete(id));spots=spots.filter(s=>s.id!==id);n++}
+  await tx('s','readwrite',o=>o.put(k));const i=spots.findIndex(s=>s.id===k.id);if(i>=0)spots[i]=k;
+  OUTC=null;bmapView=bmap?{c:bmap.getCenter(),z:bmap.getZoom()}:bmapView;return n}
+function dupSheet(){const G=dupGroups();
+  openSheet(`<div class="phead"><h2 id="ptitle">Duplikati pozicija</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
+  ${G.length?`<div class="lbl" style="margin-bottom:12px">Pozicije koje su na ${DUPM} m ili bliže jedna drugoj. Odaberi koja ostaje: na nju se prebace svi ulovi i izlasci, a ostale se brišu.</div>
+  ${G.map((l,gi)=>{const k=DUPSEL[dupKey(l)]||l[0].s.id,kn=l.find(x=>x.s.id===k).s.name;let md=0;l.forEach(a=>l.forEach(b=>{md=Math.max(md,dist(a.s.lat,a.s.lng,b.s.lat,b.s.lng))}));
+    return `<div class="card dupg"><div class="lbl" style="margin-bottom:6px">${md<1?'Na istom mjestu':'Do '+Math.round(md)+' m razmaka'}</div>${l.map(x=>`<button class="duprow${x.s.id===k?' on':''}" data-a="dup-keep:${gi}:${esc(x.s.id)}"><span class="rad"></span><span class="dmid"><b>${esc(x.s.name)}</b><span class="lbl">${x.fish?x.fish+(x.fish%10===1&&x.fish%100!==11?' ulov':' ulova')+' u '+x.outs+' izl.':x.outs?'bez ulova, '+x.outs+' izl.':'nisi ribario'}</span></span></button>`).join('')}
+    <div class="acts" style="margin-top:8px"><button class="btn" data-a="dup-merge:${gi}">Spoji u „${esc(kn)}”</button></div></div>`}).join('')}
+  ${G.length>1?`<div class="savebar"><button class="btn pri big" data-a="dup-all">Spoji sve (${G.length})</button></div>`:''}`
+  :'<div class="empty" style="margin-top:0"><b>Nema duplikata</b>Nijedna pozicija nije na '+DUPM+' m ili bliže drugoj.</div>'}`)}
+async function dupDo(gi){const G=dupGroups(),list=gi==null?G:[G[gi]].filter(Boolean);let n=0;
+  for(const l of list){const k=DUPSEL[dupKey(l)]||l[0].s.id;n+=await mergeSpots(k,l.map(x=>x.s.id))}
+  render();if(dupGroups().length)dupSheet();else closeSheet();toast(n?'Spojeno: obrisano '+n+(n===1?' duplikat':' duplikata')+', ulovi su sačuvani.':'Ništa za spajanje.',4000)}
 function recvSheet(p){
   RECV=p;const near=spots.filter(s=>s.lat!=null).map(s=>({s,d:distM(s,p)})).sort((a,b)=>a.d-b.d)[0];
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -1790,6 +1823,7 @@ function recvSheet(p){
   if(fmap&&p.park){L.marker([p.park.lat,p.park.lng],{icon:pkIcon(),interactive:false}).addTo(fmap);L.polyline([[p.park.lat,p.park.lng],[p.lat,p.lng]],{color:'#1f8fd6',weight:2,dashArray:'5 6',interactive:false}).addTo(fmap);fmap.fitBounds([[p.park.lat,p.park.lng],[p.lat,p.lng]],{padding:[40,40],maxZoom:17})}
 }
 async function saveReceived(){if(!RECV)return;const name=($('#rnm').value||'').trim()||RECV.name;
+  {const nr=nearSpot(RECV.lat,RECV.lng),fk=RECV.lat+','+RECV.lng;if(nr&&DUPF!==fk){DUPF=fk;$('#ferr').textContent='Na '+Math.round(nr.d)+' m već imaš „'+nr.s.name+'”. Pritisni Spremi još jednom ako je ipak želiš kao novu.';return}DUPF=''}
   const s={id:newId(),name,type:RECV.type||'',bottom:RECV.bottom||[],depth:RECV.depth||'',access:RECV.access||'',secret:true,note:'',lat:RECV.lat,lng:RECV.lng};if(RECV.park)s.park=RECV.park;
   try{await put('s',s);RECV=null;closeSheet();toast('Pozicija „'+esc(name)+'” je spremljena.',3000)}catch(e){$('#ferr').textContent='Spremanje nije uspjelo. Pokušaj ponovno.'}}
 function impChoice(){openSheet(`<div class="phead"><h2 id="ptitle">Uvezi pozicije</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
@@ -1868,9 +1902,9 @@ async function readSpotsFile(f){
 }
 async function importSpotsFile(f){
   let pts;try{pts=await readSpotsFile(f)}catch(e){openSheet(`<div class="phead"><h2 id="ptitle">Uvoz pozicija</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div><div class="empty" style="margin-top:0"><b>Ne mogu pročitati datoteku</b>Podržani su GPX, KML i KMZ. Izvezi pozicije iz Fishing Pointsa u jednom od tih formata.</div>`);return}
-  let n=0;importList=pts.map(p=>{n++;const name=p.name||('Uvezena pozicija '+n);
-    const dup=spots.some(s=>s.lat!=null&&dist(s.lat,s.lng,p.lat,p.lng)<15);
-    return {...p,name:name.slice(0,80),dup}});
+  let n=0;const acc=[];importList=pts.map(p=>{n++;const name=p.name||('Uvezena pozicija '+n);
+    const dup=spots.some(s=>s.lat!=null&&dist(s.lat,s.lng,p.lat,p.lng)<=DUPM)||acc.some(q=>dist(q.lat,q.lng,p.lat,p.lng)<=DUPM);
+    if(!dup)acc.push(p);return {...p,name:name.slice(0,80),dup}});
   const fresh=importList.filter(p=>!p.dup);
   openSheet(`<div class="phead"><h2 id="ptitle">Uvoz pozicija</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
   ${pts.length?`<div class="lbl" style="margin-bottom:10px">Pronađeno: ${pl(pts.length)}${importList.length-fresh.length?`, od toga ${importList.length-fresh.length} već imaš (preskačem ih)`:''}. Uvezene pozicije bit će označene kao tajne. Tip, dno i dubinu dodaš kasnije.</div>
@@ -1955,7 +1989,7 @@ async function saveCatch(id){
   let SPID=$('#spot').value||'',NEWSP=null;
   if(SPID==='__new'){const nm=($('#nsn').value||'').trim();if(!nm){$('#ferr').textContent='Upiši naziv nove pozicije.';$('#nsn').focus();return}
     if(!pending.nll){$('#ferr').textContent='Postavi lokaciju nove pozicije na karti.';return}
-    const dup=spots.find(s=>s.name.trim().toLowerCase()===nm.toLowerCase());
+    const dup=spots.find(s=>s.name.trim().toLowerCase()===nm.toLowerCase())||(nearSpot(pending.nll.lat,pending.nll.lng)||{}).s;
     if(dup){SPID=dup.id}else{NEWSP={id:newId(),name:nm,type:'',bottom:[],depth:'',access:'',secret:true,note:'',lat:Math.round(pending.nll.lat*1e6)/1e6,lng:Math.round(pending.nll.lng*1e6)/1e6};SPID=NEWSP.id}}
   const saveSp=async()=>{if(NEWSP){await put('s',NEWSP);NEWSP=null}};
   if(!blank&&!id&&pending&&pending.pins.length){
@@ -1986,6 +2020,9 @@ async function saveSpot(id){
   const raw=$('#co').value.trim(),co=parseCoords(raw);
   if(raw&&!co){$('#ferr').textContent='Ne prepoznajem koordinate. Primjer: 44.8571, 13.8396';return}
   const old=spots.find(s=>s.id===id)||{};
+  if(co&&(old.lat!==co.lat||old.lng!==co.lng)){const nr=nearSpot(co.lat,co.lng,id);const fk=co.lat+','+co.lng;
+    if(nr&&DUPF!==fk){DUPF=fk;$('#ferr').textContent='Na '+Math.round(nr.d)+' m već imaš poziciju „'+nr.s.name+'”. Ako je ovo ipak drugo mjesto, pritisni Spremi još jednom.';return}}
+  DUPF='';
   const s={...old,id:id||newId(),name,type:getChips('type')[0]||'',bottom:getChips('bot'),depth:$('#dp').value.trim(),access:$('#ac').value.trim(),secret:isOn('sec'),note:$('#snt').value.trim(),lat:co?co.lat:null,lng:co?co.lng:null};
   const pk=pkGet();if(pk)s.park={lat:pk.lat,lng:pk.lng};else delete s.park;
   try{await put('s',s);closeSheet()}catch(e){$('#ferr').textContent='Spremanje nije uspjelo. Pokušaj ponovno.'}
@@ -2082,6 +2119,10 @@ document.addEventListener('click',async e=>{
   else if(a==='pk-del')setPk(null);
   else if(a==='sh-do')doShare(v,w);
   else if(a==='recv-save')saveReceived();
+  else if(a==='dup-open')dupSheet();
+  else if(a==='dup-keep'){const l=dupGroups()[+v];if(l){DUPSEL[dupKey(l)]=w;dupSheet()}}
+  else if(a==='dup-merge')dupDo(+v);
+  else if(a==='dup-all')dupDo(null);
   else if(a==='recv-copy'){try{await navigator.clipboard.writeText('?poz='+b64e({n:($('#rnm').value||RECV.name),la:RECV.lat,lo:RECV.lng,t:RECV.type||undefined,pk:RECV.park?[RECV.park.lat,RECV.park.lng]:undefined,b:RECV.bottom&&RECV.bottom.length?RECV.bottom:undefined,d:RECV.depth||undefined})+'\n'+RECV.lat+', '+RECV.lng);b.textContent='Kopirano'}catch(e){b.textContent=RECV.lat+', '+RECV.lng}}
   else if(a==='pst-go'){const p=parseShared($('#pst').value);if(p)recvSheet(p);else $('#ferr').textContent='Ne prepoznajem poziciju. Treba link iz aplikacije ili koordinate, npr. 44.8571, 13.8396'}
   else if(a==='do-import')doImport();
