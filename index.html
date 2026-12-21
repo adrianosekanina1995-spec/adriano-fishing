@@ -211,6 +211,18 @@ body.maptab{overflow:hidden}
 .fpin.cur{background:#7FD8B0;z-index:2;transform:translate(-50%,-50%) scale(1.15)}.fpin.auto{opacity:.92}
 .fth{position:relative;width:64px;height:44px;padding:0;border-radius:10px;background-color:var(--sf);background-repeat:no-repeat;border:1px solid var(--ln);overflow:visible}.fth .fpin.st{position:absolute;left:-6px;top:-6px;width:22px;height:22px;font-size:12px;border-width:1.5px}
 .fall{margin:2px 0 10px}
+.sstart{width:100%;justify-content:center;gap:8px;margin-top:12px;font-size:17px}.lnk.qbl{display:block;margin:8px auto 0;background:none;border:0;color:var(--mu);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:6px}
+.sess{margin:0 0 12px;border:1px solid rgba(60,200,140,.45)}.sesst{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:16px}.sesst .tag{margin-left:auto}
+.sdot{width:9px;height:9px;border-radius:50%;background:#2fb67f;flex:none;box-shadow:0 0 0 0 rgba(47,182,127,.6);animation:sdp 2s infinite}@keyframes sdp{70%{box-shadow:0 0 0 8px rgba(47,182,127,0)}100%{box-shadow:0 0 0 0 rgba(47,182,127,0)}}
+.sessb{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;margin-top:12px}.sessb .btn{justify-content:center;padding-left:6px;padding-right:6px;font-size:14px}
+#sessbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:30;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid rgba(60,200,140,.45);background:var(--sf);color:var(--ink);font:600 13px Inter,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:calc(100vw - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+body.maptab #sessbar{bottom:calc(env(safe-area-inset-bottom) + 140px)}
+.row.near{outline:2px solid var(--ac);outline-offset:-2px}
+.segs{margin-top:10px;border-top:1px solid var(--ln);padding-top:6px}.segs>div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:14px}
+.rogi{position:fixed;inset:0;z-index:3100;background:rgba(5,12,20,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;text-align:center;padding:24px;animation:mlIn .2s ease;cursor:pointer}
+.rogi.out{opacity:0;transition:opacity .3s}.rogi img{width:min(52vw,230px);animation:rogiIn .5s cubic-bezier(.2,1.4,.4,1)}.rogi b{font-size:30px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;line-height:1.15;max-width:340px}.rogi span{color:#b9c6d3;font-size:15px}
+@keyframes rogiIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+
 .inssp{margin-bottom:10px}.insc .inst{font-size:15px;margin-bottom:2px}.insw{margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(240,160,60,.13);font-size:13px}
 .insr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--ln)}.insr small{display:block;color:var(--mu);font-size:12px}
 .insn{text-align:right;font-size:13px}.ib{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--sf2);color:var(--mu)}.ib.jak{background:rgba(60,200,140,.18);color:#2fb67f}.ib.slab{background:rgba(18,214,245,.14);color:var(--ac)}.ib.los{background:rgba(240,90,90,.14);color:#e06464}
@@ -360,6 +372,7 @@ function render(){
   if(tab==='map')bigMap();
   if(tab==='wx'){loadWx();if(wxMode==='prognoza')tipsRender('wx')}
   if(tab==='log')tipsRender('log');
+  sessBar();
   if(tab==='log'){if(lastTab!=='log'){tideAnim=true;tideT0=null;animMoon()}loadToday()}
   lastTab=tab;
   if(tab==='ulovi'&&$('#omap'))catchOverview();
@@ -367,9 +380,9 @@ function render(){
 
 function logView(){
   const r=real(), rel=r.filter(c=>c.released).length;
-  let h=`<div class="card ev" id="today">${evHead()}<div class="evtide"><div class="lbl" style="padding:20px 18px">Učitavam plimu, vjetar i more…</div></div></div><div id="tiplog"></div>`;
+  let h=(SESS?sessCard():'')+`<div class="card ev" id="today">${evHead()}<div class="evtide"><div class="lbl" style="padding:20px 18px">Učitavam plimu, vjetar i more…</div></div></div><div id="tiplog"></div>`;
   if(r.length)h+=`<div class="srow"><span><b>${r.length}</b>${r.length%10===1&&r.length%100!==11?'ulov':'ulova'}</span><span><b>${new Set(r.map(c=>c.spotId).filter(Boolean)).size}</b>${(n=>n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'pozicije':'pozicija')(new Set(r.map(c=>c.spotId).filter(Boolean)).size)}</span><span><b>${Math.round(rel/r.length*100)} %</b>pušteno</span></div>`;
-  h+=`<button class="btn qb" data-a="quick-blank"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Bio sam, bez ulova</button>`;
+  if(!SESS)h+=sessCard();
   {let lb=0,sn=0;try{lb=+localStorage.getItem('af_lastbk')||0;sn=+localStorage.getItem('af_bksnooze')||0}catch(e){}
    const first=Math.min(...catches.map(c=>c.ts||Date.now()),Date.now());
    if(catches.length>=3&&Date.now()-sn>7*864e5&&(lb?Date.now()-lb>30*864e5:Date.now()-first>7*864e5))
@@ -420,28 +433,29 @@ function catchRow(c,act){{
 
 /* Više ulova s iste slike prikazuje se kao jedna sažeta kartica koja se otvara */
 const GOPEN=new Set();
-const gk=c=>c.blank?null:(c.trip||c.group||null);
+const gk=c=>c.blank?(c.sess&&c.trip||null):(c.trip||c.group||null);
 const gsort=(a,b)=>(a.ts||0)-(b.ts||0)||String(a.group||'').localeCompare(String(b.group||''))||((a.pin&&a.pin.n)||0)-((b.pin&&b.pin.n)||0);
 function listRows(list,act){const cnt={};list.forEach(c=>{const k=gk(c);if(k)cnt[k]=(cnt[k]||0)+1});const done=new Set();
   return list.map(c=>{const k=gk(c);if(!k||cnt[k]<2)return catchRow(c,act);if(done.has(k))return'';done.add(k);
     return groupRow(list.filter(x=>gk(x)===k).sort(gsort),act)}).join('')}
 function grpSum(g){const by={};g.forEach(x=>{const k=x.species||'Nepoznato';by[k]=(by[k]||0)+1});return Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,n])=>(n>1?n+'× ':'')+k).join(', ')}
-function groupSheet(gid){const g=catches.filter(x=>gk(x)===gid).sort(gsort);if(!g.length)return;
-  if(g.length===1){catchForm(g[0]);return}
-  const c=g[0],u=pic(c.photo),rel=g.filter(x=>x.released).length,phs=[...new Set(g.map(x=>x.photo).filter(Boolean))];
+function groupSheet(gid){const all=catches.filter(x=>gk(x)===gid).sort(gsort);if(!all.length)return;
+  if(all.length===1){catchForm(all[0]);return}
+  const g=all.filter(x=>!x.blank),T=tripInfo(all),c=g[0]||all[0],u=pic(c.photo),rel=g.filter(x=>x.released).length,phs=[...new Set(g.map(x=>x.photo).filter(Boolean))];
   const kg=g.reduce((t,x)=>t+(+x.kg||0),0);
   pending={photo:c.photo,pins:[],edit:true,cur:c,gview:gid};
   const pins=g.map((x,i)=>x.pin?`<span class="fpin" style="left:${x.pin.x}%;top:${x.pin.y}%">${x.pin.n||i+1}</span>`:'').join('');
-  openSheet(`<div class="phead"><h2 id="ptitle">${g.length} ulova</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
+  openSheet(`<div class="phead"><h2 id="ptitle">${g.length?g.length+(g.length===1?' ulov':' ulova'):'Izlazak bez ulova'}</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
   ${phs.length>1?`<div class="gstrip">${phs.map(ph=>{const t=thumb(ph);return t?`<img src="${t}" alt="">`:''}).join('')}</div>`:c.photo?`<div class="phbox" id="gph"><div class="phin"><img id="gimg" src="${u||''}" alt="Fotka ulova" style="cursor:default">${pins}</div></div>`:''}
-  <div class="card" style="margin-bottom:10px"><b style="font-size:17px">${esc(grpSum(g))}</b>
-    <div class="lbl" style="margin-top:4px">${esc([spotName(c.spotId),fmtDate(c.at),c.tech,c.bait].filter(Boolean).join(' · '))}</div>
+  <div class="card" style="margin-bottom:10px"><b style="font-size:17px">${g.length?esc(grpSum(g)):'Bez ulova'}</b>
+    <div class="lbl" style="margin-top:4px">${esc([T.route,T.time,c.tech,c.bait].filter(Boolean).join(' · '))}</div>
+    ${T.segs.length>1?`<div class="segs">${T.segs.map(z=>`<div><span>${esc(spotName(z.spotId)||'Bez pozicije')}</span><span class="lbl">${hm(z.start)}–${hm(z.end)} · ${z.n?z.n+(z.n===1?' ulov':' ulova'):'bez ulova'}</span></div>`).join('')}</div>`:''}
     <div class="tags" style="margin-top:6px">${kg?`<span class="tag">Ukupno ${fx(kg,2)} kg</span>`:''}${rel?`<span class="tag g">Pušteno ${rel===g.length?'sve':rel+' od '+g.length}</span>`:''}${c.moonIn?'<span class="tag">±3 mjesec</span>':''}</div></div>
   <div class="card" style="margin-bottom:10px"><div class="lbl" style="margin-bottom:4px">Uvjeti u trenutku ulova</div><div style="font-size:14px">${esc(condTxt(c,true))}</div></div>
   <div id="ccharts" style="margin-bottom:14px"></div>
-  <div class="sec" style="margin-top:4px">Ribe na fotki</div><div class="list" style="margin-top:0">${g.map(x=>catchRow(x)).join('')}</div>
+  ${g.length?`<div class="sec" style="margin-top:4px">Ribe</div><div class="list" style="margin-top:0">${g.map(x=>catchRow(x)).join('')}</div>`:''}
   <div class="lbl" style="margin:6px 0 12px">Dodirni ribu da je urediš (vrsta, težina, pušten).${phs.length>1?' Ulovi su spojeni u jedan izlazak; uvjeti i krivulje su za prvi ulov.':''}</div>
-  <div class="after"><div class="acts"><button class="btn" data-a="trip-pick:${esc(c.id)}">Dodaj ili makni ulove iz izlaska</button><button class="btn" data-a="share-catch:${esc(c.id)}">Slika za Instagram</button></div></div>`);
+  <div class="after"><div class="acts">${g.length?`<button class="btn" data-a="trip-pick:${esc(c.id)}">Dodaj ili makni ulove iz izlaska</button><button class="btn" data-a="share-catch:${esc(c.id)}">Slika za Instagram</button>`:''}<button class="btn" data-a="trip-del:${esc(gid)}" style="color:#e06464">Obriši cijeli izlazak</button></div></div>`);
   if(c.photo&&!u)getP(c.photo).then(b=>{const im=$('#gimg');if(b&&im)im.src=pic(c.photo)||URL.createObjectURL(b)});
   if(c.ts)catchCharts(c)}
 let TP=null;
@@ -465,17 +479,19 @@ async function tripSave(){if(!TP)return;const {U,sel}=TP;const c=catches.find(x=
   for(const x of catches.filter(y=>ids.has(y.id)&&y.trip!==tid))await put('c',{...x,trip:tid});
   for(const x of catches.filter(y=>y.trip===tid&&!ids.has(y.id))){const {trip,...r}=x;await put('c',r)}
   TP=null;closeSheet();groupSheet(tid)}
-function groupRow(g,act){const c=g[0],u=thumb(c.photo);const pc=u?`<img src="${u}" alt="" decoding="async">`:FISHSVG;
-  const by={};g.forEach(x=>{const k=x.species||'Nepoznato';by[k]=(by[k]||0)+1});
-  const sum=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,n])=>(n>1?n+'× ':'')+k).join(', ');
-  const rel=g.filter(x=>x.released).length,gid=esc(gk(c)),open=false;
-  return `<div class="grp${open?' open':''}" data-g="${gid}"><button class="row grow" data-a="grp-open:${gid}"><div class="ic">${pc}<span class="gcnt">${g.length}</span></div><div class="mid">
-    <div class="top"><b>${g.length} ulova</b><span class="gchev" aria-hidden="true"></span></div>
-    <div class="gsum">${esc(sum)}</div>
-    <div class="sub">${c.ts?mglyph(c.ts):''}<span style="overflow:hidden;text-overflow:ellipsis">${esc([spotName(c.spotId),fmtDate(c.at),c.tech].filter(Boolean).join(' · '))}</span></div>
-    ${rel||c.moonIn?`<div class="tags">${rel?`<span class="tag g">Pušteno ${rel===g.length?'sve':rel+' od '+g.length}</span>`:''}${c.moonIn?'<span class="tag">±3 mjesec</span>':''}</div>`:''}
-    <div class="cond">${esc(condTxt(c))}</div></div></button>
-    <div class="gitems">${g.map(x=>catchRow(x,act)).join('')}</div></div>`}
+function tripInfo(g){const segs=[],S=x=>x.segS||x.ts,E=x=>x.segE||x.end||x.ts;g.slice().sort((a,b)=>S(a)-S(b)||a.ts-b.ts).forEach(x=>{const l=segs[segs.length-1];if(l&&l.spotId===x.spotId){l.end=Math.max(l.end,E(x));l.start=Math.min(l.start,S(x));if(!x.blank)l.n++}else segs.push({spotId:x.spotId,start:S(x),end:E(x),n:x.blank?0:1})});
+  const st=Math.min(...g.map(x=>S(x)||Infinity)),en=Math.max(...g.map(x=>E(x)||0));
+  const route=[...new Set(segs.map(z=>spotName(z.spotId)||'Bez pozicije'))].join(' → ');
+  return {segs,st,en,route,time:fmtDate(localAt(st))+(en-st>=9e5?'–'+hm(en):'')}}
+function groupRow(g,act){const fish=g.filter(x=>!x.blank),c=fish[0]||g[0],u=thumb(c.photo);const pc=u?`<img src="${u}" alt="" decoding="async">`:FISHSVG;
+  const sum=fish.length?grpSum(fish):'';const T=tripInfo(g),tgt=(g.find(x=>x.target)||{}).target;
+  const rel=fish.filter(x=>x.released).length,gid=esc(gk(c));
+  return `<div class="grp" data-g="${gid}"><button class="row grow" data-a="grp-open:${gid}"><div class="ic">${pc}${fish.length?`<span class="gcnt">${fish.length}</span>`:''}</div><div class="mid">
+    <div class="top"><b>${fish.length?fish.length+(fish.length===1?' ulov':' ulova'):'Bez ulova'+(tgt?' · '+esc(fLbl(tgt)):'')}</b><span class="gchev" aria-hidden="true"></span></div>
+    ${sum?`<div class="gsum">${esc(sum)}</div>`:''}
+    <div class="sub">${c.ts?mglyph(c.ts):''}<span style="overflow:hidden;text-overflow:ellipsis">${esc([T.route,T.time,c.tech].filter(Boolean).join(' · '))}</span></div>
+    ${rel||c.moonIn?`<div class="tags">${rel?`<span class="tag g">Pušteno ${rel===fish.length?'sve':rel+' od '+fish.length}</span>`:''}${c.moonIn?'<span class="tag">±3 mjesec</span>':''}</div>`:''}
+    <div class="cond">${esc(condTxt(c))}</div></div></button></div>`}
 let uloviMode='karta';try{uloviMode=localStorage.getItem('af_ulmode')||'karta'}catch(e){}
 function uloviView(){
   const seg=`<div class="seg2">${[['karta','Karta'],['stat','Statistika']].map(([k,l])=>`<button class="${k===uloviMode?'on':''}" data-a="ulmode:${k}">${l}</button>`).join('')}</div>`;
@@ -906,7 +922,7 @@ const outKey=()=>catches.reduce((a,c)=>a+(c.ts||0)%9973+(c.cond?1:0)+(c.trip?2:0
 function outings(){if(OUTC&&OUTC.n===catches.length&&OUTC.k===outKey())return OUTC.O;
   const L=catches.filter(c=>c.ts).sort((a,b)=>a.ts-b.ts),O=[],byK={};
   for(const c of L){if(c.blank){O.push({ts:c.ts,spot:c.spotId,tech:c.tech,rep:c,fish:[],target:c.target||null});continue}
-    const k=gk(c);let o=k&&byK[k];
+    const k=gk(c)&&(c.sess?gk(c)+'|'+(c.spotId||''):gk(c));let o=k&&byK[k];
     if(!o)for(let i=O.length-1;i>=0;i--){const z=O[i];if(c.ts-(z.last||z.ts)>4*36e5)break;if(z.fish.length&&z.spot===c.spotId){o=z;break}}
     if(!o){o={ts:c.ts,spot:c.spotId,tech:c.tech,rep:c,fish:[],last:c.ts};O.push(o)}
     o.fish.push(c);o.last=Math.max(o.last||0,c.ts);if(k)byK[k]=o;if(!o.rep.cond&&c.cond)o.rep=c}
@@ -1078,6 +1094,75 @@ async function shareCatch(id){
   o.innerHTML=`<div class="wfh"><b style="flex:1;font-weight:600">Slika za Instagram</b><button class="x" data-a="sh-x" aria-label="Zatvori">${X}</button></div><div class="shimg"><img src="${URL.createObjectURL(blob)}" alt="Slika ulova"></div><div class="chips" style="justify-content:center;padding:4px 12px 0">${SHLOGO.map(([k,l])=>`<button class="chip${k===shLogo?' on':''}" data-a="sh-logo:${k}">${l}</button>`).join('')}</div><div class="shacts"><button class="btn big pri" data-a="sh-go">Podijeli</button><button class="btn" data-a="sh-save">Spremi</button></div>${sp&&sp.secret?'<div class="lbl" style="text-align:center;padding:0 16px 10px">Pozicija je tajna, pa njen naziv nije na slici.</div>':''}`;
 }
 function toast(html,ms){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.append(t)}clearTimeout(t._t);if(!html){t.classList.remove('on');return}t.innerHTML=html;t.classList.add('on');t._t=setTimeout(()=>t.classList.remove('on'),ms||5000)}
+
+// ===== Izlazak u tijeku: Krećem na ribe -> Mijenjam poziciju -> Gotovo =====
+let SESS=null;try{SESS=JSON.parse(localStorage.getItem('af_sess')||'null')}catch(e){}
+const sessSave=()=>{try{SESS?localStorage.setItem('af_sess',JSON.stringify(SESS)):localStorage.removeItem('af_sess')}catch(e){}};
+const sessSeg=()=>SESS&&SESS.segs[SESS.segs.length-1];
+const durTxt=ms=>{const m=Math.max(0,Math.round(ms/6e4)),h=Math.floor(m/60);return h?h+' h '+(m%60)+' min':m+' min'};
+function sessCard(){if(!SESS)return `<button class="btn big pri sstart" data-a="sess-pick:start"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Krećem na ribe</button>
+  <button class="lnk qbl" data-a="quick-blank">Bio sam, bez ulova (upiši naknadno)</button>`;
+  const z=sessSeg(),prev=SESS.segs.slice(0,-1).map(x=>spotName(x.spotId)||'Bez pozicije'),n=catches.filter(c=>c.trip===SESS.id&&!c.blank).length;
+  return `<div class="card sess"><div class="sesst"><span class="sdot"></span><b>Na ribama · <span id="sdur">${durTxt(Date.now()-SESS.start)}</span></b>${n?`<span class="tag g">${n} ${n===1?'ulov':'ulova'}</span>`:''}</div>
+  <div class="lbl">${esc(spotName(z.spotId)||'Bez pozicije')} (od ${hm(z.start)})${prev.length?' · prije: '+esc(prev.join(', ')):''}${SESS.target?' · ciljaš: '+esc(fLbl(SESS.target)):''}</div>
+  <div class="sessb"><button class="btn pri" data-a="new-catch">+ Ulov</button><button class="btn" data-a="sess-pick:move">Mijenjam poziciju</button><button class="btn" data-a="sess-end">Gotovo</button></div></div>`}
+function sessBar(){let b=$('#sessbar');if(!SESS||tab==='log'){if(b)b.remove();return}
+  if(!b){b=document.createElement('button');b.id='sessbar';b.dataset.a='tab:log';document.body.append(b)}
+  const z=sessSeg();b.innerHTML=`<span class="sdot"></span>Na ribama · ${durTxt(Date.now()-SESS.start)} · ${esc(spotName(z.spotId)||'Bez pozicije')}`}
+setInterval(()=>{if(!SESS)return;const d=$('#sdur');if(d)d.textContent=durTxt(Date.now()-SESS.start);sessBar()},30000);
+function sessPick(mode){const mv=mode==='move';
+  const list=[...spots].filter(s=>!mv||s.id!==sessSeg().spotId);
+  openSheet(`<div class="phead"><h2 id="ptitle">${mv?'Nova pozicija':'Gdje si?'}</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
+  <div class="lbl" id="spick" style="margin-bottom:10px">Tražim tvoju lokaciju…</div>
+  ${mv?'':`<div class="f"><span class="l">Koju ribu ciljaš</span>${chips('stgt',['Bilo što',...fishOrder().slice(0,9)],'Bilo što',false)}</div>`}
+  <div class="list" id="splist" style="margin-top:0">${list.map(s=>`<button class="row" data-a="sess-go:${esc(s.id)}" data-sid="${esc(s.id)}"><div class="mid"><div class="top"><b>${esc(s.name)}</b><span class="num"></span></div></div></button>`).join('')}
+  <button class="row" data-a="sess-go:"><div class="mid"><div class="top"><b>Bez pozicije</b></div><div class="sub"><span>Ne veže se uz spremljenu poziciju</span></div></div></button></div>`);
+  pending={sesspick:mode};
+  const h0=$('#spick');
+  if(!navigator.geolocation){h0.textContent='Odaberi poziciju.';return}
+  navigator.geolocation.getCurrentPosition(p=>{const L=$('#splist');if(!L)return;
+    const rows=[...L.querySelectorAll('[data-sid]')],d={};rows.forEach(r=>{const s=spots.find(x=>x.id===r.dataset.sid);d[r.dataset.sid]=s&&s.lat!=null?dist(p.coords.latitude,p.coords.longitude,s.lat,s.lng):1e9;
+      r.querySelector('.num').textContent=d[r.dataset.sid]<1e9?fmtDist(d[r.dataset.sid]):''});
+    rows.sort((a,b)=>d[a.dataset.sid]-d[b.dataset.sid]).forEach(r=>L.insertBefore(r,L.lastElementChild));
+    const f=rows[0],h=$('#spick');if(!h)return;if(f&&d[f.dataset.sid]<600){f.classList.add('near');h.textContent='Najbliža je istaknuta. Dodirni poziciju.'}else h.textContent='Nijedna spremljena pozicija nije blizu. Odaberi ili „Bez pozicije”.'},
+    ()=>{const h=$('#spick');if(h)h.textContent='Odaberi poziciju.'},{enableHighAccuracy:true,timeout:8000,maximumAge:60000})}
+async function sessGo(spotId){const mode=pending&&pending.sesspick,now=Date.now();
+  if(mode==='move'&&SESS){sessSeg().end=now;SESS.segs.push({spotId,start:now});SESS.seen=now;sessSave();closeSheet();render();toast('Nova pozicija: '+esc(spotName(spotId)||'bez pozicije'));return}
+  const tg=getChips('stgt')[0];SESS={id:'t'+newId(),start:now,seen:now,segs:[{spotId,start:now}],target:tg&&tg!=='Bilo što'?canonFish(tg):''};
+  sessSave();closeSheet();tab='log';render();window.scrollTo(0,0);
+  const o=rogi('Rogi, ribaru!','');
+  try{const sp=spots.find(x=>x.id===spotId);const c={ts:now,spotId,lat:sp&&sp.lat!=null?sp.lat:LOC.lat,lng:sp&&sp.lat!=null?sp.lng:LOC.lng};
+    const k=await Promise.race([getConditions(c),new Promise(r=>setTimeout(()=>r(null),1500))]);
+    if(k){const pr=[];if(k.tide&&k.tide.next)pr.push((k.tide.next.hi?'Plima ':'Oseka ')+hm(k.tide.next.t));if(k.wind)pr.push(windName(k.wind.dir).replace(/^./,x=>x.toUpperCase())+' '+Math.round(k.wind.kmh)+' km/h');if(k.sst!=null)pr.push('more '+fx(k.sst,1)+' °C');
+      if(pr.length&&o.isConnected){const sp2=document.createElement('span');sp2.textContent=pr.join(' · ');o.append(sp2)}}}catch(e){}}
+async function sessEnd(endAt){if(!SESS)return;const S=SESS,end=Math.min(endAt||Date.now(),Date.now());sessSeg().end=Math.max(end,sessSeg().start);
+  const mine=catches.filter(c=>c.trip===S.id&&!c.blank);
+  for(const z of S.segs){if(z.end-z.start<5*6e4&&S.segs.length>1)continue;
+    const inz=mine.filter(c=>c.spotId===z.spotId&&c.ts>=z.start-6e4&&c.ts<=z.end+6e4);
+    if(inz.length){for(const c of inz)await put('c',{...catches.find(x=>x.id===c.id)||c,segS:z.start,segE:z.end});continue}
+    const m=moon(z.start);await put('c',{id:newId(),blank:true,sess:1,trip:S.id,at:localAt(z.start),ts:z.start,end:z.end,spotId:z.spotId,target:S.target||'',tech:'',bait:'',note:'',moonIn:m.inWin,moonIll:m.ill})}
+  SESS=null;sessSave();closeSheet();render();fillConditions();
+  if(mine.length)rogi(grpSum(mine)+' u '+durTxt(end-S.start)+'. Rogi!','');
+  else rogi('Nije danas.','Još samo jedan zabačaj… sutra.')}
+function rogi(big,small){const o=document.createElement('div');o.className='rogi';o.setAttribute('role','status');
+  o.innerHTML=`<img src="logo-round.webp" alt=""><b>${esc(big)}</b>${small?`<span>${esc(small)}</span>`:''}`;document.body.append(o);
+  try{navigator.vibrate&&navigator.vibrate([60,40,90])}catch(e){}
+  const close=()=>{o.classList.add('out');setTimeout(()=>o.remove(),300)};o.onclick=close;setTimeout(close,2600);return o}
+// povratak u aplikaciju: zaboravljeni izlazak ili promjena pozicije
+function sessCheck(){if(!SESS)return;const now=Date.now(),seen=SESS.seen||SESS.start;
+  if(now-seen>3*36e5){const last=Math.max(seen,...catches.filter(c=>c.trip===SESS.id&&!c.blank).map(c=>c.ts));
+    openSheet(`<div class="phead"><h2 id="ptitle">Još si na ribama?</h2><button class="x" data-a="sess-still" aria-label="Zatvori">${X}</button></div>
+    <div class="lbl" style="margin-bottom:14px">Izlazak je počeo ${esc(fmtDate(localAt(SESS.start)))}. Aplikaciju nisi otvarao od ${hm(seen)}.</div>
+    <button class="btn big pri" data-a="sess-endat:${last}" style="width:100%;margin-bottom:10px">Završio sam oko ${hm(last)}</button>
+    <button class="btn big" data-a="sess-still" style="width:100%">Još sam na ribama</button>`);return}
+  SESS.seen=now;sessSave();
+  if(!navigator.geolocation||!spots.some(s=>s.lat!=null))return;
+  navigator.geolocation.getCurrentPosition(p=>{if(!SESS)return;const z=sessSeg(),cur=spots.find(x=>x.id===z.spotId);
+    let best=null,bd=600;spots.forEach(s=>{if(s.lat==null)return;const d=dist(p.coords.latitude,p.coords.longitude,s.lat,s.lng);if(d<bd){bd=d;best=s}});
+    const far=cur&&cur.lat!=null?dist(p.coords.latitude,p.coords.longitude,cur.lat,cur.lng)>500:true;
+    if(best&&best.id!==z.spotId&&far)toast(`Jesi li sad na ${esc(best.name)}? <button data-a="sess-to:${esc(best.id)}">Promijeni</button>`,9000)},()=>{},{enableHighAccuracy:true,timeout:8000,maximumAge:120000})}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sessCheck();else if(SESS){SESS.seen=Date.now();sessSave()}});
+setTimeout(sessCheck,1500);
 function quickBlank(){const now=Date.now(),st=Math.floor((now-2*36e5)/9e5)*9e5;
   catchForm({id:null,blank:true,at:localAt(st),end:Math.floor(now/9e5)*9e5,tech:''})}
 const curMode=()=>{try{return localStorage.getItem('af_mode')||'auto'}catch(e){return 'auto'}};
@@ -1129,8 +1214,8 @@ function closeSheet(){const bk=pending&&pending.back;if(fmap){fmap.remove();fmap
   if(bk&&catches.some(x=>gk(x)===bk))groupSheet(bk)}
 
 function catchForm(c){
-  c=c||{id:null,at:localNow(),released:false,tech:'Spinning'};
-  pending={photo:c.photo||null,pins:[],edit:!!c.id,cur:c};
+  c=c||{id:null,at:localNow(),released:false,tech:'Spinning',...(SESS?{spotId:sessSeg().spotId,sessNew:1}:{})};
+  pending={photo:c.photo||null,pins:[],edit:!!c.id,cur:c,sess:c.sessNew&&SESS?SESS.id:null};
   const spOpts='<option value="">Bez pozicije</option><option value="__new">+ Nova pozicija</option>'+[...spots].sort((a,b)=>a.name.localeCompare(b.name,'hr')).map(s=>`<option value="${esc(s.id)}"${s.id===c.spotId?' selected':''}>${esc(s.name)}</option>`).join('');
   openSheet(`<div class="phead"><h2 id="ptitle">${c.id?'Uredi unos':c.blank?'Izlazak bez ulova':'Novi ulov'}</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
   ${tgl('blank',!!c.blank,'Izlazak bez ulova','Upiši i prazne dane, zbog statistike')}
@@ -1763,7 +1848,7 @@ async function saveCatch(id){
   if(!blank&&!id&&pending&&pending.pins.length){
     if(pending.pins.some(p=>!String(p.species||'').trim())){$('#ferr').textContent='Upiši vrstu za svaku označenu ribu.';return}
     const bt0=$('#bait').value.trim().replace(/\s+/g,' '),bk0=baits().find(x=>x.toLowerCase()===bt0.toLowerCase());
-    const gid='g'+newId(),base={blank:false,at,ts:isFinite(t)?t:Date.now(),spotId:SPID,tech:getChips('tech')[0]||'',bait:bk0||bt0,note:$('#nt').value.trim(),moonIn:moon(t).inWin,moonIll:moon(t).ill,released:isOn('rel'),photo:pending.photo,group:gid};
+    const gid='g'+newId(),base={blank:false,at,ts:isFinite(t)?t:Date.now(),spotId:SPID,tech:getChips('tech')[0]||'',bait:bk0||bt0,...(pending.sess?{trip:pending.sess,sess:1}:{}),note:$('#nt').value.trim(),moonIn:moon(t).inWin,moonIll:moon(t).ill,released:isOn('rel'),photo:pending.photo,group:gid};
     try{await saveSp();for(let i=0;i<pending.pins.length;i++){const p=pending.pins[i];const spn=canonFish(p.species);rememberFish(spn);await put('c',{...base,id:newId(),species:spn,kg:num(p.kg),cm:num(p.cm),pin:{x:p.x,y:p.y,n:i+1}})}closeSheet();fillConditions()}
     catch(e){$('#ferr').textContent='Spremanje nije uspjelo. Pokušaj ponovno.'}
     return;
@@ -1772,6 +1857,7 @@ async function saveCatch(id){
   const keep=pending&&pending.cur&&pending.cur.group?{group:pending.cur.group,pin:pending.cur.pin}:{};void old;
   if(old.cond&&old.at===at&&old.spotId===SPID)keep.cond=old.cond;if(old.trip)keep.trip=old.trip;
   const bt=$('#bait').value.trim().replace(/\s+/g,' '),bk=baits().find(x=>x.toLowerCase()===bt.toLowerCase());
+  if(!id&&pending&&pending.sess&&!blank){keep.trip=pending.sess;keep.sess=1}
   const c={...keep,id:id||newId(),blank,at,ts:isFinite(t)?t:Date.now(),spotId:SPID,tech:getChips('tech')[0]||'',bait:bk||bt,note:$('#nt').value.trim(),moonIn:moon(t).inWin,moonIll:moon(t).ill};
   if(blank){const et=$('#endt').value;if(et&&isFinite(t)){const [hh,mm]=et.split(':').map(Number);const e=new Date(t);e.setHours(hh,mm,0,0);if(e.getTime()<=t)e.setDate(e.getDate()+1);
       if(e.getTime()-t>24*36e5){$('#ferr').textContent='Izlazak ne može trajati dulje od 24 sata.';return}c.end=e.getTime()}
@@ -1841,6 +1927,13 @@ document.addEventListener('click',async e=>{
   else if(a==='ns-use'){$('#spot').value=v;closeNewSpot();const h=$('#spoth');if(h)h.textContent=''}
   else if(a==='share-catch')shareCatch(v);
   else if(a==='grp-open')groupSheet(v);
+  else if(a==='sess-pick')sessPick(v);
+  else if(a==='sess-go')sessGo(v||'');
+  else if(a==='sess-to'){if(SESS){pending={sesspick:'move'};sessGo(v);toast('')}}
+  else if(a==='sess-end'){if(confirm('Završiti izlazak?'))sessEnd()}
+  else if(a==='sess-endat')sessEnd(+v);
+  else if(a==='sess-still'){if(SESS){SESS.seen=Date.now();sessSave()}closeSheet()}
+  else if(a==='trip-del'){const L=catches.filter(x=>gk(x)===v);if(L.length&&confirm('Obrisati cijeli izlazak ('+L.length+' unosa)? Ovo se ne može poništiti.')){for(const x of L)await del('c',x.id);catches=catches.filter(x=>gk(x)!==v);closeSheet();render()}}
   else if(a==='bait-pick'){const i=$('#bait');if(i){const on=b.classList.contains('on');i.value=on?'':b.dataset.v;b.parentElement.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',!on&&x===b))}}
   else if(a==='trip-pick')tripPick(v);
   else if(a==='trip-tg'){if(!TP)return;const k=b.dataset.a.slice(8);if(TP.sel.has(k))TP.sel.delete(k);else TP.sel.add(k);b.classList.toggle('on',TP.sel.has(k))}
