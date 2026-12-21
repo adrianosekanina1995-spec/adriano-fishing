@@ -40,9 +40,16 @@ jobs:
               def __init__(s,m):super().__init__();s.m=m
               def forward(s,x):
                   o=s.m(x);return o[0],o[1]
-          import torch.onnx.symbolic_opset11 as s11
-          from torch.onnx import register_custom_op_symbolic
-          register_custom_op_symbolic('aten::_upsample_bicubic2d_aa', s11.upsample_bicubic2d, 17)
+          from torch.onnx import register_custom_op_symbolic, symbolic_helper as sh
+          def bic(g, inp, output_size, align_corners, sh_, sw_):
+              sz=sh._maybe_get_const(output_size,'is')
+              shape=g.op('Shape',inp)
+              nc=g.op('Slice',shape,g.op('Constant',value_t=torch.tensor([0])),g.op('Constant',value_t=torch.tensor([2])))
+              hw=g.op('Constant',value_t=torch.tensor(list(sz),dtype=torch.int64)) if isinstance(sz,(list,tuple)) else g.op('Cast',output_size,to_i=7)
+              full=g.op('Concat',nc,hw,axis_i=0)
+              e=g.op('Constant',value_t=torch.tensor([],dtype=torch.float32))
+              return g.op('Resize',inp,e,e,full,mode_s='cubic',coordinate_transformation_mode_s='half_pixel',cubic_coeff_a_f=-0.75)
+          register_custom_op_symbolic('aten::_upsample_bicubic2d_aa', bic, 17)
           torch.onnx.export(m,(x,),'fishial.onnx',input_names=['input'],output_names=['emb','logits'],opset_version=17,dynamo=False)
           print('onnx MB',os.path.getsize('fishial.onnx')/1e6)
           from onnxruntime.quantization import quantize_dynamic,QuantType
