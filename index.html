@@ -157,7 +157,7 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 .tg[aria-pressed=true] .sw{background:#2FA97A;justify-content:flex-end}
 .photo{width:100%;aspect-ratio:16/9;border-radius:16px;border:1px dashed #2E4658;background:var(--sf);display:flex;align-items:center;justify-content:center;color:var(--mu);font-weight:500;overflow:hidden;margin-bottom:14px;position:relative}
 .photo img{width:100%;height:100%;object-fit:cover}
-.photo input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.photo{cursor:pointer}.vhid{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);border:0;opacity:0}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
 .coords{font:600 13px Inter,sans-serif;color:var(--ok)}
 .err{color:var(--bad)}
@@ -1429,7 +1429,7 @@ async function mlRun0(user){const P=pending;if(!P||!P.photo||P.edit)return;const
   catch(e){if(!gone()){setTimeout(spRun,0);P.det={st:'err',msg:e&&e.message&&e.message.length<40?e.message:'greška'};mlHintUpd()}}}
 function renderPhoto(){
   const w=$('#phwrap');if(!w||!pending)return;
-  if(!pending.photo){w.innerHTML='<label class="photo" id="ph"><span id="phl">Dodaj fotku ulova</span><input type="file" accept="image/*" id="file" aria-label="Fotka ulova"></label>';renderFishList();return}
+  if(!pending.photo){w.innerHTML='<input type="file" accept="image/*" id="file" class="vhid" aria-label="Fotka ulova"><label class="photo" id="ph" for="file"><span id="phl">Dodaj fotku ulova</span></label>';renderFishList();return}
   const u=pic(pending.photo);let pins='',hint;
   if(pending.edit){const c=pending.cur;const grp=c.group?catches.filter(x=>x.group===c.group&&x.pin):[];
     pins=grp.map(x=>`<span class="fpin${x.id===c.id?' cur':''}" style="left:${x.pin.x}%;top:${x.pin.y}%">${x.pin.n}</span>`).join('');
@@ -1437,7 +1437,7 @@ function renderPhoto(){
   else{pins=pending.pins.map((p,i)=>`<span class="fpin${i===pending.ap&&pending.pins.length>1?' cur':''}${p.b?' auto':''}" style="left:${p.x}%;top:${p.y}%">${i+1}</span>`).join('');
     hint=mlHint()}
   w.innerHTML=`<div class="phbox"><div class="phin" id="ph">${u?`<img src="${u}" alt="Fotka ulova" id="phimg">`:'<span class="lbl" style="padding:40px;display:block">Učitavam fotku…</span>'}${pins}</div></div>
-  <div class="phbar"><span class="lbl" id="phhint">${hint}</span><label class="btn">Promijeni fotku<input type="file" accept="image/*" id="file" class="hide"></label></div>`;
+  <div class="phbar"><span class="lbl" id="phhint">${hint}</span><input type="file" accept="image/*" id="file" class="vhid"><label class="btn" for="file">Promijeni fotku</label></div>`;
   const im=$('#phimg');if(im&&!pending.ar){const f=()=>{if(im.naturalWidth&&pending){pending.ar=im.naturalHeight/im.naturalWidth;renderFishList()}};if(im.complete)f();else im.onload=f}
   renderFishList();
 }
@@ -2192,6 +2192,7 @@ document.addEventListener('dragstart',e=>{if(e.target.tagName==='IMG')e.preventD
 document.addEventListener('selectstart',e=>{if(!e.target.closest||!e.target.closest('input,textarea'))e.preventDefault()});
 render();
 if(/FBAN|FBAV|FB_IAB|Instagram|Messenger|; wv\)/.test(navigator.userAgent))setTimeout(()=>toast('Aplikacija je otvorena unutar druge aplikacije (Facebook, Instagram…). Fotke, kamera i GPS ovdje često ne rade. Otvori je u Chromeu: ⋮ → Otvori u pregledniku.',14000),1500);
+else if(/MiuiBrowser|XiaoMi\/|HeyTapBrowser|VivoBrowser/.test(navigator.userAgent))setTimeout(()=>toast('Otvoreno je u pregledniku proizvođača mobitela. U njemu dodavanje fotki često ne radi. Otvori aplikaciju u Chromeu pa je odande dodaj na zaslon.',14000),1500);
 (async()=>{
   try{idb=await openDb();catches=await all('c');spots=await all('s');
     for(const c of catches.filter(x=>x.tech==='Lignjolov')){c.tech='Eging';await tx('c','readwrite',o=>o.put(c))}
