@@ -883,7 +883,7 @@ function bars(obj){
 
 // ===== Uvidi: kad ti najbolje ide (po izlascima, ne po broju riba) =====
 let insSp='';try{insSp=localStorage.getItem('af_inssp')||''}catch(e){}
-const FN={tide:'Plima',dob:'Doba dana',ws:'Vjetar',wd:'Smjer vjetra',prs:'Tlak',sst:'More',mill:'Mjesec',sez:'Sezona',spot:'Pozicija',tech:'Tehnika'};
+const FN={tide:'Plima',dob:'Doba dana',ws:'Vjetar',wd:'Smjer vjetra',prs:'Tlak',sst:'More',mill:'Mjesec',sez:'Sezona',spot:'Pozicija',tech:'Tehnika',bait:'Mamac / varalica'};
 const FORD={tide:['Pred vrh plime','More raste','Pred oseku','More pada'],dob:['Zora','Dan','Sumrak','Noć'],ws:['Bez vjetra','Slab vjetar','Umjeren vjetar','Jak vjetar'],prs:['Tlak raste','Tlak stabilan','Tlak pada'],
   sst:['More ispod 12 °C','More 12–16 °C','More 16–20 °C','More iznad 20 °C'],mill:['Oko mlađaka','Pola mjeseca','Oko punog mjeseca'],sez:['Zima','Proljeće','Ljeto','Jesen']};
 const COND_KEYS=['tide','dob','ws','wd','prs','sst','mill'];
@@ -897,7 +897,8 @@ function facts(x){const f={};const cap=t=>t.replace(/^./,y=>y.toUpperCase());
   const mo=new Date(x.ts).getMonth();f.sez=mo<2||mo===11?'Zima':mo<5?'Proljeće':mo<8?'Ljeto':'Jesen';
   return f}
 let OUTC=null;
-function outings(){if(OUTC&&OUTC.n===catches.length&&OUTC.k===catches.reduce((a,c)=>a+(c.ts||0)%9973+(c.cond?1:0)+(c.trip?2:0)+(c.condH?3:0)+(c.end?5:0),0))return OUTC.O;
+const outKey=()=>catches.reduce((a,c)=>a+(c.ts||0)%9973+(c.cond?1:0)+(c.trip?2:0)+(c.condH?3:0)+(c.end?5:0)+String(c.bait||'').length*7+String(c.tech||'').length*11+String(c.species||'').length*13+String(c.spotId||'').length,0);
+function outings(){if(OUTC&&OUTC.n===catches.length&&OUTC.k===outKey())return OUTC.O;
   const L=catches.filter(c=>c.ts).sort((a,b)=>a.ts-b.ts),O=[],byK={};
   for(const c of L){if(c.blank){O.push({ts:c.ts,spot:c.spotId,tech:c.tech,rep:c,fish:[],target:c.target||null});continue}
     const k=gk(c);let o=k&&byK[k];
@@ -906,11 +907,13 @@ function outings(){if(OUTC&&OUTC.n===catches.length&&OUTC.k===catches.reduce((a,
     o.fish.push(c);o.last=Math.max(o.last||0,c.ts);if(k)byK[k]=o;if(!o.rep.cond&&c.cond)o.rep=c}
   O.forEach(o=>{const r=o.rep;o.f=facts({ts:r.ts,...(r.cond||{}),ill:r.moonIll});if(!r.cond)COND_KEYS.filter(k=>k!=='mill').forEach(k=>delete o.f[k]);
     o.f.spot=spotName(o.spot)||undefined;o.f.tech=o.tech||undefined;
+    const bn=t=>{t=String(t||'').trim().replace(/\s+/g,' ');return t?t[0].toUpperCase()+t.slice(1):''};
     // sve vrijednosti uvjeta kroz koje je izlazak prošao (prazni izlazak s trajanjem, ili više ulova u različito vrijeme)
     const src=o.fish.length?o.fish.filter(c=>c.cond).map(c=>({...c.cond,ts:c.ts,ill:c.moonIll})):(r.condH||[]).map(k=>({...k,ts:k.t}));
     o.fv={};for(const k of Object.keys(FN))o.fv[k]=new Set(o.f[k]!=null?[o.f[k]]:[]);
-    src.forEach(x=>{const f=facts(x);COND_KEYS.forEach(k=>{if(f[k]!=null)o.fv[k].add(f[k])})})});
-  OUTC={n:catches.length,k:catches.reduce((a,c)=>a+(c.ts||0)%9973+(c.cond?1:0)+(c.trip?2:0)+(c.condH?3:0)+(c.end?5:0),0),O};return O}
+    src.forEach(x=>{const f=facts(x);COND_KEYS.forEach(k=>{if(f[k]!=null)o.fv[k].add(f[k])})});
+    const bs=new Map();[r,...o.fish].forEach(c=>{const b=bn(c.bait);if(b&&!bs.has(b.toLowerCase()))bs.set(b.toLowerCase(),b)});o.fv.bait=new Set(bs.values())});
+  OUTC={n:catches.length,k:outKey(),O};return O}
 function lnC(n,k){let r=0;for(let i=1;i<=k;i++)r+=Math.log((n-k+i)/i);return r}
 function binTail(k,n,p,up){if(p<=0)return up?(k<=0?1:0):1;if(p>=1)return up?1:(k>=n?1:0);let s=0;for(let i=up?k:0;up?i<=n:i<=k;i++)s+=Math.exp(lnC(n,i)+i*Math.log(p)+(n-i)*Math.log(1-p));return Math.min(1,s)}
 function insight(S){const O=outings().filter(o=>!S||!o.target||o.target===S||o.fish.length);if(!O.length)return null;
@@ -970,7 +973,8 @@ async function tipsCompute(){const O=outings();if(O.length<5)return {why:'malo',
     if(w&&w.sp===o.sp&&o.t-w.to<=36e5){w.to=o.t;w.sc=Math.max(w.sc,o.sc);o.m.forEach(r=>{if(!w.m.some(q=>q.k===r.k&&q.v===r.v))w.m.push(r)})}
     else wins.push({sp:o.sp,from:o.t,to:o.t,sc:o.sc,m:[...o.m]})});
   wins.forEach(w=>{w.to+=36e5;w.m.sort((a,b)=>(b.st==='jak')-(a.st==='jak')||b.lift-a.lift);
-    const I=F[w.sp].I,bs=I.rows.filter(r=>r.k==='spot'&&r.t>=2&&r.s>=1).sort((a,b)=>b.r-a.r||b.s-a.s)[0];if(bs)w.spot=bs});
+    const I=F[w.sp].I,bs=I.rows.filter(r=>r.k==='spot'&&r.t>=2&&r.s>=1).sort((a,b)=>b.r-a.r||b.s-a.s)[0];if(bs)w.spot=bs;
+    const bb=I.rows.filter(r=>r.k==='bait'&&r.t>=2&&r.s>=2).sort((a,b)=>b.r-a.r||b.s-a.s)[0];if(bb)w.bait=bb});
   const day=t=>{const d0=new Date();d0.setHours(0,0,0,0);return Math.floor((t-d0)/864e5)};
   const best={};wins.forEach(w=>{const k=day(w.from)+'|'+w.sp;if(!best[k]||w.sc>best[k].sc)best[k]=w});
   return {wins:Object.values(best).filter(w=>w.to>now).sort((a,b)=>a.from-b.from||b.sc-a.sc),day}}
@@ -986,7 +990,7 @@ async function tipsRender(where){const el=$(where==='log'?'#tiplog':'#tipwx');if
   else if(R.why==='nema')b=`<div class="lbl">Iz ${R.n} izlazaka još se ne izdvaja nijedan uvjet dovoljno jasno za prijedlog. Upisuj i dalje, i prazne izlaske.</div>`;
   else if(R.why==='net')b=`<div class="lbl">Nema prognoze za usporedbu.</div>`;
   else if(!R.wins.length)b=`<div class="lbl">Idućih dana nema termina koji sliči tvojim najboljim izlascima.</div>`;
-  else b=R.wins.slice(0,5).map(w=>`<button class="tipw" data-a="ins-open:${esc(w.sp)}"><b>${winTxt(w,R.day)} · ${esc(fLbl(w.sp))}</b><span class="lbl">${esc(w.m.slice(0,3).map(r=>r.v).join(' · '))}${w.spot?' · najbolje ti je išlo: '+esc(w.spot.v)+' ('+w.spot.s+' od '+w.spot.t+')':''}</span></button>`).join('')+'<div class="lbl" style="margin-top:6px">Dodirni prijedlog za brojke na kojima se temelji.</div>';
+  else b=R.wins.slice(0,5).map(w=>`<button class="tipw" data-a="ins-open:${esc(w.sp)}"><b>${winTxt(w,R.day)} · ${esc(fLbl(w.sp))}</b><span class="lbl">${esc(w.m.slice(0,3).map(r=>r.v).join(' · '))}${w.spot?' · najbolje ti je išlo: '+esc(w.spot.v)+' ('+w.spot.s+' od '+w.spot.t+')':''}${w.bait?' · mamac: '+esc(w.bait.v)+' ('+w.bait.s+' od '+w.bait.t+')':''}</span></button>`).join('')+'<div class="lbl" style="margin-top:6px">Dodirni prijedlog za brojke na kojima se temelji.</div>';
   e2.innerHTML=`<div class="card tipb"><div class="ctit" style="margin-top:0">Prijedlozi iz tvojih ulova</div>${b}</div>`}
 function statsView(){
   if(!catches.length)return '<div class="empty"><b>Statistika čeka podatke</b>Nakon 20 do 30 unosa ovdje ćeš vidjeti koje pozicije, tehnike i mjesečeve faze stvarno donose ribu.</div>';
