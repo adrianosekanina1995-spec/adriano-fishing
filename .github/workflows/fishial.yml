@@ -1,0 +1,59 @@
+name: fishial
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/fishial.yml']
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q onnx onnxruntime numpy onnxscript
+      - run: |
+          mkdir -p out && cd out
+          curl -sSL -o cls.zip https://storage.googleapis.com/fishial-ml-resources/classification_model_v0.10.2.zip
+          unzip -q cls.zip -d cls && find cls -type f | head -50 && du -sh cls
+      - run: |
+          cd out
+          python - <<'P'
+          import torch, glob, json, numpy as np, os
+          f=[p for p in glob.glob('cls/**/*',recursive=True) if p.endswith(('.pt','.pth','.ts','.torchscript'))]
+          print('files',f)
+          m=torch.jit.load(f[0],map_location='cpu').eval()
+          print([n for n,_ in m.named_buffers()][:20])
+          x=torch.randn(1,3,154,434)
+          with torch.no_grad(): o=m(x)
+          print('out',[t.shape for t in (o if isinstance(o,(tuple,list)) else [o])])
+          meta={}
+          if hasattr(m,'class_mapping_json_bytes'):
+              meta=json.loads(bytes(m.class_mapping_json_bytes.cpu().tolist()).decode())
+          json.dump(meta,open('fishial_labels.json','w'),ensure_ascii=False)
+          print('labels',len(meta),list(meta.items())[:3])
+          for nm in ['natural_centroids','natural_labels','arcface_centroids']:
+              if hasattr(m,nm):
+                  a=getattr(m,nm).cpu().numpy();print(nm,a.shape,a.dtype)
+          class W(torch.nn.Module):
+              def __init__(s,m):super().__init__();s.m=m
+              def forward(s,x):
+                  o=s.m(x);return o[0],o[1]
+          torch.onnx.export(W(m),x,'fishial.onnx',input_names=['input'],output_names=['emb','logits'],opset_version=17,dynamo=False)
+          print('onnx MB',os.path.getsize('fishial.onnx')/1e6)
+          from onnxruntime.quantization import quantize_dynamic,QuantType
+          quantize_dynamic('fishial.onnx','fishial-int8.onnx',weight_type=QuantType.QUInt8)
+          print('int8 MB',os.path.getsize('fishial-int8.onnx')/1e6)
+          import onnxruntime as ort
+          for fn in ['fishial.onnx','fishial-int8.onnx']:
+              s=ort.InferenceSession(fn);r=s.run(None,{'input':x.numpy()})
+              print(fn,'maxdiff logits',float(np.abs(r[1]-o[1].numpy()).max()),'argmax same',int(r[1].argmax())==int(o[1].argmax()))
+          P
+          ls -la
+      - run: |
+          cd out && mkdir pub && cp fishial-int8.onnx fishial_labels.json pub/
+          if [ $(stat -c%s fishial.onnx) -lt 95000000 ]; then cp fishial.onnx pub/; fi
+          cd pub && git init -q -b fishial && git add -A
+          git -c user.name=model-bot -c user.email=bot@users.noreply.github.com commit -qm fishial
+          git push -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} fishial
