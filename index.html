@@ -1124,7 +1124,9 @@ const tgl=(id,on,title,sub)=>`<button type="button" class="tg" id="${id}" aria-p
 const isOn=id=>$('#'+id).getAttribute('aria-pressed')==='true';
 
 function openSheet(html){$('#panel').innerHTML=html;$('#sheet').classList.add('open');$('#panel').scrollTop=0}
-function closeSheet(){if(fmap){fmap.remove();fmap=null}if(nmap){nmap.remove();nmap=null}$('#sheet').classList.remove('open');$('#panel').innerHTML='';pending=null;const mo=$('#mlov');if(mo)mo.remove()}
+function closeSheet(){const bk=pending&&pending.back;if(fmap){fmap.remove();fmap=null}if(nmap){nmap.remove();nmap=null}$('#sheet').classList.remove('open');$('#panel').innerHTML='';pending=null;const mo=$('#mlov');if(mo)mo.remove();
+  // ulov otvoren iz izlaska: nakon spremanja ili zatvaranja vrati se na taj izlazak
+  if(bk&&catches.some(x=>gk(x)===bk))groupSheet(bk)}
 
 function catchForm(c){
   c=c||{id:null,at:localNow(),released:false,tech:'Spinning'};
@@ -1801,7 +1803,7 @@ document.addEventListener('click',async e=>{
     if(!sp||!omap||!omarks[sp.id]){catchForm(c);return}
     document.querySelectorAll('#view .row.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
     window.scrollTo({top:0,behavior:'smooth'});omap.flyTo([sp.lat,sp.lng],Math.max(omap.getZoom(),15),{duration:.8});setTimeout(()=>omarks[sp.id]&&omarks[sp.id].openPopup(),850)}
-  else if(a==='edit-catch')catchForm(catches.find(c=>c.id===v));
+  else if(a==='edit-catch'){const bk=pending&&pending.gview;catchForm(catches.find(c=>c.id===v));if(bk&&pending)pending.back=bk}
   else if(a==='edit-spot')spotForm(spots.find(s=>s.id===v));
   else if(a==='close')closeSheet();
   else if(a==='chip'){const g=b.parentElement;if(g.dataset.m!=='1')g.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.toggle('on',g.dataset.m==='1'?!b.classList.contains('on'):true)}
