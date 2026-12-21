@@ -402,6 +402,11 @@ function evHead(){
   const fullTxt=m.inWin&&m.age>P/2?'Pun mjesec je prošao':'Pun mjesec '+full.getDate()+'. '+MON[full.getMonth()];
   return `<div class="evr"><span id="evmoon" class="evmoon">${moonSvg(moonAnim?{age:moonAnim.age}:m).replace('width="42" height="42"','width="60" height="60"')}</span><div><div class="k">Večeras · ${esc(m.name.toLowerCase())} ${m.ill}%</div><div class="big">${big}</div><div class="s">${fullTxt} · <span class="win">${ws.getDate()}.–${we.getDate()}. ${MON[we.getMonth()]}</span></div></div></div>`;
 }
+// Kolekcija mamaca: sve što si ikad upisao, zadnje korišteni prvi (isti naziv neovisno o velikim slovima i razmacima)
+function baits(){const m=new Map();[...catches].filter(c=>c.bait).sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(c=>{const t=String(c.bait).trim().replace(/\s+/g,' ');const k=t.toLowerCase();if(t&&!m.has(k))m.set(k,t[0].toUpperCase()+t.slice(1))});return [...m.values()]}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='bait'){const k=e.target.value.trim().replace(/\s+/g,' ').toLowerCase();document.querySelectorAll('.bchips .chip').forEach(x=>x.classList.toggle('on',x.dataset.v.toLowerCase()===k))}});
+function baitChips(cur){const L=baits().slice(0,10);if(!L.length)return '';const k=String(cur||'').trim().toLowerCase();
+  return `<div class="chips bchips" style="margin-top:8px">${L.map(b=>`<button type="button" class="chip${b.toLowerCase()===k?' on':''}" data-a="bait-pick" data-v="${esc(b)}">${esc(b)}</button>`).join('')}</div>`}
 function catchRow(c,act){{
     const u=thumb(c.photo);const pc=u?`<img src="${u}" alt="" decoding="async">`:FISHSVG;
     const sp=spotName(c.spotId);
@@ -1138,7 +1143,7 @@ function catchForm(c){
     <div id="newsp" class="hide"><input id="nsn" placeholder="Naziv nove pozicije, npr. Lungomare" autocomplete="off"><div id="nmap" class="nmap"></div>
     <div class="nsbar"><small id="nsm">Povuci pin ili dodirni kartu ako lokacija nije točna.</small><button type="button" class="btn sm" data-a="ns-gps">GPS</button></div><div id="nsw"></div></div></div>
   <div class="f"><span class="l">Tehnika</span>${chips('tech',TECH,c.tech,false)}</div>
-  <div class="f"><label for="bait">Mamac / varalica</label><input id="bait" value="${esc(c.bait)}" placeholder="npr. wobler 12 cm, srebrni"></div>
+  <div class="f"><label for="bait">Mamac / varalica</label><input id="bait" value="${esc(c.bait)}" placeholder="npr. wobler 12 cm, srebrni" list="baitlist" autocomplete="off"><datalist id="baitlist">${baits().map(b=>`<option value="${esc(b)}">`).join('')}</datalist>${baitChips(c.bait)}</div>
   ${c.id?`<div class="card" style="margin-bottom:10px"><div class="lbl" style="margin-bottom:4px">Uvjeti u trenutku ulova</div><div style="font-size:14px">${esc(condTxt(c,true))}</div></div><div id="ccharts" style="margin-bottom:14px"></div>`:''}
   <div class="f"><label for="at">Datum i vrijeme<span id="atl">${c.blank?' (početak)':''}</span></label><input id="at" type="datetime-local" value="${esc(c.at)}"><small id="mn"></small><small id="exm" class="coords"></small></div>
   <div id="blankpart" class="${c.blank?'':'hide'}">
@@ -1755,7 +1760,8 @@ async function saveCatch(id){
   const saveSp=async()=>{if(NEWSP){await put('s',NEWSP);NEWSP=null}};
   if(!blank&&!id&&pending&&pending.pins.length){
     if(pending.pins.some(p=>!String(p.species||'').trim())){$('#ferr').textContent='Upiši vrstu za svaku označenu ribu.';return}
-    const gid='g'+newId(),base={blank:false,at,ts:isFinite(t)?t:Date.now(),spotId:SPID,tech:getChips('tech')[0]||'',bait:$('#bait').value.trim(),note:$('#nt').value.trim(),moonIn:moon(t).inWin,moonIll:moon(t).ill,released:isOn('rel'),photo:pending.photo,group:gid};
+    const bt0=$('#bait').value.trim().replace(/\s+/g,' '),bk0=baits().find(x=>x.toLowerCase()===bt0.toLowerCase());
+    const gid='g'+newId(),base={blank:false,at,ts:isFinite(t)?t:Date.now(),spotId:SPID,tech:getChips('tech')[0]||'',bait:bk0||bt0,note:$('#nt').value.trim(),moonIn:moon(t).inWin,moonIll:moon(t).ill,released:isOn('rel'),photo:pending.photo,group:gid};
     try{await saveSp();for(let i=0;i<pending.pins.length;i++){const p=pending.pins[i];const spn=canonFish(p.species);rememberFish(spn);await put('c',{...base,id:newId(),species:spn,kg:num(p.kg),cm:num(p.cm),pin:{x:p.x,y:p.y,n:i+1}})}closeSheet();fillConditions()}
     catch(e){$('#ferr').textContent='Spremanje nije uspjelo. Pokušaj ponovno.'}
     return;
@@ -1763,7 +1769,8 @@ async function saveCatch(id){
   const old=id?catches.find(x=>x.id===id)||{}:{};
   const keep=pending&&pending.cur&&pending.cur.group?{group:pending.cur.group,pin:pending.cur.pin}:{};void old;
   if(old.cond&&old.at===at&&old.spotId===SPID)keep.cond=old.cond;if(old.trip)keep.trip=old.trip;
-  const c={...keep,id:id||newId(),blank,at,ts:isFinite(t)?t:Date.now(),spotId:SPID,tech:getChips('tech')[0]||'',bait:$('#bait').value.trim(),note:$('#nt').value.trim(),moonIn:moon(t).inWin,moonIll:moon(t).ill};
+  const bt=$('#bait').value.trim().replace(/\s+/g,' '),bk=baits().find(x=>x.toLowerCase()===bt.toLowerCase());
+  const c={...keep,id:id||newId(),blank,at,ts:isFinite(t)?t:Date.now(),spotId:SPID,tech:getChips('tech')[0]||'',bait:bk||bt,note:$('#nt').value.trim(),moonIn:moon(t).inWin,moonIll:moon(t).ill};
   if(blank){const et=$('#endt').value;if(et&&isFinite(t)){const [hh,mm]=et.split(':').map(Number);const e=new Date(t);e.setHours(hh,mm,0,0);if(e.getTime()<=t)e.setDate(e.getDate()+1);
       if(e.getTime()-t>24*36e5){$('#ferr').textContent='Izlazak ne može trajati dulje od 24 sata.';return}c.end=e.getTime()}
     const tg=getChips('tgt')[0];if(tg&&tg!=='Bilo što')c.target=canonFish(tg);
@@ -1832,6 +1839,7 @@ document.addEventListener('click',async e=>{
   else if(a==='ns-use'){$('#spot').value=v;closeNewSpot();const h=$('#spoth');if(h)h.textContent=''}
   else if(a==='share-catch')shareCatch(v);
   else if(a==='grp-open')groupSheet(v);
+  else if(a==='bait-pick'){const i=$('#bait');if(i){const on=b.classList.contains('on');i.value=on?'':b.dataset.v;b.parentElement.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',!on&&x===b))}}
   else if(a==='trip-pick')tripPick(v);
   else if(a==='trip-tg'){if(!TP)return;const k=b.dataset.a.slice(8);if(TP.sel.has(k))TP.sel.delete(k);else TP.sel.add(k);b.classList.toggle('on',TP.sel.has(k))}
   else if(a==='trip-save')tripSave();
