@@ -40,6 +40,9 @@ jobs:
               def __init__(s,m):super().__init__();s.m=m
               def forward(s,x):
                   o=s.m(x);return o[0],o[1]
+          import torch.onnx.symbolic_opset11 as s11
+          from torch.onnx import register_custom_op_symbolic
+          register_custom_op_symbolic('aten::_upsample_bicubic2d_aa', s11.upsample_bicubic2d, 17)
           torch.onnx.export(m,(x,),'fishial.onnx',input_names=['input'],output_names=['emb','logits'],opset_version=17,dynamo=False)
           print('onnx MB',os.path.getsize('fishial.onnx')/1e6)
           from onnxruntime.quantization import quantize_dynamic,QuantType
