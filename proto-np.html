@@ -2049,7 +2049,7 @@ document.addEventListener('selectstart',e=>{if(!e.target.closest||!e.target.clos
 render();
 (async()=>{
   try{idb=await openDb();catches=await all('c');spots=await all('s');
-  if(/demo=/.test(location.search)&&!spots.length){for(const x of [{id:'dv',name:'Verudela',lat:44.8380,lng:13.8368},{id:'dl',name:'Lungomare',lat:44.8710,lng:13.8295},{id:'dz',name:'Zelenika',lat:44.8505,lng:13.8205}])await put('s',{type:'',bottom:[],depth:'',access:'',secret:false,note:'',...x});spots=await all('s')}
+  if(/demo=/.test(location.search)&&!spots.some(x=>x.id==='dv')){for(const x of [{id:'dv',name:'Verudela',lat:44.8380,lng:13.8368},{id:'dl',name:'Lungomare',lat:44.8710,lng:13.8295},{id:'dz',name:'Zelenika',lat:44.8505,lng:13.8205}])await put('s',{type:'',bottom:[],depth:'',access:'',secret:false,note:'',...x});spots=await all('s')}
     for(const c of catches.filter(x=>x.tech==='Lignjolov')){c.tech='Eging';await tx('c','readwrite',o=>o.put(c))}
     ready=true;render();fillConditions();
     try{if(!localStorage.getItem('af_perm_asked'))setTimeout(()=>{if(!$('#sheet.open')&&!document.querySelector('.sheet.open'))permSheet()},2300)}catch(e){}setTimeout(()=>{if(navigator.onLine){getForecast(LOC.lat,LOC.lng);getDhmz()}},4000)}
