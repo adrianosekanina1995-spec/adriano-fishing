@@ -194,6 +194,8 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 .tcard{display:flex;flex-direction:column;gap:2px;padding:10px 12px}.tcard b{font:700 17px Inter,sans-serif}.tsub{font-size:12px;color:#9fb6c4;line-height:1.35}
 .tmore{background:none;border:0;color:var(--ac);font-weight:600;font-size:13px;padding:8px 0 0;min-height:36px}
 .row.sel{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset}
+.pcount.pc-f{border-color:#2FB67F}.plock{position:absolute;left:-4px;top:-3px;width:16px;height:16px;border-radius:8px;background:#0B1620;color:#fff;display:flex;align-items:center;justify-content:center}
+.mpop .pst-f{color:#2fb67f;font-weight:600}.mpop .pst-b{color:#4F7FA3;font-weight:600}.mpop .pst-n{color:var(--mu)}
 .pcount{position:absolute;top:-4px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#0B1620;color:#fff;font:700 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 4px;border:1.5px solid var(--ac)}
 .mapbtns{position:fixed;left:12px;right:60px;top:calc(12px + env(safe-area-inset-top));z-index:2;display:flex;gap:8px;flex-wrap:wrap}.mapbtns .btn{box-shadow:0 4px 12px rgba(0,0,0,.4)}
 .plink{display:block;width:100%;text-align:left;background:var(--sf2)!important;color:var(--ink)!important;font-weight:500!important;margin-top:4px!important;font-size:13px}
@@ -524,7 +526,7 @@ function catchOverview(){
       if(e.g){bt.textContent=grpSum(e.l)+' · '+fmtDate(e.c.at);bt.onclick=()=>groupSheet(e.g)}
       else{const c=e.c;bt.textContent=(c.species||'')+(sizeTxt(c)?' '+sizeTxt(c):'')+' · '+fmtDate(c.at);bt.onclick=()=>catchForm(catches.find(x=>x.id===c.id))}d.append(bt)});
     if(ents.length>8){const m=document.createElement('div');m.className='lbl';m.textContent='…i još '+(ents.length-8);d.append(m)}
-    const icon=L.divIcon({className:'pinic',html:PINSVG(AC)+'<span class="pcount">'+list.length+'</span>',iconSize:[34,44],iconAnchor:[17,43],popupAnchor:[0,-38]});
+    const icon=spotIcon(s,list.filter(c=>!c.blank).length);
     omarks[s.id]=L.marker([s.lat,s.lng],{icon}).addTo(omap).bindPopup(d,{maxWidth:260})});
   const pts=g.map(x=>[x.s.lat,x.s.lng]);
   if(pts.length>1)omap.fitBounds(pts,{padding:[30,30],maxZoom:16});else if(pts.length)omap.setView(pts[0],15);
@@ -1483,6 +1485,11 @@ function spotForm(s,view){
 
 const PINSVG=c=>`<svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 43S2 27.5 2 17a15 15 0 0 1 30 0C32 27.5 17 43 17 43z" fill="${c}" stroke="#0B1620" stroke-width="3"/><circle cx="17" cy="17" r="5.5" fill="#0B1620"/></svg>`;
 const pinIcon=c=>window.L&&L.divIcon({className:'pinic',html:PINSVG(c),iconSize:[34,44],iconAnchor:[17,43],popupAnchor:[0,-38]});
+// Boja pina po iskustvu na poziciji: siva = nisi ribario, plava = ribario bez ulova, zelena s brojem = ulovi
+const PIN_C={none:'#8C97A3',blank:'#4F7FA3',fish:'#2FB67F'};
+function spotStat(id){const fish=real().filter(c=>c.spotId===id).length;const outs=outings().filter(o=>o.spot===id).length;return {fish,outs,st:fish?'fish':outs?'blank':'none'}}
+function spotIcon(s,n){const t=n!=null?{fish:n,st:n?'fish':'blank'}:spotStat(s.id);const c=PIN_C[t.st];
+  return L.divIcon({className:'pinic',html:PINSVG(c)+(t.fish?'<span class="pcount pc-f">'+t.fish+'</span>':'')+(s.secret?'<span class="plock" title="Tajna pozicija"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M6 10V8a6 6 0 1 1 12 0v2h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1h1zm2 0h8V8a4 4 0 1 0-8 0v2z"/></svg></span>':''),iconSize:[34,44],iconAnchor:[17,43],popupAnchor:[0,-38]})}
 const DSTOPS=[[0,'#97c6e6'],[2,'#a6d0ec'],[5,'#b6daf1'],[10,'#c6e3f6'],[20,'#d5ebf9'],[50,'#e2f1fb']];
 const DEPTH_SLD='<StyledLayerDescriptor version="1.0.0" xmlns="http://www.opengis.net/sld"><NamedLayer><Name>emodnet:mean</Name><UserStyle><FeatureTypeStyle><Rule><RasterSymbolizer><ColorMap>'
   +'<ColorMapEntry color="#e6f3fc" quantity="-200"/><ColorMapEntry color="#e2f1fb" quantity="-50"/><ColorMapEntry color="#d5ebf9" quantity="-20"/><ColorMapEntry color="#c6e3f6" quantity="-10"/><ColorMapEntry color="#b6daf1" quantity="-5"/><ColorMapEntry color="#a3cfec" quantity="-2"/><ColorMapEntry color="#93c4e5" quantity="0"/><ColorMapEntry color="#93c4e5" quantity="0.4" opacity="0"/>'
@@ -1706,7 +1713,7 @@ function spotPopup(s){
   const add=(tag,txt,cls)=>{if(!txt)return;const e=document.createElement(tag);e.textContent=txt;if(cls)e.className=cls;d.append(e)};
   add('b',s.name);
   add('div',[s.type,(s.bottom||[]).join(', '),s.depth?s.depth+' m':''].filter(Boolean).join(' · '),'lbl');
-  add('div',mine.length+' ulova'+(best?' · najčešće '+best[0]:''));
+  {const st=spotStat(s.id);add('div',st.outs?(mine.length+(mine.length===1?' ulov':' ulova')+' u '+st.outs+(st.outs===1?' izlasku':' izlazaka')+(best?' · najčešće '+best[0]:'')):'Još nisi ribario ovdje',st.st==='fish'?'pst-f':st.st==='blank'?'pst-b':'pst-n')}
   add('div',tops,'lbl');
   add('div',last?'Zadnji ulov: '+(last.species||'')+', '+fmtDate(last.at):'','lbl');
   add('div',s.note,'lbl');
@@ -1799,7 +1806,7 @@ function bigMap(){
   if(!window.L){$('#bigmap').innerHTML='<div class="empty" style="margin:16px">Karta se nije učitala. Provjeri internet.</div>';setupCompass();return}
   bmap=L.map('bigmap',{zoomControl:false});L.control.zoom({position:'bottomright'}).addTo(bmap);layers(bmap);bmap.on('click dragstart',()=>{const p=$('#stylepick');if(p)p.classList.add('hide')});
   const pts=spots.filter(s=>s.lat!=null);
-  pts.forEach(s=>{const mk=L.marker([s.lat,s.lng],{icon:pinIcon(s.secret?'#8FA3B2':AC)}).addTo(bmap).bindPopup(spotPopup(s),{maxWidth:260});
+  pts.forEach(s=>{const mk=L.marker([s.lat,s.lng],{icon:spotIcon(s)}).addTo(bmap).bindPopup(spotPopup(s),{maxWidth:260});
     if(s.park){let g=null;mk.on('popupopen',()=>{g=L.layerGroup([L.polyline([[s.park.lat,s.park.lng],[s.lat,s.lng]],{color:'#1f8fd6',weight:2,dashArray:'5 6',interactive:false}),L.marker([s.park.lat,s.park.lng],{icon:pkIcon(),interactive:false})]).addTo(bmap)});mk.on('popupclose',()=>{if(g){g.remove();g=null}})}});
   const hadView=!!bmapView;if(bmapView)bmap.setView(bmapView.c,bmapView.z);
   else if(pts.length>1)bmap.fitBounds(pts.map(s=>[s.lat,s.lng]),{padding:[40,40],maxZoom:16});
