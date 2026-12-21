@@ -1217,7 +1217,7 @@ function settingsSheet(){
   <div class="sec">Duplikati pozicija</div><div class="card"><div class="top"><span>${(()=>{const n=dupGroups().length;return n?n+(n===1?' mjesto ima':' mjesta imaju')+' više pozicija':'Nema duplikata'})()}</span><button class="btn" data-a="dup-open">Provjeri</button></div><div class="lbl" style="margin-top:6px">Pozicije na ${DUPM} m ili bliže spajaju se u jednu, bez gubitka ulova.</div></div>
   ${backup()}
   <div class="sec">Prepoznavanje riba na fotki</div><div class="chips">${[['1','Automatski'],['0','Isključeno']].map(([k,l])=>`<button class="chip${(localStorage.getItem('af_ml')==='0'?'0':'1')===k?' on':''}" data-a="ml-set:${k}">${l}</button>`).join('')}</div><div class="lbl" style="margin-top:6px">Kad dodaš fotku, aplikacija sama označi ribe (radi na mobitelu, i bez interneta). Lignje i sipe ne prepoznaje, njih dodirni sam. Prvi put preuzima oko 23 MB.</div>
-  <div class="sec">Prepoznavanje vrste</div><div class="chips">${[['1','Uključeno'],['0','Isključeno']].map(([k,l])=>`<button class="chip${(localStorage.getItem('af_sp')==='0'?'0':'1')===k?' on':''}" data-a="sp-set:${k}">${l}</button>`).join('')}</div><div class="lbl" style="margin-top:6px">Uz svaku ribu predloži vrstu (samo jadranske vrste) i uči iz ulova koje upišeš, pa s vremenom prepozna i lignje. Ništa ne upisuje samo. Prvi put preuzima oko 98 MB, najbolje na Wi-Fi-ju.</div>
+  <div class="sec">Prepoznavanje vrste</div><div class="chips">${[['1','Uključeno'],['0','Isključeno']].map(([k,l])=>`<button class="chip${(spOn()?'1':'0')===k?' on':''}" data-a="sp-set:${k}">${l}</button>`).join('')}</div><div class="lbl" style="margin-top:6px">Uz svaku ribu predloži vrstu (samo jadranske vrste) i uči iz ulova koje upišeš, pa s vremenom prepozna i lignje. Ništa ne upisuje samo. Prvi put preuzima oko 98 MB, najbolje na Wi-Fi-ju.</div>
   <div class="sec">Lokacija prognoze</div><div class="card"><div class="top"><span>${esc(LOC.name)}</span><button class="btn" data-a="pick-loc">Promijeni</button></div></div>
   <div class="sec">Dopuštenja</div><div id="permbox"></div>
   <div class="sec">Jedinica za vjetar</div><div class="chips">${[['kmh','km/h'],['kn','Čvorovi'],['ms','m/s'],['bf','Bofori']].map(([k,l])=>`<button class="chip${k===UW?' on':''}" data-a="unit-w:${k}">${l}</button>`).join('')}</div><div class="lbl" style="margin-top:6px">DHMZ pomorska prognoza piše vjetar u čvorovima.</div>
@@ -1299,7 +1299,12 @@ async function catchCharts(c){
 
 // ===== Prepoznavanje vrste: model Fishial (samo jadranske vrste) + učenje iz tvojih ulova =====
 const SPM={s:null,p:null,map:null};
-const spOn=()=>localStorage.getItem('af_sp')!=='0';
+const spOn=()=>{const v=localStorage.getItem('af_sp');return v?v!=='0':!(navigator.deviceMemory&&navigator.deviceMemory<=2)};
+addEventListener('pagehide',()=>{try{localStorage.removeItem('af_mlbusy')}catch(e){}});
+let MLB=0;function mlBusy(d){MLB=Math.max(0,MLB+d);try{MLB?localStorage.setItem('af_mlbusy',Date.now()):localStorage.removeItem('af_mlbusy')}catch(e){}}
+(function(){try{const t=+localStorage.getItem('af_mlbusy');if(!t)return;localStorage.removeItem('af_mlbusy');if(Date.now()-t>15*6e4)return;
+  const sp=localStorage.getItem('af_sp')!=='0';if(sp)localStorage.setItem('af_sp','0');else localStorage.setItem('af_ml','0');
+  setTimeout(()=>toast((sp?'Prepoznavanje vrste':'Automatsko brojanje riba')+' je isključeno jer je mobitelu ponestalo memorije. Fotku dodaj ponovno. Uključiti možeš u Postavkama.',9000),2500)}catch(e){}})();
 async function ortReady(){if(!window.ort)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='ml/ort.wasm.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('nema interneta'));document.head.appendChild(sc)});
   ort.env.wasm.numThreads=1;ort.env.wasm.proxy=true;ort.env.wasm.wasmPaths=new URL('ml/',location.href).href}
 async function spLoad(onPct){if(SPM.s)return SPM.s;
@@ -1341,7 +1346,8 @@ function sugHtml(p,i){if(String(p.species||'').trim())return '';if(p.sug)return 
 function sugUpd(i){const el=$('#fsug'+i);if(el&&pending&&pending.pins[i])el.innerHTML=sugHtml(pending.pins[i],i);sugAllUpd()}
 function sugAllUpd(){const el=$('#sugall');if(!el||!pending)return;const n=pending.pins.filter(p=>p.sug&&!String(p.species||'').trim()).length;el.innerHTML=n>=2?`<button type="button" class="btn sm fall" data-a="sug-all">✓ Prihvati sve prijedloge (${n})</button>`:''}
 function spSt(t){const el=$('#spst');if(el)el.innerHTML=t||''}
-async function spRun(){const P=pending;if(!P||P.edit||!P.photo||!spOn())return;const photo=P.photo;
+async function spRun(){mlBusy(1);try{return await spRun0()}finally{mlBusy(-1)}}
+async function spRun0(){const P=pending;if(!P||P.edit||!P.photo||!spOn())return;const photo=P.photo;
   if(!SPM.s&&localStorage.getItem('af_spok')!=='1'){const cn=navigator.connection;if(cn&&(cn.type==='cellular'||cn.saveData)&&P.spAsk!==2){P.spAsk=1;spSt('<button type="button" class="btn sm" data-a="sp-dl">Prepoznaj vrste (jednom preuzima 98 MB)</button>');return}}
   if(P.spBusy||P.spStop)return;P.spBusy=1;const todo=P.pins.filter(p=>!p.sugSt).length;
   P.spov=SPM.s?{st:'run',i:0,n:todo}:{st:'dl',pct:0};mlOv();
@@ -1409,7 +1415,8 @@ async function mlDetect(img){const sess=await mlLoad();const C=[192,487,445,454]
   const inn=(a,b)=>{const cx=b.x+b.w/2,cy=b.y+b.h/2;return cx>=a.x&&cx<=a.x+a.w&&cy>=a.y&&cy<=a.y+a.h};
   return k.filter((a,i)=>k.filter((b,j)=>j!==i&&inn(a,b)).length<2).slice(0,40)
     .map(b=>({x:(b.x+b.w/2)/W0*100,y:(b.y+b.h/2)/H0*100,w:b.w/W0*100,h:b.h/H0*100}))}
-async function mlRun(user){const P=pending;if(!P||!P.photo||P.edit)return;const photo=P.photo;
+async function mlRun(user){mlBusy(1);try{return await mlRun0(user)}finally{mlBusy(-1)}}
+async function mlRun0(user){const P=pending;if(!P||!P.photo||P.edit)return;const photo=P.photo;
   const D={st:ML.s?'run':'dl',pct:0};P.det=D;mlHintUpd();const gone=()=>pending!==P||P.photo!==photo||P.det!==D;
   try{if(!ML.s){await mlLoad();localStorage.setItem('af_ml','1')}
     if(gone())return;D.st='run';mlHintUpd();
@@ -1977,10 +1984,22 @@ function applyExif(x){
   msg.textContent=t;
 }
 
+function jpegSize(b){try{if(b.getUint16(0)!==0xFFD8)return null;let p=2,o=1;
+  while(p+9<b.byteLength){const m=b.getUint16(p),len=b.getUint16(p+2);
+    if(m===0xFFE1&&b.getUint32(p+4)===0x45786966){const t=p+10,le=b.getUint16(t)===0x4949,u16=x=>b.getUint16(t+x,le),u32=x=>b.getUint32(t+x,le),i0=u32(4),n=u16(i0);for(let i=0;i<n;i++){const e=i0+2+i*12;if(u16(e)===0x112)o=u16(e+8)}}
+    if(m>=0xFFC0&&m<=0xFFCF&&m!==0xFFC4&&m!==0xFFC8&&m!==0xFFCC){let h=b.getUint16(p+5),w=b.getUint16(p+7);if(o>=5){const z=w;w=h;h=z}return {w,h}}
+    if((m&0xFF00)!==0xFF00)return null;p+=2+len}}catch(e){}return null}
+async function decodeSmall(file,max){
+  // Velike fotke (50+ MP) dekodiraj odmah smanjeno, inače Android ostane bez memorije.
+  let d=null;try{d=jpegSize(new DataView(await file.slice(0,524288).arrayBuffer()))}catch(e){}
+  if(d&&Math.max(d.w,d.h)>max){const k=max/Math.max(d.w,d.h);
+    try{return await createImageBitmap(file,{resizeWidth:Math.round(d.w*k),resizeHeight:Math.round(d.h*k),resizeQuality:'high'})}catch(e){}}
+  try{return await createImageBitmap(file)}catch(e){}
+  const u=URL.createObjectURL(file);try{const im=new Image();im.src=u;await im.decode();return im}finally{setTimeout(()=>URL.revokeObjectURL(u),3000)}}
 async function shrink(file){
-  const img=await createImageBitmap(file);const k=Math.min(1,1400/Math.max(img.width,img.height));
-  const cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);
-  cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+  const img=await decodeSmall(file,1400);const W=img.naturalWidth||img.width,H=img.naturalHeight||img.height;const k=Math.min(1,1400/Math.max(W,H));
+  const cv=document.createElement('canvas');cv.width=Math.round(W*k);cv.height=Math.round(H*k);
+  cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);try{img.close&&img.close()}catch(e){}
   return await new Promise(r=>cv.toBlob(r,'image/jpeg',.82));
 }
 
@@ -2172,6 +2191,7 @@ document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea
 document.addEventListener('dragstart',e=>{if(e.target.tagName==='IMG')e.preventDefault()});
 document.addEventListener('selectstart',e=>{if(!e.target.closest||!e.target.closest('input,textarea'))e.preventDefault()});
 render();
+if(/FBAN|FBAV|FB_IAB|Instagram|Messenger|; wv\)/.test(navigator.userAgent))setTimeout(()=>toast('Aplikacija je otvorena unutar druge aplikacije (Facebook, Instagram…). Fotke, kamera i GPS ovdje često ne rade. Otvori je u Chromeu: ⋮ → Otvori u pregledniku.',14000),1500);
 (async()=>{
   try{idb=await openDb();catches=await all('c');spots=await all('s');
     for(const c of catches.filter(x=>x.tech==='Lignjolov')){c.tech='Eging';await tx('c','readwrite',o=>o.put(c))}
