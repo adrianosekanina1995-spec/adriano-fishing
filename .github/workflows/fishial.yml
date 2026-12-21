@@ -40,7 +40,7 @@ jobs:
               def __init__(s,m):super().__init__();s.m=m
               def forward(s,x):
                   o=s.m(x);return o[0],o[1]
-          torch.onnx.export(W(m),x,'fishial.onnx',input_names=['input'],output_names=['emb','logits'],opset_version=17,dynamo=False)
+          torch.onnx.export(m,(x,),'fishial.onnx',input_names=['input'],output_names=['emb','logits'],opset_version=17,dynamo=False)
           print('onnx MB',os.path.getsize('fishial.onnx')/1e6)
           from onnxruntime.quantization import quantize_dynamic,QuantType
           quantize_dynamic('fishial.onnx','fishial-int8.onnx',weight_type=QuantType.QUInt8,use_external_data_format=False)
