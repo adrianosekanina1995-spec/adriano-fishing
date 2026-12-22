@@ -502,6 +502,18 @@ addEventListener('resize',()=>{if(SNOW.on)snowSize()});document.addEventListener
 function nyCheck(){const d=new Date(),y=d.getMonth()===0?d.getFullYear():d.getFullYear()+1;
   const win=(d.getMonth()===0&&d.getDate()<=7)||(d.getMonth()===11&&d.getDate()===31&&d.getHours()===23&&d.getMinutes()>=55);
   if(!win||localStorage.getItem('af_ny')===String(y))return;try{localStorage.setItem('af_ny',String(y))}catch(e){}setTimeout(()=>nyShow(y),1800)}
+function xmasCheck(){const d=new Date();if(d.getMonth()!==11||d.getDate()<24)return;
+  if(d.getDate()===31&&d.getHours()===23&&d.getMinutes()>=55)return; // tada ide novogodišnja
+  const y=String(d.getFullYear());if(localStorage.getItem('af_xmas')===y)return;try{localStorage.setItem('af_xmas',y)}catch(e){}setTimeout(xmasShow,1800)}
+function xmasShow(){const red=matchMedia('(prefers-reduced-motion: reduce)').matches,o=document.createElement('div');o.className='rogi nyfx xmas';o.setAttribute('role','status');
+  o.innerHTML=`<canvas></canvas><img src="logo-round.webp" alt=""><b>Sretan Božić, ribaru!</b><span>Mirne blagdane, toplu kuću i puno ulova.</span>`;document.body.append(o);
+  try{navigator.vibrate&&navigator.vibrate([60,80,60])}catch(e){}
+  const c=o.querySelector('canvas'),dp=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;c.width=W*dp;c.height=H*dp;const g=c.getContext('2d');g.scale(dp,dp);
+  const F=Array.from({length:Math.round(Math.min(160,W*H/3000))},()=>({x:Math.random()*W,y:-Math.random()*H,r:1.2+Math.random()*3.2,vy:30+Math.random()*60,ph:Math.random()*6.28,sw:8+Math.random()*22,a:.5+Math.random()*.5}));
+  let raf=0,last=0;const tick=t=>{raf=requestAnimationFrame(tick);const dt=last?Math.min(.05,(t-last)/1e3):.016;last=t;g.clearRect(0,0,W,H);g.fillStyle='#fff';
+    for(const f of F){f.y+=f.vy*dt;f.ph+=dt;if(f.y>H+8){f.y=-8;f.x=Math.random()*W}g.globalAlpha=f.a;g.beginPath();g.arc(f.x+Math.sin(f.ph)*f.sw,f.y,f.r,0,6.2832);g.fill()}g.globalAlpha=1};
+  const close=()=>{cancelAnimationFrame(raf);o.classList.add('out');setTimeout(()=>o.remove(),300)};o.onclick=close;
+  if(!red)raf=requestAnimationFrame(tick);setTimeout(close,red?3500:6500)}
 function nyShow(y){const red=matchMedia('(prefers-reduced-motion: reduce)').matches,o=document.createElement('div');o.className='rogi nyfx';o.setAttribute('role','status');
   o.innerHTML=`<canvas></canvas><img src="logo-round.webp" alt=""><b>Sretna Nova godina, ribaru!</b><span>Puno ulova i bistro more u ${y}.</span>`;document.body.append(o);
   try{navigator.vibrate&&navigator.vibrate([80,60,80,60,140])}catch(e){}
@@ -2357,7 +2369,7 @@ else if(/MiuiBrowser|XiaoMi\/|HeyTapBrowser|VivoBrowser/.test(navigator.userAgen
 (async()=>{
   try{idb=await openDb();catches=await all('c');spots=await all('s');
     for(const c of catches.filter(x=>x.tech==='Lignjolov')){c.tech='Eging';await tx('c','readwrite',o=>o.put(c))}
-    ready=true;render();fillConditions();nyCheck();
+    ready=true;render();fillConditions();nyCheck();xmasCheck();
     if(gOn()){gsiLoad().catch(()=>{});if(gTokOk())gSync();else gState('tap')}
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&gOn()&&gTokOk()&&Date.now()-(+localStorage.getItem('af_gsync')||0)>6e4)gSync()});
     try{if(!localStorage.getItem('af_perm_asked'))setTimeout(()=>{if(!$('#sheet.open')&&!document.querySelector('.sheet.open'))permSheet()},2300)}catch(e){}setTimeout(()=>{if(navigator.onLine){getForecast(LOC.lat,LOC.lng);getDhmz()}},4000)}
