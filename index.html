@@ -457,6 +457,17 @@ function gFirstSheet(k){openSheet(`<div class="phead"><h2 id="ptitle">Na Driveu 
   <button class="shopt" data-a="g-first:drive"><span class="t">Uzmi samo s Drivea</span><span class="d">Podaci s ovog uređaja se brišu i zamjenjuju onima s Drivea. Za probne podatke ili novi mobitel.</span></button>
   <button class="shopt" data-a="g-first:local"><span class="t">Zadrži samo ovaj uređaj</span><span class="d">Drive i tvoji ostali uređaji dobivaju samo podatke s ovog uređaja. Ono što je samo na Driveu se briše.</span></button></div>
   <div class="lbl" style="margin-top:10px">Ako zatvoriš bez odabira, ništa se ne usklađuje dok ne odabereš.</div>`)}
+async function wipeDev(){
+  for(const st of ['c','s','p'])await tx(st,'readwrite',o=>o.clear());
+  ['af_tomb','af_gsync','af_sess'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+  catches=[];spots=[];SESS=null;OUTC=null;for(const k in purl)delete purl[k];for(const k in turl)delete turl[k];
+  closeSheet();render();gKick();toast(gOn()?'Obrisano s ovog uređaja. Kod sljedećeg usklađivanja vratit će se podaci s Drivea.':'Svi podaci s ovog uređaja su obrisani.',6000)}
+async function wipeCloud(){toast('Brišem podatke s Google Drivea…',20000);
+  try{const f=await gList();for(const x of f)await gF(DAPI+'/'+x.id,{method:'DELETE'});
+    try{if(G.tok&&window.google)google.accounts.oauth2.revoke(G.tok,()=>{})}catch(e){}G.tok=null;G.exp=0;G.st='';
+    ['af_gon','af_gtok','af_gmail','af_gsync','af_tomb'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+    closeSheet();render();toast('Google Drive je očišćen ('+f.length+' datoteka) i odjavljen si na ovom uređaju. Podaci na ovom mobitelu su ostali.',8000)}
+  catch(e){toast('Brisanje nije uspjelo'+(e&&e.message?' ('+esc(e.message)+')':'')+'. Pokušaj ponovno.',6000)}}
 function gFirstGo(v){G.first=v;closeSheet();if(gTokOk())gSync();else gAuth(gSync)}
 function gBox(){
   if(!gOn())return `<div class="lbl" style="margin-bottom:10px">Prijavi se Google računom i ulovi, pozicije i fotke spremaju se na tvoj Google Drive (u skrivenu mapu ove aplikacije, ne vidi ih nitko drugi). Na novom mobitelu ili računalu samo se prijaviš i sve je tu.</div><button class="btn pri" data-a="g-in">Prijavi se Googleom</button>`;
@@ -1319,6 +1330,7 @@ function settingsSheet(){if(GCID)gsiLoad().catch(()=>{});
   <div class="sec">Jedinica za vjetar</div><div class="chips">${[['kmh','km/h'],['kn','Čvorovi'],['ms','m/s'],['bf','Bofori']].map(([k,l])=>`<button class="chip${k===UW?' on':''}" data-a="unit-w:${k}">${l}</button>`).join('')}</div><div class="lbl" style="margin-top:6px">DHMZ pomorska prognoza piše vjetar u čvorovima.</div>
   <div class="sec">Izgled</div><div class="chips">${[['light','Dan'],['dark','Noć'],['auto','Automatski']].map(([k,l])=>`<button class="chip${k===curMode()?' on':''}" data-a="mode:${k}">${l}</button>`).join('')}</div><div class="lbl" style="margin-top:6px">Automatski prati postavku mobitela (svijetli ili tamni način).</div>
   <div class="sec">Boja</div><div class="chips"><button class="chip${blue?' on':''}" data-a="theme:plava">Plava</button><button class="chip${blue?'':' on'}" data-a="theme:narancasta">Narančasta</button></div>
+  <div class="sec">Brisanje podataka</div><div class="card"><div class="lbl" style="margin-bottom:10px">Za čisti početak, npr. prije prve Google prijave na uređaju s probnim podacima.</div><div class="acts" style="flex-wrap:wrap"><button class="btn" data-a="wipe-ask:dev">Obriši sve s ovog uređaja</button>${GCID?'<button class="btn" data-a="wipe-ask:cloud">Obriši sve s Google Drivea</button>':''}</div></div>
   <div class="after"></div>`);
 }
 function backup(){return `<div class="sec">Sigurnosna kopija</div><div class="card"><div class="lbl" style="margin-bottom:10px">Podaci su spremljeni na ovom mobitelu. Jednom mjesečno spremi kopiju (s fotkama) na Drive ili mail.</div><div class="acts"><button class="btn" data-a="export">Izvezi kopiju</button><button class="btn" data-a="import">Uvezi kopiju</button></div><input type="file" id="imp" accept="application/json,.json" class="hide"><div class="lbl" id="bkm" style="margin-top:8px"></div></div>`}
@@ -2238,6 +2250,8 @@ document.addEventListener('click',async e=>{
   else if(a==='g-in')gAuth(()=>{try{localStorage.setItem('af_gon','1')}catch(e){}const s=$('#gbox');if(s)s.innerHTML=gBox();render();gSync()});
   else if(a==='g-first'){if(v==='local'||v==='drive'){openSheet(`<div class="phead"><h2 id="ptitle">Sigurno?</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div><div class="lbl" style="margin-bottom:14px">${v==='drive'?'Podaci koji su samo na ovom uređaju bit će obrisani. To se ne može vratiti.':'Podaci koji su samo na Google Driveu bit će obrisani, i s Drivea i s tvojih ostalih uređaja. To se ne može vratiti.'}</div><div class="savebar"><button class="btn pri big" data-a="g-first2:${v}">${v==='drive'?'Da, uzmi samo s Drivea':'Da, zadrži samo ovaj uređaj'}</button></div>`)}else gFirstGo(v)}
   else if(a==='g-first2')gFirstGo(v);
+  else if(a==='wipe-ask')openSheet(`<div class="phead"><h2 id="ptitle">${v==='dev'?'Obrisati sve s ovog uređaja?':'Obrisati sve s Google Drivea?'}</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div><div class="lbl" style="margin-bottom:14px">${v==='dev'?'Brišu se svi ulovi, izlasci, pozicije i fotke na ovom uređaju. Postavke ostaju. Google Drive se ne dira.'+(gOn()?' Budući da si prijavljen, podaci s Drivea vratit će se kod sljedećeg usklađivanja.':' Ako nisi spremio kopiju ili usklađivanje, ovo se ne može vratiti.'):'Brišu se svi ulovi, pozicije i fotke spremljeni na tvom Google Driveu za ovu aplikaciju. Podaci na ovom uređaju ostaju, a ovdje se odjavljuješ. Ako se odmah prijaviš drugdje, ti se podaci opet pošalju na Drive. Ovo se ne može vratiti.'}</div><div class="savebar"><button class="btn pri big" data-a="wipe-do:${v}">${v==='dev'?'Da, obriši s uređaja':'Da, obriši s Drivea'}</button></div>`);
+  else if(a==='wipe-do'){if(v==='dev')wipeDev();else if(gTokOk())wipeCloud();else gAuth(wipeCloud)}
   else if(a==='g-sync'){if(gTokOk())gSync();else gAuth(gSync)}
   else if(a==='g-out'){try{if(G.tok&&window.google)google.accounts.oauth2.revoke(G.tok,()=>{})}catch(e){}G.tok=null;G.exp=0;G.st='';['af_gon','af_gtok','af_gmail','af_gsync'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});const s=$('#gbox');if(s)s.innerHTML=gBox();render();toast('Odjavljen si. Podaci ostaju na ovom mobitelu.',4000)}
   else if(a==='dup-keep'){const l=dupGroups()[+v];if(l){DUPSEL[dupKey(l)]=w;dupSheet()}}
