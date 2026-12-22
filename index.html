@@ -197,7 +197,7 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 .pcount.pc-f{border-color:#2FB67F}.plock{position:absolute;left:-4px;top:-3px;width:16px;height:16px;border-radius:8px;background:#0B1620;color:#fff;display:flex;align-items:center;justify-content:center}
 .mpop .pst-f{color:#2fb67f;font-weight:600}.mpop .pst-b{color:#4F7FA3;font-weight:600}.mpop .pst-n{color:var(--mu)}
 .pcount{position:absolute;top:-4px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#0B1620;color:#fff;font:700 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 4px;border:1.5px solid var(--ac)}
-.gcl.tap{color:#E8A33D;border-color:#E8A33D}.gcl.err{color:#E5534B}.gcl.sync svg{animation:gpl 1s ease-in-out infinite alternate}@keyframes gpl{from{opacity:1}to{opacity:.3}}
+.gcl svg{fill:currentColor;fill-opacity:.18}.gcl.g-ok{color:#2FB67F;border-color:#2FB67F}.gcl.g-sync{color:#E8B53D;border-color:#E8B53D}.gcl.g-sync svg{animation:gpl .9s ease-in-out infinite alternate}.gcl.g-red{color:#E5534B;border-color:#E5534B}.gcl.g-grey{color:var(--mut)}@keyframes gpl{from{opacity:1}to{opacity:.3}}
 .duprow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 4px;border:0;background:none;color:var(--ink);font:inherit;border-top:1px solid var(--ln)}.duprow:first-of-type{border-top:0}.duprow .rad{width:20px;height:20px;border-radius:50%;border:2px solid var(--ln);flex:none}.duprow.on .rad{border:6px solid var(--ac)}.duprow .dmid{display:flex;flex-direction:column;gap:2px}.duprow b{font-size:15px}.mapbtns .dupb{background:#E8A33D;color:#1a1206;border-color:#E8A33D}
 .mapbtns{position:fixed;left:12px;right:60px;top:calc(12px + env(safe-area-inset-top));z-index:2;display:flex;gap:8px;flex-wrap:wrap}.mapbtns .btn{box-shadow:0 4px 12px rgba(0,0,0,.4)}
 .plink{display:block;width:100%;text-align:left;background:var(--sf2)!important;color:var(--ink)!important;font-weight:500!important;margin-top:4px!important;font-size:13px}
@@ -381,8 +381,14 @@ function tombs(){try{return JSON.parse(localStorage.getItem('af_tomb')||'{}')}ca
 function tombAdd(kind,id){const t=tombs();t[kind+':'+id]=Date.now();try{localStorage.setItem('af_tomb',JSON.stringify(t))}catch(e){}}
 let gsiP=null;function gsiLoad(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();
   return gsiP=gsiP||new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=ok;s.onerror=()=>{gsiP=null;no(new Error('Google se nije učitao'))};document.head.append(s)})}
-function gState(st,msg){G.st=st;G.msg=msg||'';const b=$('.gcl');if(b)b.className='gear gcl '+st;const m=$('#gmsg');if(m)m.textContent=gMsg()}
+const gDirty=()=>!!localStorage.getItem('af_gdirty');
+// zelena: provjereno s Driveom · žuta: usklađuje (ili čeka slanje) · siva: tvoje je gore, ali nije provjereno ima li novog · crvena: imaš neposlane izmjene
+function gCls(){if(G.st==='sync')return 'g-sync';const d=gDirty();if(d)return gTokOk()&&navigator.onLine&&G.st!=='err'?'g-sync':'g-red';return G.st==='ok'&&gTokOk()?'g-ok':'g-grey'}
+function gState(st,msg){if(st!=null){G.st=st;G.msg=msg||''}const b=$('.gcl');if(b){b.className='gear gcl '+gCls();b.setAttribute('aria-label',gTitle())}const m=$('#gmsg');if(m)m.textContent=gMsg()}
+function gTitle(){return {'g-ok':'Usklađeno s Google Driveom','g-sync':'Usklađuje se…','g-grey':'Tvoje izmjene su na Driveu. Dodirni za provjeru novog s drugih uređaja.','g-red':'Imaš izmjene koje nisu na Driveu. Dodirni za usklađivanje.'}[gCls()]}
 function gMsg(){const ls=+localStorage.getItem('af_gsync')||0;
+  if(G.st!=='sync'&&gCls()==='g-red')return 'Imaš izmjene koje još nisu na Driveu'+(G.st==='err'&&G.msg?' ('+G.msg+')':!navigator.onLine?' (nema interneta)':'')+'. Dodirni „Uskladi sada”. Na mobitelu su sigurne.';
+  if(G.st!=='sync'&&gCls()==='g-grey'&&ls)return 'Tvoje izmjene su na Driveu (zadnje usklađeno '+agoTxt(ls)+'). Dodirni „Uskladi sada” da provjeriš ima li novog s drugih uređaja.';
   if(G.st==='sync')return G.msg||'Usklađujem…';
   if(G.st==='tap')return 'Prijava je istekla. Dodirni „Uskladi sada”.';
   if(G.st==='err')return 'Usklađivanje nije uspjelo'+(G.msg?' ('+G.msg+')':'')+'. Podaci su sigurni na mobitelu.';
@@ -445,10 +451,10 @@ async function gSync(){if(!gOn()||!ready)return;if(G.busy){G.again=true;return}i
     for(let i=0;i<up.length;i++){gState('sync','Šaljem fotke '+(i+1)+'/'+up.length);const b=await getP(up[i]);if(b)await gUpload('ph_'+up[i],new Blob([b],{type:'image/jpeg'}))}
     for(const [id,f] of have)if(!refs.has(id)&&Date.now()-Date.parse(f.modifiedTime||0)>864e5)await gF(DAPI+'/'+f.id,{method:'DELETE'}).catch(()=>{});
     if(!localStorage.getItem('af_gmail')){try{const a=await (await gF('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)')).json();if(a.user&&a.user.emailAddress){localStorage.setItem('af_gmail',a.user.emailAddress);const s=$('#gbox');if(s)s.innerHTML=gBox()}}catch(e){}}
-    localStorage.setItem('af_gsync',Date.now());G.first=null;gState('ok')}
+    localStorage.setItem('af_gsync',Date.now());if((+localStorage.getItem('af_gdirty')||0)<t0)localStorage.removeItem('af_gdirty');G.first=null;gState('ok')}
   catch(e){gState(e&&e.message==='auth'?'tap':'err',e&&e.message==='auth'?'':(navigator.onLine?(e&&e.message||''):'nema interneta'))}
   finally{G.busy=false;if(G.again&&gTokOk()){G.again=false;setTimeout(gSync,800)}}}
-let gT=0;function gKick(){if(!gOn())return;clearTimeout(gT);gT=setTimeout(()=>{if(gTokOk())gSync();else gState('tap')},2500)}
+let gT=0;function gKick(){if(!gOn())return;try{localStorage.setItem('af_gdirty',Date.now())}catch(e){}gState();clearTimeout(gT);gT=setTimeout(()=>{if(gTokOk())gSync();else gState('tap')},2500)}
 const plP=n=>n+(n%10===1&&n%100!==11?' pozicija':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?' pozicije':' pozicija'),plU=n=>n+(n%10===1&&n%100!==11?' ulov':' ulova');
 function gFirstSheet(k){openSheet(`<div class="phead"><h2 id="ptitle">Na Driveu već imaš podatke</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
   <div class="card" style="margin-bottom:14px"><div class="top"><span>Ovaj uređaj</span><b>${plP(k.ls)} · ${plU(k.lc)}</b></div><div class="top" style="margin-top:8px"><span>Google Drive</span><b>${plP(k.rs)} · ${plU(k.rc)}</b></div></div>
@@ -465,7 +471,7 @@ async function wipeDev(){
 async function wipeCloud(){toast('Brišem podatke s Google Drivea…',20000);
   try{const f=await gList();for(const x of f)await gF(DAPI+'/'+x.id,{method:'DELETE'});
     try{if(G.tok&&window.google)google.accounts.oauth2.revoke(G.tok,()=>{})}catch(e){}G.tok=null;G.exp=0;G.st='';
-    ['af_gon','af_gtok','af_gmail','af_gsync','af_tomb'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+    ['af_gon','af_gtok','af_gmail','af_gsync','af_tomb','af_gdirty'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
     closeSheet();render();toast('Google Drive je očišćen ('+f.length+' datoteka) i odjavljen si na ovom uređaju. Podaci na ovom mobitelu su ostali.',8000)}
   catch(e){toast('Brisanje nije uspjelo'+(e&&e.message?' ('+esc(e.message)+')':'')+'. Pokušaj ponovno.',6000)}}
 function gFirstGo(v){G.first=v;closeSheet();if(gTokOk())gSync();else gAuth(gSync)}
@@ -481,7 +487,7 @@ function render(){
   $('#title').textContent=titles[tab];
   $('#logo').classList.toggle('hide',tab!=='log');$('#brand').classList.toggle('hide',tab==='log');
   for(const k of ['log','ulovi','map','wx'])$('#t-'+k).classList.toggle('on',tab===k);
-  $('#hdr').innerHTML='<div style="display:flex;gap:8px;align-items:center">'+((tab==='log'||tab==='wx')?locBtn():'')+(gOn()?'<button class="gear gcl '+G.st+'" data-a="g-sync" aria-label="Usklađivanje s Google Driveom">'+CLOUD+'</button>':'')+'<button class="gear" data-a="settings" aria-label="Postavke"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>';
+  $('#hdr').innerHTML='<div style="display:flex;gap:8px;align-items:center">'+((tab==='log'||tab==='wx')?locBtn():'')+(gOn()?'<button class="gear gcl '+gCls()+'" data-a="g-sync" aria-label="'+gTitle()+'">'+CLOUD+'</button>':'')+'<button class="gear" data-a="settings" aria-label="Postavke"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>';
   if(omap){omap.remove();omap=null}
   if(bmap){bmapView={c:bmap.getCenter(),z:bmap.getZoom()};bmap.remove();bmap=null;coneMk=null;meMark=null}
   $('#view').innerHTML=tab==='wx'?wxView():tab==='log'?logView():tab==='ulovi'?uloviView():tab==='map'?'<div id="bigmap" class="bigmap"></div><div class="mapbtns"><button class="btn" data-a="bgps">Moja lokacija</button><button class="btn" data-a="new-spot">+ Pozicija</button><button class="btn" data-a="imp-spots">Uvezi</button><input type="file" id="impS" class="hide">'+(()=>{const n=dupGroups().length;return n?'<button class="btn dupb" data-a="dup-open">'+n+(n===1?' duplikat':' duplikata')+' · Spoji</button>':''})()+'</div><button class="btn mapstyle" data-a="map-style" aria-label="Stil karte"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 13 10 5 10-5"/></svg></button><div id="stylepick" class="stylepick chips hide"></div><div id="ctape" class="ctape hide"></div><button id="cbtn" class="btn cbtn hide" data-a="comp-ask">Uključi kompas</button>':statsView();
@@ -2253,7 +2259,7 @@ document.addEventListener('click',async e=>{
   else if(a==='wipe-ask')openSheet(`<div class="phead"><h2 id="ptitle">${v==='dev'?'Obrisati sve s ovog uređaja?':'Obrisati sve s Google Drivea?'}</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div><div class="lbl" style="margin-bottom:14px">${v==='dev'?'Brišu se svi ulovi, izlasci, pozicije i fotke na ovom uređaju. Postavke ostaju. Google Drive se ne dira.'+(gOn()?' Budući da si prijavljen, podaci s Drivea vratit će se kod sljedećeg usklađivanja.':' Ako nisi spremio kopiju ili usklađivanje, ovo se ne može vratiti.'):'Brišu se svi ulovi, pozicije i fotke spremljeni na tvom Google Driveu za ovu aplikaciju. Podaci na ovom uređaju ostaju, a ovdje se odjavljuješ. Ako se odmah prijaviš drugdje, ti se podaci opet pošalju na Drive. Ovo se ne može vratiti.'}</div><div class="savebar"><button class="btn pri big" data-a="wipe-do:${v}">${v==='dev'?'Da, obriši s uređaja':'Da, obriši s Drivea'}</button></div>`);
   else if(a==='wipe-do'){if(v==='dev')wipeDev();else if(gTokOk())wipeCloud();else gAuth(wipeCloud)}
   else if(a==='g-sync'){if(gTokOk())gSync();else gAuth(gSync)}
-  else if(a==='g-out'){try{if(G.tok&&window.google)google.accounts.oauth2.revoke(G.tok,()=>{})}catch(e){}G.tok=null;G.exp=0;G.st='';['af_gon','af_gtok','af_gmail','af_gsync'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});const s=$('#gbox');if(s)s.innerHTML=gBox();render();toast('Odjavljen si. Podaci ostaju na ovom mobitelu.',4000)}
+  else if(a==='g-out'){try{if(G.tok&&window.google)google.accounts.oauth2.revoke(G.tok,()=>{})}catch(e){}G.tok=null;G.exp=0;G.st='';['af_gon','af_gtok','af_gmail','af_gsync','af_gdirty'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});const s=$('#gbox');if(s)s.innerHTML=gBox();render();toast('Odjavljen si. Podaci ostaju na ovom mobitelu.',4000)}
   else if(a==='dup-keep'){const l=dupGroups()[+v];if(l){DUPSEL[dupKey(l)]=w;dupSheet()}}
   else if(a==='dup-merge')dupDo(+v);
   else if(a==='dup-all')dupDo(null);
@@ -2301,7 +2307,7 @@ document.addEventListener('change',async e=>{
   catch(err){if(l)l.textContent='Fotka se nije učitala. Pokušaj ponovno.'}
 });
 
-window.addEventListener('online',()=>fillConditions());
+window.addEventListener('online',()=>{fillConditions();if(gOn()){if(gTokOk()&&gDirty())gSync();else gState()}});window.addEventListener('offline',()=>{if(gOn())gState()});
 document.addEventListener('contextmenu',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});
 document.addEventListener('dragstart',e=>{if(e.target.tagName==='IMG')e.preventDefault()});
 document.addEventListener('selectstart',e=>{if(!e.target.closest||!e.target.closest('input,textarea'))e.preventDefault()});
