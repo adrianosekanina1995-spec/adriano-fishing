@@ -384,7 +384,7 @@ let gsiP=null;function gsiLoad(){if(window.google&&google.accounts&&google.accou
 function gState(st,msg){G.st=st;G.msg=msg||'';const b=$('.gcl');if(b)b.className='gear gcl '+st;const m=$('#gmsg');if(m)m.textContent=gMsg()}
 function gMsg(){const ls=+localStorage.getItem('af_gsync')||0;
   if(G.st==='sync')return G.msg||'Usklađujem…';
-  if(G.st==='tap')return 'Prijava je istekla. Dodirni „Usklađi sada”.';
+  if(G.st==='tap')return 'Prijava je istekla. Dodirni „Uskladi sada”.';
   if(G.st==='err')return 'Usklađivanje nije uspjelo'+(G.msg?' ('+G.msg+')':'')+'. Podaci su sigurni na mobitelu.';
   return ls?'Usklađeno '+agoTxt(ls)+'.':'Još nije usklađeno.'}
 function agoTxt(t){const m=Math.round((Date.now()-t)/6e4);return m<1?'upravo sada':m<60?'prije '+m+' min':m<1440?'prije '+Math.round(m/60)+' h':'prije '+Math.round(m/1440)+' dana'}
@@ -471,7 +471,7 @@ async function wipeCloud(){toast('Brišem podatke s Google Drivea…',20000);
 function gFirstGo(v){G.first=v;closeSheet();if(gTokOk())gSync();else gAuth(gSync)}
 function gBox(){
   if(!gOn())return `<div class="lbl" style="margin-bottom:10px">Prijavi se Google računom i ulovi, pozicije i fotke spremaju se na tvoj Google Drive (u skrivenu mapu ove aplikacije, ne vidi ih nitko drugi). Na novom mobitelu ili računalu samo se prijaviš i sve je tu.</div><button class="btn pri" data-a="g-in">Prijavi se Googleom</button>`;
-  return `<div class="top"><span>${esc(localStorage.getItem('af_gmail')||'Google Drive')}</span><button class="btn" data-a="g-sync">Usklađi sada</button></div><div class="lbl" id="gmsg" style="margin-top:6px">${esc(gMsg())}</div><div class="lbl" style="margin-top:6px">Usklađuje se samo od sebe kad otvoriš aplikaciju i nakon svakog spremanja. Google prijava traje sat vremena, nakon toga je dovoljan jedan dodir na oblak gore.</div><div class="acts" style="margin-top:10px"><button class="btn" data-a="g-out">Odjavi se</button></div>`}
+  return `<div class="top"><span>${esc(localStorage.getItem('af_gmail')||'Google Drive')}</span><button class="btn" data-a="g-sync">Uskladi sada</button></div><div class="lbl" id="gmsg" style="margin-top:6px">${esc(gMsg())}</div><div class="lbl" style="margin-top:6px">Usklađuje se samo od sebe kad otvoriš aplikaciju i nakon svakog spremanja. Google prijava traje sat vremena, nakon toga je dovoljan jedan dodir na oblak gore.</div><div class="acts" style="margin-top:10px"><button class="btn" data-a="g-out">Odjavi se</button></div>`}
 const CLOUD='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.4 10.1 4 4 0 0 0 7 18z"/></svg>';
 
 

@@ -1,7 +1,7 @@
 // Aplikacija: mreža prvo, ali najviše 2,5 s; ako mreža kasni (slab signal), odmah spremljena kopija, a nova se tiho sprema za sljedeći put.
 // Biblioteke i fontovi s CDN-a se ne mijenjaju: spremljena kopija prvo.
 // Pločice karte: spremljena odmah, nova se tiho dohvaća u pozadini; ostaju i nakon nove verzije.
-const CACHE = 'af-v130';
+const CACHE = 'af-v131';
 const TILES = 'af-tiles-1';
 const MLC = 'af-ml-1';
 const MAXT = 3000;
