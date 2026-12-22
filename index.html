@@ -197,6 +197,12 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 .pcount.pc-f{border-color:#2FB67F}.plock{position:absolute;left:-4px;top:-3px;width:16px;height:16px;border-radius:8px;background:#0B1620;color:#fff;display:flex;align-items:center;justify-content:center}
 .mpop .pst-f{color:#2fb67f;font-weight:600}.mpop .pst-b{color:#4F7FA3;font-weight:600}.mpop .pst-n{color:var(--mu)}
 .pcount{position:absolute;top:-4px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#0B1620;color:#fff;font:700 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 4px;border:1.5px solid var(--ac)}
+.pmt{border:1px solid #E8B53D;background:linear-gradient(135deg,rgba(232,181,61,.16),rgba(232,181,61,.05));border-radius:18px;padding:14px 14px 12px;margin:0 0 14px}
+.pmt .h{display:flex;gap:10px;align-items:center;font:700 16px Inter,sans-serif;color:var(--ink)}
+.pmt .ic{width:34px;height:34px;border-radius:10px;background:#E8B53D;color:#1a1206;display:flex;align-items:center;justify-content:center;flex:none}
+.pmt p{margin:8px 0 12px;font-size:14px;line-height:1.45;color:var(--ink);opacity:.85}
+.pmt .acts{display:flex;gap:8px;flex-wrap:wrap}.pmt .btn{min-height:40px;font-size:14px}
+.pmt .btn.pri{background:#E8B53D!important;color:#1a1206!important;border:0!important}
 #snow{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}.nyfx canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.nyfx img,.nyfx b,.nyfx span{position:relative}
 .gcl svg{fill:currentColor;fill-opacity:.18}.gcl.g-ok{color:#2FB67F;border-color:#2FB67F}.gcl.g-sync{color:#E8B53D;border-color:#E8B53D}.gcl.g-sync svg{animation:gpl .9s ease-in-out infinite alternate}.gcl.g-red{color:#E5534B;border-color:#E5534B}.gcl.g-grey{color:var(--mut)}@keyframes gpl{from{opacity:1}to{opacity:.3}}
 .duprow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 4px;border:0;background:none;color:var(--ink);font:inherit;border-top:1px solid var(--ln)}.duprow:first-of-type{border-top:0}.duprow .rad{width:20px;height:20px;border-radius:50%;border:2px solid var(--ln);flex:none}.duprow.on .rad{border:6px solid var(--ac)}.duprow .dmid{display:flex;flex-direction:column;gap:2px}.duprow b{font-size:15px}.mapbtns .dupb{background:#E8A33D;color:#1a1206;border-color:#E8A33D}
@@ -552,7 +558,7 @@ function render0(){
 
 function logView(){
   const r=real(), rel=r.filter(c=>c.released).length;
-  let h=(SESS?sessCard():'')+`<div class="card ev" id="today">${evHead()}<div class="evtide"><div class="lbl" style="padding:20px 18px">Učitavam plimu, vjetar i more…</div></div></div><div id="tiplog"></div>`;
+  let h=(SESS?sessCard():'')+pmtCard()+`<div class="card ev" id="today">${evHead()}<div class="evtide"><div class="lbl" style="padding:20px 18px">Učitavam plimu, vjetar i more…</div></div></div><div id="tiplog"></div>`;
   if(r.length)h+=`<div class="srow"><span><b>${r.length}</b>${r.length%10===1&&r.length%100!==11?'ulov':'ulova'}</span><span><b>${new Set(r.map(c=>c.spotId).filter(Boolean)).size}</b>${(n=>n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'pozicije':'pozicija')(new Set(r.map(c=>c.spotId).filter(Boolean)).size)}</span><span><b>${Math.round(rel/r.length*100)} %</b>pušteno</span></div>`;
   if(!SESS)h+=sessCard();
   {let lb=0,sn=0;try{lb=+localStorage.getItem('af_lastbk')||0;sn=+localStorage.getItem('af_bksnooze')||0}catch(e){}
@@ -1272,6 +1278,14 @@ let SESS=null;try{SESS=JSON.parse(localStorage.getItem('af_sess')||'null')}catch
 const sessSave=()=>{try{SESS?localStorage.setItem('af_sess',JSON.stringify(SESS)):localStorage.removeItem('af_sess')}catch(e){}};
 const sessSeg=()=>SESS&&SESS.segs[SESS.segs.length-1];
 const durTxt=ms=>{const m=Math.max(0,Math.round(ms/6e4)),h=Math.floor(m/60);return h?h+' h '+(m%60)+' min':m+' min'};
+// Podsjetnik za godišnju ribolovnu dozvolu: 15.12.–15.1.
+function pmtInfo(d=new Date()){const m=d.getMonth(),dd=d.getDate();
+  if(m===11&&dd>=15)return {y:d.getFullYear()+1,after:false};if(m===0&&dd<=15)return {y:d.getFullYear(),after:true};return null}
+function pmtCard(){const i=pmtInfo();if(!i)return '';
+  if(localStorage.getItem('af_pmt_'+i.y)==='1'||localStorage.getItem('af_pmt_snz')===new Date().toDateString())return '';
+  const t=i.after?`Imaš li dozvolu za ${i.y}.?`:`Ribolovna dozvola za ${i.y}.`;
+  const p=i.after?`Godišnja dozvola za ${i.y-1}. istekla je 31.12. Bez važeće dozvole ribolov je kažnjiv.`:`Tvoja godišnja dozvola za ${i.y-1}. ističe 31.12. u ponoć. Kupi novu prije Nove godine, jer vrijedi tek od idućeg dana nakon kupnje.`;
+  return `<div class="pmt" id="pmt"><div class="h"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>${t}</div><p>${p}</p><div class="acts"><button class="btn pri" data-a="pmt:have:${i.y}">Već imam</button><button class="btn" data-a="pmt:snz">Podsjeti me sutra</button></div></div>`}
 function sessCard(){if(!SESS)return `<button class="btn big pri sstart" data-a="sess-pick:start"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Krećem na ribe</button>
   <button class="lnk qbl" data-a="quick-blank">Bio sam, bez ulova (upiši naknadno)</button>`;
   const z=sessSeg(),prev=SESS.segs.slice(0,-1).map(x=>spotName(x.spotId)||'Bez pozicije'),n=catches.filter(c=>c.trip===SESS.id&&!c.blank).length;
@@ -2326,6 +2340,7 @@ document.addEventListener('click',async e=>{
   else if(a==='sug-all'){if(pending){pending.pins.forEach(q=>{if(q.sug&&!String(q.species||'').trim())q.species=q.sug.sp});renderPhoto()}}
   else if(a==='sp-dl'){if(pending){pending.spAsk=2;spRun()}}
   else if(a==='sp-set'){localStorage.setItem('af_sp',v);settingsSheet()}
+  else if(a==='pmt'){try{if(v==='have')localStorage.setItem('af_pmt_'+w,'1');else localStorage.setItem('af_pmt_snz',new Date().toDateString())}catch(e){}const el=$('#pmt');if(el){el.style.transition='opacity .25s';el.style.opacity='0';setTimeout(()=>el.remove(),250)}toast(v==='have'?'Odlično, mirno lovi!':'Podsjetit ću te sutra.',2500)}
   else if(a==='snow-set'){try{localStorage.setItem('af_snow',v)}catch(e){}snowSync();settingsSheet()}
   else if(a==='ml-skip'){if(pending){if(pending.spov){pending.spStop=1;pending.spov=null;pending.pins.forEach((q,i)=>{if(q.sugSt==='run'||!q.sugSt){q.sugSt='none';sugUpd(i)}});mlOv()}else{pending.det={st:'skip'};mlHintUpd();spRun()}}}
   else if(a==='ml-set'){localStorage.setItem('af_ml',v);settingsSheet()}
