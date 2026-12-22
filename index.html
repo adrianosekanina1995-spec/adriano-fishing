@@ -197,6 +197,7 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 .pcount.pc-f{border-color:#2FB67F}.plock{position:absolute;left:-4px;top:-3px;width:16px;height:16px;border-radius:8px;background:#0B1620;color:#fff;display:flex;align-items:center;justify-content:center}
 .mpop .pst-f{color:#2fb67f;font-weight:600}.mpop .pst-b{color:#4F7FA3;font-weight:600}.mpop .pst-n{color:var(--mu)}
 .pcount{position:absolute;top:-4px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#0B1620;color:#fff;font:700 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 4px;border:1.5px solid var(--ac)}
+.gcl.tap{color:#E8A33D;border-color:#E8A33D}.gcl.err{color:#E5534B}.gcl.sync svg{animation:gpl 1s ease-in-out infinite alternate}@keyframes gpl{from{opacity:1}to{opacity:.3}}
 .duprow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 4px;border:0;background:none;color:var(--ink);font:inherit;border-top:1px solid var(--ln)}.duprow:first-of-type{border-top:0}.duprow .rad{width:20px;height:20px;border-radius:50%;border:2px solid var(--ln);flex:none}.duprow.on .rad{border:6px solid var(--ac)}.duprow .dmid{display:flex;flex-direction:column;gap:2px}.duprow b{font-size:15px}.mapbtns .dupb{background:#E8A33D;color:#1a1206;border-color:#E8A33D}
 .mapbtns{position:fixed;left:12px;right:60px;top:calc(12px + env(safe-area-inset-top));z-index:2;display:flex;gap:8px;flex-wrap:wrap}.mapbtns .btn{box-shadow:0 4px 12px rgba(0,0,0,.4)}
 .plink{display:block;width:100%;text-align:left;background:var(--sf2)!important;color:var(--ink)!important;font-weight:500!important;margin-top:4px!important;font-size:13px}
@@ -345,11 +346,12 @@ function tx(store,mode,fn){return new Promise((res,rej)=>{const t=idb.transactio
 const all=st=>tx(st,'readonly',o=>o.getAll());
 const getP=id=>tx('p','readonly',o=>o.get(id));
 async function put(kind,obj){
-  await tx(kind,'readwrite',o=>o.put(obj));
+  if(kind==='c'||kind==='s')obj.u=Date.now();
+  await tx(kind,'readwrite',o=>o.put(obj));gKick();
   const arr=kind==='c'?catches:spots;const i=arr.findIndex(x=>x.id===obj.id);if(i<0)arr.push(obj);else arr[i]=obj;render();
 }
 async function del(kind,id){
-  const old=(kind==='c'?catches:spots).find(x=>x.id===id);
+  const old=(kind==='c'?catches:spots).find(x=>x.id===id);tombAdd(kind,id);gKick();
   await tx(kind,'readwrite',o=>o.delete(id));
   if(old&&old.photo&&!catches.some(x=>x.id!==id&&x.photo===old.photo)){await tx('p','readwrite',o=>o.delete(old.photo)).catch(()=>{});await tx('p','readwrite',o=>o.delete(old.photo+'_t')).catch(()=>{})}
   if(kind==='c')catches=catches.filter(x=>x.id!==id);else spots=spots.filter(x=>x.id!==id);render();
@@ -368,6 +370,84 @@ function pic(id){if(!id)return null;if(purl[id])return purl[id];if(!(id in purl)
 const spotName=id=>(spots.find(s=>s.id===id)||{}).name||'';
 const sizeTxt=c=>[c.kg!=null?fmtN(c.kg)+' kg':'',c.cm!=null?c.cm+' cm':''].filter(Boolean).join(' · ');
 const real=()=>catches.filter(c=>!c.blank);
+// ===== Google Drive usklađivanje =====
+const GCID='';
+const GSC='https://www.googleapis.com/auth/drive.appdata',DAPI='https://www.googleapis.com/drive/v3/files',DUP='https://www.googleapis.com/upload/drive/v3/files';
+const G={tok:null,exp:0,st:'',msg:'',busy:false,again:false,tc:null};
+try{const t=JSON.parse(localStorage.getItem('af_gtok')||'null');if(t&&t.exp>Date.now()+6e4){G.tok=t.tok;G.exp=t.exp}}catch(e){}
+const gOn=()=>!!GCID&&localStorage.getItem('af_gon')==='1';
+const gTokOk=()=>!!G.tok&&G.exp>Date.now();
+function tombs(){try{return JSON.parse(localStorage.getItem('af_tomb')||'{}')}catch(e){return {}}}
+function tombAdd(kind,id){const t=tombs();t[kind+':'+id]=Date.now();try{localStorage.setItem('af_tomb',JSON.stringify(t))}catch(e){}}
+let gsiP=null;function gsiLoad(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();
+  return gsiP=gsiP||new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=ok;s.onerror=()=>{gsiP=null;no(new Error('Google se nije učitao'))};document.head.append(s)})}
+function gState(st,msg){G.st=st;G.msg=msg||'';const b=$('.gcl');if(b)b.className='gear gcl '+st;const m=$('#gmsg');if(m)m.textContent=gMsg()}
+function gMsg(){const ls=+localStorage.getItem('af_gsync')||0;
+  if(G.st==='sync')return G.msg||'Usklađujem…';
+  if(G.st==='tap')return 'Prijava je istekla. Dodirni „Usklađi sada”.';
+  if(G.st==='err')return 'Usklađivanje nije uspjelo'+(G.msg?' ('+G.msg+')':'')+'. Podaci su sigurni na mobitelu.';
+  return ls?'Usklađeno '+agoTxt(ls)+'.':'Još nije usklađeno.'}
+function agoTxt(t){const m=Math.round((Date.now()-t)/6e4);return m<1?'upravo sada':m<60?'prije '+m+' min':m<1440?'prije '+Math.round(m/60)+' h':'prije '+Math.round(m/1440)+' dana'}
+// Mora se pozvati izravno iz dodira (Google otvara prozorčić za prijavu).
+function gAuth(cb){
+  if(!(window.google&&google.accounts&&google.accounts.oauth2)){gsiLoad().then(()=>toast('Dodirni još jednom.',3000)).catch(e=>toast(esc(e.message),4000));return}
+  if(!G.tc)G.tc=google.accounts.oauth2.initTokenClient({client_id:GCID,scope:GSC,callback:()=>{},error_callback:e=>{if(G.onErr)G.onErr(e)}});
+  G.onErr=e=>{gState(gOn()?'tap':'',e&&e.type==='popup_closed'?'':'prijava prekinuta');if(e&&e.type==='popup_failed_to_open')toast('Preglednik je blokirao prozor za prijavu. Dopusti skočne prozore i pokušaj ponovno.',6000)};
+  G.tc.callback=r=>{if(!r||r.error||!r.access_token){gState(gOn()?'tap':'',r&&r.error||'');return}
+    G.tok=r.access_token;G.exp=Date.now()+((+r.expires_in||3600)-120)*1e3;try{localStorage.setItem('af_gtok',JSON.stringify({tok:G.tok,exp:G.exp}))}catch(e){}cb&&cb()};
+  G.tc.requestAccessToken({prompt:''})}
+async function gF(url,opt={}){const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+G.tok}});
+  if(r.status===401){G.tok=null;G.exp=0;try{localStorage.removeItem('af_gtok')}catch(e){}throw new Error('auth')}
+  if(!r.ok)throw new Error('Drive '+r.status);return r}
+async function gList(){let out=[],pt='';do{const r=await (await gF(DAPI+'?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,modifiedTime)'+(pt?'&pageToken='+encodeURIComponent(pt):''))).json();out=out.concat(r.files||[]);pt=r.nextPageToken||''}while(pt);return out}
+async function gUpload(name,blob,id){
+  if(id)return (await gF(DUP+'/'+id+'?uploadType=media&fields=id',{method:'PATCH',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob})).json();
+  const fd=new FormData();fd.append('metadata',new Blob([JSON.stringify({name,parents:['appDataFolder']})],{type:'application/json'}));fd.append('file',blob);
+  return (await gF(DUP+'?uploadType=multipart&fields=id',{method:'POST',body:fd})).json()}
+function gMerge(kind,L,R,T){const m=new Map();for(const x of R||[])if(x&&x.id)m.set(x.id,x);
+  for(const x of L){const y=m.get(x.id);if(!y||(x.u||0)>=(y.u||0))m.set(x.id,x)}
+  return [...m.values()].filter(x=>{const t=T[kind+':'+x.id];return !(t&&t>=(x.u||0))})}
+async function gSync(){if(!gOn()||!ready)return;if(G.busy){G.again=true;return}if(!gTokOk()){gState('tap');return}
+  G.busy=true;gState('sync');const t0=Date.now();
+  try{
+    const files=await gList(),df=files.find(f=>f.name==='af-data.json');
+    let R={c:[],s:[],t:{}};if(df){try{R=await (await gF(DAPI+'/'+df.id+'?alt=media')).json()}catch(e){if(e.message==='auth')throw e}}
+    const T={...(R.t||{})};for(const [k,v] of Object.entries(tombs()))T[k]=Math.max(T[k]||0,v);
+    const cut=Date.now()-365*864e5;for(const k in T)if(T[k]<cut)delete T[k];
+    const oldPh=new Set(catches.map(c=>c.photo).filter(Boolean));
+    const C=gMerge('c',catches,R.c,T),S=gMerge('s',spots,R.s,T),sig=JSON.stringify;
+    const apply=async(kind,cur,nw)=>{const old=new Map(cur.map(x=>[x.id,sig(x)])),ids=new Set(nw.map(x=>x.id));let n=0;
+      for(const x of nw)if(old.get(x.id)!==sig(x)){await tx(kind,'readwrite',o=>o.put(x));n++}
+      for(const x of cur)if(!ids.has(x.id)){await tx(kind,'readwrite',o=>o.delete(x.id));n++}return n};
+    const ch=await apply('c',catches.slice(),C)+await apply('s',spots.slice(),S);
+    // ono što je spremljeno dok je usklađivanje trajalo ostaje
+    const keep=(arr,nw)=>{const f=arr.filter(x=>(x.u||0)>=t0);if(f.length)G.again=true;const m=new Map(nw.map(x=>[x.id,x]));f.forEach(x=>m.set(x.id,x));return [...m.values()]};
+    catches=keep(catches,C);spots=keep(spots,S);
+    try{localStorage.setItem('af_tomb',JSON.stringify(T))}catch(e){}
+    {const live=new Set(catches.map(c=>c.photo).filter(Boolean));for(const id of oldPh)if(!live.has(id)){await tx('p','readwrite',o=>o.delete(id)).catch(()=>{});await tx('p','readwrite',o=>o.delete(id+'_t')).catch(()=>{})}}
+    if(ch){OUTC=null;render()}
+    const rs=new Map([...(R.c||[]).map(x=>['c'+x.id,sig(x)]),...(R.s||[]).map(x=>['s'+x.id,sig(x)])]);
+    const need=!df||rs.size!==C.length+S.length||C.some(x=>rs.get('c'+x.id)!==sig(x))||S.some(x=>rs.get('s'+x.id)!==sig(x))||sig(Object.keys(T).sort())!==sig(Object.keys(R.t||{}).sort());
+    if(need)await gUpload('af-data.json',new Blob([sig({app:'adriano-fishing',v:1,at:Date.now(),c:C,s:S,t:T})],{type:'application/json'}),df&&df.id);
+    // fotke: prvo podaci, pa fotke (drugi uređaj tako ne obriše tuđu novu fotku)
+    const have=new Map(files.filter(f=>f.name.startsWith('ph_')).map(f=>[f.name.slice(3),f]));
+    const refs=new Set(C.map(c=>c.photo).filter(Boolean)),up=[],down=[];
+    for(const id of refs){const b=await getP(id);if(b&&!have.has(id))up.push(id);else if(!b&&have.has(id))down.push(id)}
+    for(let i=0;i<down.length;i++){gState('sync','Preuzimam fotke '+(i+1)+'/'+down.length);const id=down[i];
+      const b=await (await gF(DAPI+'/'+have.get(id).id+'?alt=media')).blob();await tx('p','readwrite',o=>o.put(new Blob([b],{type:'image/jpeg'}),id));delete purl[id];delete turl[id]}
+    if(down.length)softRender();
+    for(let i=0;i<up.length;i++){gState('sync','Šaljem fotke '+(i+1)+'/'+up.length);const b=await getP(up[i]);if(b)await gUpload('ph_'+up[i],new Blob([b],{type:'image/jpeg'}))}
+    for(const [id,f] of have)if(!refs.has(id)&&Date.now()-Date.parse(f.modifiedTime||0)>864e5)await gF(DAPI+'/'+f.id,{method:'DELETE'}).catch(()=>{});
+    if(!localStorage.getItem('af_gmail')){try{const a=await (await gF('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)')).json();if(a.user&&a.user.emailAddress){localStorage.setItem('af_gmail',a.user.emailAddress);const s=$('#gbox');if(s)s.innerHTML=gBox()}}catch(e){}}
+    localStorage.setItem('af_gsync',Date.now());gState('ok')}
+  catch(e){gState(e&&e.message==='auth'?'tap':'err',e&&e.message==='auth'?'':(navigator.onLine?(e&&e.message||''):'nema interneta'))}
+  finally{G.busy=false;if(G.again&&gTokOk()){G.again=false;setTimeout(gSync,800)}}}
+let gT=0;function gKick(){if(!gOn())return;clearTimeout(gT);gT=setTimeout(()=>{if(gTokOk())gSync();else gState('tap')},2500)}
+function gBox(){
+  if(!gOn())return `<div class="lbl" style="margin-bottom:10px">Prijavi se Google računom i ulovi, pozicije i fotke spremaju se na tvoj Google Drive (u skrivenu mapu ove aplikacije, ne vidi ih nitko drugi). Na novom mobitelu ili računalu samo se prijaviš i sve je tu.</div><button class="btn pri" data-a="g-in">Prijavi se Googleom</button>`;
+  return `<div class="top"><span>${esc(localStorage.getItem('af_gmail')||'Google Drive')}</span><button class="btn" data-a="g-sync">Usklađi sada</button></div><div class="lbl" id="gmsg" style="margin-top:6px">${esc(gMsg())}</div><div class="lbl" style="margin-top:6px">Usklađuje se samo od sebe kad otvoriš aplikaciju i nakon svakog spremanja. Google prijava traje sat vremena, nakon toga je dovoljan jedan dodir na oblak gore.</div><div class="acts" style="margin-top:10px"><button class="btn" data-a="g-out">Odjavi se</button></div>`}
+const CLOUD='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.4 10.1 4 4 0 0 0 7 18z"/></svg>';
+
 
 function render(){
   const titles={log:'Dnevnik',ulovi:'Ulovi',map:'Mapa',wx:'Uvjeti',};
@@ -375,7 +455,7 @@ function render(){
   $('#title').textContent=titles[tab];
   $('#logo').classList.toggle('hide',tab!=='log');$('#brand').classList.toggle('hide',tab==='log');
   for(const k of ['log','ulovi','map','wx'])$('#t-'+k).classList.toggle('on',tab===k);
-  $('#hdr').innerHTML='<div style="display:flex;gap:8px;align-items:center">'+((tab==='log'||tab==='wx')?locBtn():'')+'<button class="gear" data-a="settings" aria-label="Postavke"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>';
+  $('#hdr').innerHTML='<div style="display:flex;gap:8px;align-items:center">'+((tab==='log'||tab==='wx')?locBtn():'')+(gOn()?'<button class="gear gcl '+G.st+'" data-a="g-sync" aria-label="Usklađivanje s Google Driveom">'+CLOUD+'</button>':'')+'<button class="gear" data-a="settings" aria-label="Postavke"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>';
   if(omap){omap.remove();omap=null}
   if(bmap){bmapView={c:bmap.getCenter(),z:bmap.getZoom()};bmap.remove();bmap=null;coneMk=null;meMark=null}
   $('#view').innerHTML=tab==='wx'?wxView():tab==='log'?logView():tab==='ulovi'?uloviView():tab==='map'?'<div id="bigmap" class="bigmap"></div><div class="mapbtns"><button class="btn" data-a="bgps">Moja lokacija</button><button class="btn" data-a="new-spot">+ Pozicija</button><button class="btn" data-a="imp-spots">Uvezi</button><input type="file" id="impS" class="hide">'+(()=>{const n=dupGroups().length;return n?'<button class="btn dupb" data-a="dup-open">'+n+(n===1?' duplikat':' duplikata')+' · Spoji</button>':''})()+'</div><button class="btn mapstyle" data-a="map-style" aria-label="Stil karte"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 13 10 5 10-5"/></svg></button><div id="stylepick" class="stylepick chips hide"></div><div id="ctape" class="ctape hide"></div><button id="cbtn" class="btn cbtn hide" data-a="comp-ask">Uključi kompas</button>':statsView();
@@ -395,7 +475,7 @@ function logView(){
   if(!SESS)h+=sessCard();
   {let lb=0,sn=0;try{lb=+localStorage.getItem('af_lastbk')||0;sn=+localStorage.getItem('af_bksnooze')||0}catch(e){}
    const first=Math.min(...catches.map(c=>c.ts||Date.now()),Date.now());
-   if(catches.length>=3&&Date.now()-sn>7*864e5&&(lb?Date.now()-lb>30*864e5:Date.now()-first>7*864e5))
+   if(!gOn()&&catches.length>=3&&Date.now()-sn>7*864e5&&(lb?Date.now()-lb>30*864e5:Date.now()-first>7*864e5))
      h+=`<div class="card hint bk"><button class="hintb" data-a="settings"><b>${lb?'Zadnja kopija prije '+Math.floor((Date.now()-lb)/864e5)+' dana':'Još nemaš sigurnosnu kopiju'}</b><span class="lbl">Podaci su samo na ovom mobitelu. Spremi kopiju na Drive ili mail.</span></button><button class="x sm" data-a="bk-snooze" aria-label="Podsjeti za tjedan">${X}</button></div>`}
   let hid=false;try{hid=!!localStorage.getItem('af_insthint')}catch(e){}
   if(!isStandalone()&&!hid)h+=`<div class="card hint"><button class="hintb" data-a="install"><b>Dodaj app na zaslon</b><span class="lbl">${isIOS()?'Na iPhoneu važno: Safari briše podatke stranice koju 7 dana ne otvoriš. S ikone na zaslonu podaci ostaju.':'Otvara se preko ikone, preko cijelog zaslona'}</span></button><button class="x sm" data-a="hint-x" aria-label="Zatvori">${X}</button></div>`;
@@ -1208,11 +1288,12 @@ setTimeout(sessCheck,1500);
 function quickBlank(){const now=Date.now(),st=Math.floor((now-2*36e5)/9e5)*9e5;
   catchForm({id:null,blank:true,at:localAt(st),end:Math.floor(now/9e5)*9e5,tech:''})}
 const curMode=()=>{try{return localStorage.getItem('af_mode')||'auto'}catch(e){return 'auto'}};
-function settingsSheet(){
+function settingsSheet(){if(GCID)gsiLoad().catch(()=>{});
   const blue=document.documentElement.classList.contains('blue');
   const inst=isStandalone()?'<div class="card"><div class="lbl">Aplikacija je već dodana na zaslon.</div></div>':`<button class="btn big pri" data-a="install">Dodaj app na zaslon</button><div class="lbl" style="margin-top:8px">Otvara se preko ikone, preko cijelog zaslona i radi i bez interneta.</div>`;
   openSheet(`<div class="phead"><h2 id="ptitle">Postavke</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
   <div class="sec" style="margin-top:0">Aplikacija na zaslonu</div>${inst}
+  ${GCID?`<div class="sec">Google račun i usklađivanje</div><div class="card" id="gbox">${gBox()}</div>`:''}
   <div class="sec">Uvoz pozicija</div><div class="card"><div class="lbl" style="margin-bottom:10px">Iz Fishing Pointsa ili druge aplikacije izvezi pozicije kao GPX, KML ili KMZ datoteku, pa je ovdje odaberi.</div><button class="btn" data-a="imp-spots">Odaberi datoteku</button><input type="file" id="impS" class="hide"></div>
   <div class="sec">Duplikati pozicija</div><div class="card"><div class="top"><span>${(()=>{const n=dupGroups().length;return n?n+(n===1?' mjesto ima':' mjesta imaju')+' više pozicija':'Nema duplikata'})()}</span><button class="btn" data-a="dup-open">Provjeri</button></div><div class="lbl" style="margin-top:6px">Pozicije na ${DUPM} m ili bliže spajaju se u jednu, bez gubitka ulova.</div></div>
   ${backup()}
@@ -1241,7 +1322,7 @@ async function importData(f){
     for(const [id,u] of Object.entries(j.photos||{})){const b=await (await fetch(u)).blob();await tx('p','readwrite',o=>o.put(b,id))}
     for(const s of j.spots||[])await tx('s','readwrite',o=>o.put(s));
     for(const c of j.catches||[])await tx('c','readwrite',o=>o.put(c));
-    catches=await all('c');spots=await all('s');render();$('#bkm').textContent='Uvezeno: '+(j.catches||[]).length+' unosa, '+(j.spots||[]).length+' pozicija.'}
+    catches=await all('c');spots=await all('s');render();gKick();$('#bkm').textContent='Uvezeno: '+(j.catches||[]).length+' unosa, '+(j.spots||[]).length+' pozicija.'}
   catch(e){m.textContent='Ova datoteka nije kopija Adriano Fishinga.'}
 }
 
@@ -1797,10 +1878,10 @@ async function mergeSpots(keepId,ids){
     if(!k.park&&d.park)k.park=d.park;
     if(d.note&&!(k.note||'').includes(d.note))k.note=(k.note?k.note+'\n':'')+d.note;
     k.secret=!!(k.secret||d.secret);
-    for(const c of catches)if(c.spotId===id){c.spotId=keepId;await tx('c','readwrite',o=>o.put(c))}
+    for(const c of catches)if(c.spotId===id){c.spotId=keepId;c.u=Date.now();await tx('c','readwrite',o=>o.put(c))}
     if(SESS&&SESS.segs){SESS.segs.forEach(z=>{if(z.spotId===id)z.spotId=keepId});sessSave()}
-    await tx('s','readwrite',o=>o.delete(id));spots=spots.filter(s=>s.id!==id);n++}
-  await tx('s','readwrite',o=>o.put(k));const i=spots.findIndex(s=>s.id===k.id);if(i>=0)spots[i]=k;
+    await tx('s','readwrite',o=>o.delete(id));tombAdd('s',id);spots=spots.filter(s=>s.id!==id);n++}
+  k.u=Date.now();await tx('s','readwrite',o=>o.put(k));gKick();const i=spots.findIndex(s=>s.id===k.id);if(i>=0)spots[i]=k;
   OUTC=null;bmapView=bmap?{c:bmap.getCenter(),z:bmap.getZoom()}:bmapView;return n}
 function dupSheet(){const G=dupGroups();
   openSheet(`<div class="phead"><h2 id="ptitle">Duplikati pozicija</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
@@ -1922,7 +2003,7 @@ async function importSpotsFile(f){
 }
 async function doImport(){
   const fresh=importList.filter(p=>!p.dup);
-  try{for(const p of fresh){const s={id:newId(),name:p.name,lat:r5(p.lat),lng:r5(p.lng),type:'',bottom:[],depth:'',access:'',secret:true,note:p.note||'',source:'import'};
+  try{for(const p of fresh){const s={id:newId(),name:p.name,lat:r5(p.lat),lng:r5(p.lng),type:'',bottom:[],depth:'',access:'',secret:true,note:p.note||'',source:'import',u:Date.now()};gKick();
       await tx('s','readwrite',o=>o.put(s));spots.push(s)}
     closeSheet();tab='map';bmapView=null;render()}
   catch(e){$('#ferr').textContent='Uvoz nije uspio. Pokušaj ponovno.'}
@@ -2139,6 +2220,9 @@ document.addEventListener('click',async e=>{
   else if(a==='sh-do')doShare(v,w);
   else if(a==='recv-save')saveReceived();
   else if(a==='dup-open')dupSheet();
+  else if(a==='g-in')gAuth(()=>{try{localStorage.setItem('af_gon','1')}catch(e){}const s=$('#gbox');if(s)s.innerHTML=gBox();render();gSync()});
+  else if(a==='g-sync'){if(gTokOk())gSync();else gAuth(gSync)}
+  else if(a==='g-out'){try{if(G.tok&&window.google)google.accounts.oauth2.revoke(G.tok,()=>{})}catch(e){}G.tok=null;G.exp=0;G.st='';['af_gon','af_gtok','af_gmail','af_gsync'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});const s=$('#gbox');if(s)s.innerHTML=gBox();render();toast('Odjavljen si. Podaci ostaju na ovom mobitelu.',4000)}
   else if(a==='dup-keep'){const l=dupGroups()[+v];if(l){DUPSEL[dupKey(l)]=w;dupSheet()}}
   else if(a==='dup-merge')dupDo(+v);
   else if(a==='dup-all')dupDo(null);
@@ -2197,6 +2281,8 @@ else if(/MiuiBrowser|XiaoMi\/|HeyTapBrowser|VivoBrowser/.test(navigator.userAgen
   try{idb=await openDb();catches=await all('c');spots=await all('s');
     for(const c of catches.filter(x=>x.tech==='Lignjolov')){c.tech='Eging';await tx('c','readwrite',o=>o.put(c))}
     ready=true;render();fillConditions();
+    if(gOn()){gsiLoad().catch(()=>{});if(gTokOk())gSync();else gState('tap')}
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&gOn()&&gTokOk()&&Date.now()-(+localStorage.getItem('af_gsync')||0)>6e4)gSync()});
     try{if(!localStorage.getItem('af_perm_asked'))setTimeout(()=>{if(!$('#sheet.open')&&!document.querySelector('.sheet.open'))permSheet()},2300)}catch(e){}setTimeout(()=>{if(navigator.onLine){getForecast(LOC.lat,LOC.lng);getDhmz()}},4000)}
   catch(e){$('#note').textContent='Spremanje ne radi u ovom pregledniku (privatni način?).'}
   try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
