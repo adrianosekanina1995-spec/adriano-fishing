@@ -414,8 +414,14 @@ async function gSync(){if(!gOn()||!ready)return;if(G.busy){G.again=true;return}i
     let R={c:[],s:[],t:{}};if(df){try{R=await (await gF(DAPI+'/'+df.id+'?alt=media')).json()}catch(e){if(e.message==='auth')throw e}}
     const T={...(R.t||{})};for(const [k,v] of Object.entries(tombs()))T[k]=Math.max(T[k]||0,v);
     const cut=Date.now()-365*864e5;for(const k in T)if(T[k]<cut)delete T[k];
+    const first=!localStorage.getItem('af_gsync'),rT=R.t||{},alive=(k,x)=>!(rT[k+':'+x.id]>=(x.u||0));
+    const rC=(R.c||[]).filter(x=>alive('c',x)),rS=(R.s||[]).filter(x=>alive('s',x));
+    if(first&&!G.first&&(rC.length||rS.length)&&(catches.length||spots.length)){G.busy=false;G.again=false;gState('');gFirstSheet({ls:spots.length,lc:real().length,rs:rS.length,rc:rC.filter(x=>!x.blank).length});return}
+    let LC=catches,LS=spots;
+    if(first&&G.first==='drive'){LC=[];LS=[];for(const k in T)if(!rT[k])delete T[k]}
+    if(first&&G.first==='local'){const n=Date.now();for(const x of rC)if(!catches.some(y=>y.id===x.id))T['c:'+x.id]=n;for(const x of rS)if(!spots.some(y=>y.id===x.id))T['s:'+x.id]=n}
     const oldPh=new Set(catches.map(c=>c.photo).filter(Boolean));
-    const C=gMerge('c',catches,R.c,T),S=gMerge('s',spots,R.s,T),sig=JSON.stringify;
+    const C=gMerge('c',LC,R.c,T),S=gMerge('s',LS,R.s,T),sig=JSON.stringify;
     const apply=async(kind,cur,nw)=>{const old=new Map(cur.map(x=>[x.id,sig(x)])),ids=new Set(nw.map(x=>x.id));let n=0;
       for(const x of nw)if(old.get(x.id)!==sig(x)){await tx(kind,'readwrite',o=>o.put(x));n++}
       for(const x of cur)if(!ids.has(x.id)){await tx(kind,'readwrite',o=>o.delete(x.id));n++}return n};
@@ -439,10 +445,19 @@ async function gSync(){if(!gOn()||!ready)return;if(G.busy){G.again=true;return}i
     for(let i=0;i<up.length;i++){gState('sync','Šaljem fotke '+(i+1)+'/'+up.length);const b=await getP(up[i]);if(b)await gUpload('ph_'+up[i],new Blob([b],{type:'image/jpeg'}))}
     for(const [id,f] of have)if(!refs.has(id)&&Date.now()-Date.parse(f.modifiedTime||0)>864e5)await gF(DAPI+'/'+f.id,{method:'DELETE'}).catch(()=>{});
     if(!localStorage.getItem('af_gmail')){try{const a=await (await gF('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)')).json();if(a.user&&a.user.emailAddress){localStorage.setItem('af_gmail',a.user.emailAddress);const s=$('#gbox');if(s)s.innerHTML=gBox()}}catch(e){}}
-    localStorage.setItem('af_gsync',Date.now());gState('ok')}
+    localStorage.setItem('af_gsync',Date.now());G.first=null;gState('ok')}
   catch(e){gState(e&&e.message==='auth'?'tap':'err',e&&e.message==='auth'?'':(navigator.onLine?(e&&e.message||''):'nema interneta'))}
   finally{G.busy=false;if(G.again&&gTokOk()){G.again=false;setTimeout(gSync,800)}}}
 let gT=0;function gKick(){if(!gOn())return;clearTimeout(gT);gT=setTimeout(()=>{if(gTokOk())gSync();else gState('tap')},2500)}
+const plP=n=>n+(n%10===1&&n%100!==11?' pozicija':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?' pozicije':' pozicija'),plU=n=>n+(n%10===1&&n%100!==11?' ulov':' ulova');
+function gFirstSheet(k){openSheet(`<div class="phead"><h2 id="ptitle">Na Driveu već imaš podatke</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
+  <div class="card" style="margin-bottom:14px"><div class="top"><span>Ovaj uređaj</span><b>${plP(k.ls)} · ${plU(k.lc)}</b></div><div class="top" style="margin-top:8px"><span>Google Drive</span><b>${plP(k.rs)} · ${plU(k.rc)}</b></div></div>
+  <div class="shopts">
+  <button class="shopt" data-a="g-first:merge"><span class="t">Spoji sve</span><span class="d">Zadrži i podatke s ovog uređaja i one s Drivea.</span></button>
+  <button class="shopt" data-a="g-first:drive"><span class="t">Uzmi samo s Drivea</span><span class="d">Podaci s ovog uređaja se brišu i zamjenjuju onima s Drivea. Za probne podatke ili novi mobitel.</span></button>
+  <button class="shopt" data-a="g-first:local"><span class="t">Zadrži samo ovaj uređaj</span><span class="d">Drive i tvoji ostali uređaji dobivaju samo podatke s ovog uređaja. Ono što je samo na Driveu se briše.</span></button></div>
+  <div class="lbl" style="margin-top:10px">Ako zatvoriš bez odabira, ništa se ne usklađuje dok ne odabereš.</div>`)}
+function gFirstGo(v){G.first=v;closeSheet();if(gTokOk())gSync();else gAuth(gSync)}
 function gBox(){
   if(!gOn())return `<div class="lbl" style="margin-bottom:10px">Prijavi se Google računom i ulovi, pozicije i fotke spremaju se na tvoj Google Drive (u skrivenu mapu ove aplikacije, ne vidi ih nitko drugi). Na novom mobitelu ili računalu samo se prijaviš i sve je tu.</div><button class="btn pri" data-a="g-in">Prijavi se Googleom</button>`;
   return `<div class="top"><span>${esc(localStorage.getItem('af_gmail')||'Google Drive')}</span><button class="btn" data-a="g-sync">Usklađi sada</button></div><div class="lbl" id="gmsg" style="margin-top:6px">${esc(gMsg())}</div><div class="lbl" style="margin-top:6px">Usklađuje se samo od sebe kad otvoriš aplikaciju i nakon svakog spremanja. Google prijava traje sat vremena, nakon toga je dovoljan jedan dodir na oblak gore.</div><div class="acts" style="margin-top:10px"><button class="btn" data-a="g-out">Odjavi se</button></div>`}
@@ -2221,6 +2236,8 @@ document.addEventListener('click',async e=>{
   else if(a==='recv-save')saveReceived();
   else if(a==='dup-open')dupSheet();
   else if(a==='g-in')gAuth(()=>{try{localStorage.setItem('af_gon','1')}catch(e){}const s=$('#gbox');if(s)s.innerHTML=gBox();render();gSync()});
+  else if(a==='g-first'){if(v==='local'||v==='drive'){openSheet(`<div class="phead"><h2 id="ptitle">Sigurno?</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div><div class="lbl" style="margin-bottom:14px">${v==='drive'?'Podaci koji su samo na ovom uređaju bit će obrisani. To se ne može vratiti.':'Podaci koji su samo na Google Driveu bit će obrisani, i s Drivea i s tvojih ostalih uređaja. To se ne može vratiti.'}</div><div class="savebar"><button class="btn pri big" data-a="g-first2:${v}">${v==='drive'?'Da, uzmi samo s Drivea':'Da, zadrži samo ovaj uređaj'}</button></div>`)}else gFirstGo(v)}
+  else if(a==='g-first2')gFirstGo(v);
   else if(a==='g-sync'){if(gTokOk())gSync();else gAuth(gSync)}
   else if(a==='g-out'){try{if(G.tok&&window.google)google.accounts.oauth2.revoke(G.tok,()=>{})}catch(e){}G.tok=null;G.exp=0;G.st='';['af_gon','af_gtok','af_gmail','af_gsync'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});const s=$('#gbox');if(s)s.innerHTML=gBox();render();toast('Odjavljen si. Podaci ostaju na ovom mobitelu.',4000)}
   else if(a==='dup-keep'){const l=dupGroups()[+v];if(l){DUPSEL[dupKey(l)]=w;dupSheet()}}
