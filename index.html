@@ -371,7 +371,7 @@ const spotName=id=>(spots.find(s=>s.id===id)||{}).name||'';
 const sizeTxt=c=>[c.kg!=null?fmtN(c.kg)+' kg':'',c.cm!=null?c.cm+' cm':''].filter(Boolean).join(' · ');
 const real=()=>catches.filter(c=>!c.blank);
 // ===== Google Drive usklađivanje =====
-const GCID='';
+const GCID='248656671949-41rvs6rvi297cmbhth4dsj94kdldf8bn.apps.googleusercontent.com';
 const GSC='https://www.googleapis.com/auth/drive.appdata',DAPI='https://www.googleapis.com/drive/v3/files',DUP='https://www.googleapis.com/upload/drive/v3/files';
 const G={tok:null,exp:0,st:'',msg:'',busy:false,again:false,tc:null};
 try{const t=JSON.parse(localStorage.getItem('af_gtok')||'null');if(t&&t.exp>Date.now()+6e4){G.tok=t.tok;G.exp=t.exp}}catch(e){}
