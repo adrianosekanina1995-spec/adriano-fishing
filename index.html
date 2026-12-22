@@ -197,6 +197,7 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 .pcount.pc-f{border-color:#2FB67F}.plock{position:absolute;left:-4px;top:-3px;width:16px;height:16px;border-radius:8px;background:#0B1620;color:#fff;display:flex;align-items:center;justify-content:center}
 .mpop .pst-f{color:#2fb67f;font-weight:600}.mpop .pst-b{color:#4F7FA3;font-weight:600}.mpop .pst-n{color:var(--mu)}
 .pcount{position:absolute;top:-4px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#0B1620;color:#fff;font:700 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 4px;border:1.5px solid var(--ac)}
+#snow{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}.nyfx canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.nyfx img,.nyfx b,.nyfx span{position:relative}
 .gcl svg{fill:currentColor;fill-opacity:.18}.gcl.g-ok{color:#2FB67F;border-color:#2FB67F}.gcl.g-sync{color:#E8B53D;border-color:#E8B53D}.gcl.g-sync svg{animation:gpl .9s ease-in-out infinite alternate}.gcl.g-red{color:#E5534B;border-color:#E5534B}.gcl.g-grey{color:var(--mut)}@keyframes gpl{from{opacity:1}to{opacity:.3}}
 .duprow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 4px;border:0;background:none;color:var(--ink);font:inherit;border-top:1px solid var(--ln)}.duprow:first-of-type{border-top:0}.duprow .rad{width:20px;height:20px;border-radius:50%;border:2px solid var(--ln);flex:none}.duprow.on .rad{border:6px solid var(--ac)}.duprow .dmid{display:flex;flex-direction:column;gap:2px}.duprow b{font-size:15px}.mapbtns .dupb{background:#E8A33D;color:#1a1206;border-color:#E8A33D}
 .mapbtns{position:fixed;left:12px;right:60px;top:calc(12px + env(safe-area-inset-top));z-index:2;display:flex;gap:8px;flex-wrap:wrap}.mapbtns .btn{box-shadow:0 4px 12px rgba(0,0,0,.4)}
@@ -481,7 +482,44 @@ function gBox(){
 const CLOUD='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.4 10.1 4 4 0 0 0 7 18z"/></svg>';
 
 
-function render(){
+// ===== Blagdanski snijeg (u pozadini) i novogodišnji vatromet =====
+const SNOW={on:false,cv:null,fl:[],raf:0,last:0,dpr:1};
+function snowSeason(d=new Date()){const m=d.getMonth(),dd=d.getDate();return (m===11&&dd>=20)||(m===0&&dd<=7)}
+function snowOn(){const v=localStorage.getItem('af_snow');return v?v==='1':!matchMedia('(prefers-reduced-motion: reduce)').matches}
+function snowSync(){const w=snowSeason()&&snowOn()&&(tab==='log'||tab==='wx')&&document.visibilityState==='visible';if(w&&!SNOW.on)snowStart();else if(!w&&SNOW.on)snowStop()}
+function snowStart(){SNOW.on=true;if(!SNOW.cv){const c=SNOW.cv=document.createElement('canvas');c.id='snow';c.setAttribute('aria-hidden','true');document.body.prepend(c)}SNOW.cv.style.display='';snowSize();SNOW.last=0;SNOW.raf=requestAnimationFrame(snowTick)}
+function snowStop(){SNOW.on=false;cancelAnimationFrame(SNOW.raf);if(SNOW.cv)SNOW.cv.style.display='none'}
+function flake(W,H,any){const r=1+Math.random()*2.3;return {x:Math.random()*W,y:any?Math.random()*H:-6,r,vy:12+r*10+Math.random()*8,ph:Math.random()*6.28,sw:5+Math.random()*14,a:.3+Math.random()*.45}}
+function snowSize(){const c=SNOW.cv,d=SNOW.dpr=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;c.width=Math.round(W*d);c.height=Math.round(H*d);
+  const n=Math.round(Math.min(120,Math.max(60,W*H/5500)));while(SNOW.fl.length<n)SNOW.fl.push(flake(W,H,true));SNOW.fl.length=n}
+function snowTick(t){if(!SNOW.on)return;SNOW.raf=requestAnimationFrame(snowTick);if(SNOW.last&&t-SNOW.last<33)return;
+  const dt=SNOW.last?Math.min(.1,(t-SNOW.last)/1e3):.033;SNOW.last=t;
+  const g=SNOW.cv.getContext('2d'),W=innerWidth,H=innerHeight,lt=document.documentElement.classList.contains('light');
+  g.setTransform(SNOW.dpr,0,0,SNOW.dpr,0,0);g.clearRect(0,0,W,H);g.fillStyle=lt?'#8FA2B6':'#fff';
+  for(const f of SNOW.fl){f.y+=f.vy*dt;f.ph+=dt*.7;if(f.y>H+6)Object.assign(f,flake(W,H,false));g.globalAlpha=f.a;g.beginPath();g.arc(f.x+Math.sin(f.ph)*f.sw,f.y,f.r,0,6.2832);g.fill()}
+  g.globalAlpha=1}
+addEventListener('resize',()=>{if(SNOW.on)snowSize()});document.addEventListener('visibilitychange',snowSync);
+function nyCheck(){const d=new Date(),y=d.getMonth()===0?d.getFullYear():d.getFullYear()+1;
+  const win=(d.getMonth()===0&&d.getDate()===1)||(d.getMonth()===11&&d.getDate()===31&&d.getHours()===23&&d.getMinutes()>=55);
+  if(!win||localStorage.getItem('af_ny')===String(y))return;try{localStorage.setItem('af_ny',String(y))}catch(e){}setTimeout(()=>nyShow(y),1800)}
+function nyShow(y){const red=matchMedia('(prefers-reduced-motion: reduce)').matches,o=document.createElement('div');o.className='rogi nyfx';o.setAttribute('role','status');
+  o.innerHTML=`<canvas></canvas><img src="logo-round.webp" alt=""><b>Sretna Nova godina, ribaru!</b><span>Puno ulova i bistro more u ${y}.</span>`;document.body.append(o);
+  try{navigator.vibrate&&navigator.vibrate([80,60,80,60,140])}catch(e){}
+  const c=o.querySelector('canvas'),d=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;c.width=W*d;c.height=H*d;const g=c.getContext('2d');g.scale(d,d);
+  const P=[],cols=['#FFD166','#EF476F','#4FC3F7','#06D6A0','#FFFFFF','#F78C6B'];let raf=0,last=0,next=0,end=performance.now()+5200;
+  const burst=()=>{const x=W*(.15+Math.random()*.7),yy=H*(.12+Math.random()*.38),col=cols[Math.random()*cols.length|0],n=46+(Math.random()*24|0);
+    for(let i=0;i<n;i++){const a=i/n*6.2832,s=70+Math.random()*120;P.push({x,y:yy,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,col})}};
+  const tick=t=>{raf=requestAnimationFrame(tick);const dt=last?Math.min(.05,(t-last)/1e3):.016;last=t;
+    if(t<end&&t>=next){burst();next=t+380+Math.random()*420}
+    g.globalCompositeOperation='destination-out';g.fillStyle='rgba(0,0,0,.22)';g.fillRect(0,0,W,H);g.globalCompositeOperation='lighter';
+    for(let i=P.length-1;i>=0;i--){const p=P[i];p.vx*=.985;p.vy=p.vy*.985+60*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt*.75;if(p.l<=0){P.splice(i,1);continue}
+      g.globalAlpha=Math.max(0,p.l);g.fillStyle=p.col;g.beginPath();g.arc(p.x,p.y,1.8,0,6.2832);g.fill()}
+    g.globalAlpha=1;g.globalCompositeOperation='source-over';if(t>end&&!P.length)close()};
+  const close=()=>{cancelAnimationFrame(raf);o.classList.add('out');setTimeout(()=>o.remove(),300)};o.onclick=close;
+  if(!red)raf=requestAnimationFrame(tick);setTimeout(close,red?3500:7500)}
+
+function render(){render0();try{snowSync()}catch(e){}}
+function render0(){
   const titles={log:'Dnevnik',ulovi:'Ulovi',map:'Mapa',wx:'Uvjeti',};
   document.body.classList.toggle('maptab',tab==='map');
   $('#title').textContent=titles[tab];
@@ -1330,6 +1368,7 @@ function settingsSheet(){if(GCID)gsiLoad().catch(()=>{});
   <div class="sec">Duplikati pozicija</div><div class="card"><div class="top"><span>${(()=>{const n=dupGroups().length;return n?n+(n===1?' mjesto ima':' mjesta imaju')+' više pozicija':'Nema duplikata'})()}</span><button class="btn" data-a="dup-open">Provjeri</button></div><div class="lbl" style="margin-top:6px">Pozicije na ${DUPM} m ili bliže spajaju se u jednu, bez gubitka ulova.</div></div>
   ${backup()}
   <div class="sec">Prepoznavanje riba na fotki</div><div class="chips">${[['1','Automatski'],['0','Isključeno']].map(([k,l])=>`<button class="chip${(localStorage.getItem('af_ml')==='0'?'0':'1')===k?' on':''}" data-a="ml-set:${k}">${l}</button>`).join('')}</div><div class="lbl" style="margin-top:6px">Kad dodaš fotku, aplikacija sama označi ribe (radi na mobitelu, i bez interneta). Lignje i sipe ne prepoznaje, njih dodirni sam. Prvi put preuzima oko 23 MB.</div>
+  ${snowSeason()?`<div class="sec">Blagdanski snijeg</div><div class="chips">${[['1','Uključen'],['0','Isključen']].map(([k,l])=>`<button class="chip${(snowOn()?'1':'0')===k?' on':''}" data-a="snow-set:${k}">${l}</button>`).join('')}</div><div class="lbl" style="margin-top:6px">Lagani snijeg u pozadini Dnevnika i Uvjeta, do 7. siječnja. Ne pada na karti i staje kad aplikacija nije otvorena.</div>`:''}
   <div class="sec">Prepoznavanje vrste</div><div class="chips">${[['1','Uključeno'],['0','Isključeno']].map(([k,l])=>`<button class="chip${(spOn()?'1':'0')===k?' on':''}" data-a="sp-set:${k}">${l}</button>`).join('')}</div><div class="lbl" style="margin-top:6px">Uz svaku ribu predloži vrstu (samo jadranske vrste) i uči iz ulova koje upišeš, pa s vremenom prepozna i lignje. Ništa ne upisuje samo. Prvi put preuzima oko 98 MB, najbolje na Wi-Fi-ju.</div>
   <div class="sec">Lokacija prognoze</div><div class="card"><div class="top"><span>${esc(LOC.name)}</span><button class="btn" data-a="pick-loc">Promijeni</button></div></div>
   <div class="sec">Dopuštenja</div><div id="permbox"></div>
@@ -2275,6 +2314,7 @@ document.addEventListener('click',async e=>{
   else if(a==='sug-all'){if(pending){pending.pins.forEach(q=>{if(q.sug&&!String(q.species||'').trim())q.species=q.sug.sp});renderPhoto()}}
   else if(a==='sp-dl'){if(pending){pending.spAsk=2;spRun()}}
   else if(a==='sp-set'){localStorage.setItem('af_sp',v);settingsSheet()}
+  else if(a==='snow-set'){try{localStorage.setItem('af_snow',v)}catch(e){}snowSync();settingsSheet()}
   else if(a==='ml-skip'){if(pending){if(pending.spov){pending.spStop=1;pending.spov=null;pending.pins.forEach((q,i)=>{if(q.sugSt==='run'||!q.sugSt){q.sugSt='none';sugUpd(i)}});mlOv()}else{pending.det={st:'skip'};mlHintUpd();spRun()}}}
   else if(a==='ml-set'){localStorage.setItem('af_ml',v);settingsSheet()}
   else if(a==='import')$('#imp').click();
@@ -2317,7 +2357,7 @@ else if(/MiuiBrowser|XiaoMi\/|HeyTapBrowser|VivoBrowser/.test(navigator.userAgen
 (async()=>{
   try{idb=await openDb();catches=await all('c');spots=await all('s');
     for(const c of catches.filter(x=>x.tech==='Lignjolov')){c.tech='Eging';await tx('c','readwrite',o=>o.put(c))}
-    ready=true;render();fillConditions();
+    ready=true;render();fillConditions();nyCheck();
     if(gOn()){gsiLoad().catch(()=>{});if(gTokOk())gSync();else gState('tap')}
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&gOn()&&gTokOk()&&Date.now()-(+localStorage.getItem('af_gsync')||0)>6e4)gSync()});
     try{if(!localStorage.getItem('af_perm_asked'))setTimeout(()=>{if(!$('#sheet.open')&&!document.querySelector('.sheet.open'))permSheet()},2300)}catch(e){}setTimeout(()=>{if(navigator.onLine){getForecast(LOC.lat,LOC.lng);getDhmz()}},4000)}
