@@ -1403,6 +1403,7 @@ function settingsSheet(){if(GCID)gsiLoad().catch(()=>{});
   <div class="sec">Izgled</div><div class="chips">${[['light','Dan'],['dark','Noć'],['auto','Automatski']].map(([k,l])=>`<button class="chip${k===curMode()?' on':''}" data-a="mode:${k}">${l}</button>`).join('')}</div><div class="lbl" style="margin-top:6px">Automatski prati postavku mobitela (svijetli ili tamni način).</div>
   <div class="sec">Boja</div><div class="chips"><button class="chip${blue?' on':''}" data-a="theme:plava">Plava</button><button class="chip${blue?'':' on'}" data-a="theme:narancasta">Narančasta</button></div>
   <div class="sec">Brisanje podataka</div><div class="card"><div class="lbl" style="margin-bottom:10px">Za čisti početak, npr. prije prve Google prijave na uređaju s probnim podacima.</div><div class="acts" style="flex-wrap:wrap"><button class="btn" data-a="wipe-ask:dev">Obriši sve s ovog uređaja</button>${GCID?'<button class="btn" data-a="wipe-ask:cloud">Obriši sve s Google Drivea</button>':''}</div></div>
+  <div class="lbl" style="text-align:center;margin-top:18px;opacity:.7">Adriano Fishing · verzija ${APP_V}</div>
   <div class="after"></div>`);
 }
 function backup(){return `<div class="sec">Sigurnosna kopija</div><div class="card"><div class="lbl" style="margin-bottom:10px">Podaci su spremljeni na ovom mobitelu. Jednom mjesečno spremi kopiju (s fotkama) na Drive ili mail.</div><div class="acts"><button class="btn" data-a="export">Izvezi kopiju</button><button class="btn" data-a="import">Uvezi kopiju</button></div><input type="file" id="imp" accept="application/json,.json" class="hide"><div class="lbl" id="bkm" style="margin-top:8px"></div></div>`}
@@ -1962,6 +1963,7 @@ function parseShared(t){t=String(t||'');
   const c=parseCoords(t);if(!c)return null;const first=t.split('\n').map(x=>x.trim()).find(x=>x&&!/\d+\.\d{3,}/.test(x)&&!/^https?:/.test(x));
   return{name:(first||'Pozicija').slice(0,80),lat:c.lat,lng:c.lng,type:'',bottom:[],depth:'',access:''}}
 function distM(a,b){const R=6371e3,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r;const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const APP_V='141';
 const DUPM=15;let DUPSEL={},DUPF='';
 const dupKey=l=>l.map(x=>x.s.id).sort().join(',');
 function dupGroups(){const P=spots.filter(s=>s.lat!=null),par=P.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
