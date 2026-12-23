@@ -510,9 +510,10 @@ function nyCheck(){const d=new Date(),y=d.getMonth()===0?d.getFullYear():d.getFu
   if(!win||localStorage.getItem('af_ny')===String(y))return;try{localStorage.setItem('af_ny',String(y))}catch(e){}setTimeout(()=>nyShow(y),1800)}
 function xmasCheck(){const d=new Date();if(d.getMonth()!==11||d.getDate()<24)return;
   if(d.getDate()===31&&d.getHours()===23&&d.getMinutes()>=55)return; // tada ide novogodišnja
-  const y=String(d.getFullYear());if(localStorage.getItem('af_xmas')===y)return;try{localStorage.setItem('af_xmas',y)}catch(e){}setTimeout(xmasShow,1800)}
-function xmasShow(){const red=matchMedia('(prefers-reduced-motion: reduce)').matches,o=document.createElement('div');o.className='rogi nyfx xmas';o.setAttribute('role','status');
-  o.innerHTML=`<canvas></canvas><img src="logo-round.webp" alt=""><b>Sretan Božić, ribaru!</b><span>Mirne blagdane, toplu kuću i puno ulova.</span>`;document.body.append(o);
+  const y=String(d.getFullYear()),bdj=d.getDate()===24,k=bdj?'af_bdj':'af_bozic';if(localStorage.getItem(k)===y)return;try{localStorage.setItem(k,y)}catch(e){}
+  setTimeout(()=>bdj?xmasShow('Sretan Badnjak, ribaru!','Mirnu Badnju večer uz obitelj. Ribe neka danas odmore.'):xmasShow('Sretan Božić, ribaru!','Mirne blagdane, toplu kuću i puno ulova.'),1800)}
+function xmasShow(tt,sub){const red=matchMedia('(prefers-reduced-motion: reduce)').matches,o=document.createElement('div');o.className='rogi nyfx xmas';o.setAttribute('role','status');
+  o.innerHTML=`<canvas></canvas><img src="logo-round.webp" alt=""><b>${tt}</b><span>${sub}</span>`;document.body.append(o);
   try{navigator.vibrate&&navigator.vibrate([60,80,60])}catch(e){}
   const c=o.querySelector('canvas'),dp=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight;c.width=W*dp;c.height=H*dp;const g=c.getContext('2d');g.scale(dp,dp);
   const F=Array.from({length:Math.round(Math.min(160,W*H/3000))},()=>({x:Math.random()*W,y:-Math.random()*H,r:1.2+Math.random()*3.2,vy:30+Math.random()*60,ph:Math.random()*6.28,sw:8+Math.random()*22,a:.5+Math.random()*.5}));
