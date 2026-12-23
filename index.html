@@ -1217,7 +1217,7 @@ function installSheet(){
   let b;
   if(ig)b=step(1,'Otvori u pregledniku','Ova aplikacija (Instagram, Facebook, TikTok) ne može dodati ikonu. Dodirni ⋯ gore desno i odaberi „Otvori u pregledniku”, pa ponovo pritisni Dodaj app na zaslon.');
   else if(isIOS())b=step(1,'Dodirni Podijeli '+shareIc,'Ikona kvadrata sa strelicom, dolje na sredini u Safariju (ili gore desno na iPadu).')+step(2,'Odaberi „Dodaj na početni zaslon”','Ako ga ne vidiš, pomakni popis prema dolje.')+step(3,'Dodirni „Dodaj”','Ikona Adriano Fishing pojavit će se na zaslonu.');
-  else b=step(1,'Otvori izbornik preglednika','Tri točkice ⋮ gore desno.')+step(2,'Odaberi „Instaliraj aplikaciju” ili „Dodaj na početni zaslon”','Naziv ovisi o pregledniku.')+step(3,'Potvrdi','Ikona Adriano Fishing pojavit će se na zaslonu.');
+  else b=step(1,'Otvori izbornik preglednika',/Firefox/.test(navigator.userAgent)?'Tri točkice ⋮ na traci s adresom (u Firefoxu najčešće dolje desno).':'Tri točkice ⋮ gore desno.')+step(2,'Odaberi „Instaliraj aplikaciju” ili „Dodaj na početni zaslon”','Naziv ovisi o pregledniku.')+step(3,'Potvrdi','Ikona Adriano Fishing pojavit će se na zaslonu.');
   openSheet(`<div class="phead"><h2 id="ptitle">Dodaj app na zaslon</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>${b}<div class="after"></div>`);
 }
 let shFile=null;
@@ -2171,10 +2171,14 @@ function jpegSize(b){try{if(b.getUint16(0)!==0xFFD8)return null;let p=2,o=1;
 async function decodeSmall(file,max){
   // Velike fotke (50+ MP) dekodiraj odmah smanjeno, inače Android ostane bez memorije.
   let d=null;try{d=jpegSize(new DataView(await file.slice(0,524288).arrayBuffer()))}catch(e){}
+  const img=async()=>{const u=URL.createObjectURL(file);try{const im=new Image();im.src=u;await im.decode();return im}finally{setTimeout(()=>URL.revokeObjectURL(u),3000)}};
+  // Firefox i Safari ne okreću uvijek createImageBitmap po EXIF-u; <img> uvijek okreće ispravno.
+  if(!window.chrome){try{return await img()}catch(e){}}
   if(d&&Math.max(d.w,d.h)>max){const k=max/Math.max(d.w,d.h);
-    try{return await createImageBitmap(file,{resizeWidth:Math.round(d.w*k),resizeHeight:Math.round(d.h*k),resizeQuality:'high'})}catch(e){}}
+    try{return await createImageBitmap(file,{resizeWidth:Math.round(d.w*k),resizeHeight:Math.round(d.h*k),resizeQuality:'high',imageOrientation:'from-image'})}catch(e){}}
+  try{return await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){}
   try{return await createImageBitmap(file)}catch(e){}
-  const u=URL.createObjectURL(file);try{const im=new Image();im.src=u;await im.decode();return im}finally{setTimeout(()=>URL.revokeObjectURL(u),3000)}}
+  return img()}
 async function shrink(file){
   const img=await decodeSmall(file,1400);const W=img.naturalWidth||img.width,H=img.naturalHeight||img.height;const k=Math.min(1,1400/Math.max(W,H));
   const cv=document.createElement('canvas');cv.width=Math.round(W*k);cv.height=Math.round(H*k);
