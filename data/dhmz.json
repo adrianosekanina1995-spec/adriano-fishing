@@ -117,42 +117,78 @@
   ]
  },
  "postaje": {
-  "datum": "25.12.2026",
-  "sat": "23",
+  "datum": "26.12.2026",
+  "sat": "00",
   "lista": [
+   {
+    "ime": "Dubrovnik",
+    "lat": 42.645,
+    "lon": 18.085,
+    "temp": 11.5,
+    "vlaga": 38.0,
+    "tlak": 1018.2,
+    "tlakTend": null,
+    "vjetarSmjer": "SW",
+    "vjetarMs": 2.7,
+    "vrijeme": "povjetarac"
+   },
    {
     "ime": "Dubrovnik-aerodrom",
     "lat": 42.563,
     "lon": 18.27,
-    "temp": 9.7,
-    "vlaga": 44.0,
-    "tlak": 1017.9,
-    "tlakTend": 1.1,
-    "vjetarSmjer": "S",
-    "vjetarMs": 2.0,
-    "vrijeme": "pretežno vedro"
+    "temp": 10.4,
+    "vlaga": 40.0,
+    "tlak": 1017.7,
+    "tlakTend": 0.6,
+    "vjetarSmjer": "E",
+    "vjetarMs": 4.0,
+    "vrijeme": "umjereno oblačno"
+   },
+   {
+    "ime": "Ploče",
+    "lat": 43.048,
+    "lon": 17.443,
+    "temp": 10.5,
+    "vlaga": 45.0,
+    "tlak": 1020.2,
+    "tlakTend": null,
+    "vjetarSmjer": "NE",
+    "vjetarMs": 2.4,
+    "vrijeme": "povjetarac"
+   },
+   {
+    "ime": "Prevlaka",
+    "lat": 42.393,
+    "lon": 18.531,
+    "temp": 12.5,
+    "vlaga": 36.0,
+    "tlak": 1017.3,
+    "tlakTend": null,
+    "vjetarSmjer": "NE",
+    "vjetarMs": 12.6,
+    "vrijeme": "jak vjetar"
    },
    {
     "ime": "Pula-aerodrom",
     "lat": 44.896,
     "lon": 13.932,
-    "temp": 8.6,
+    "temp": 8.4,
     "vlaga": 66.0,
-    "tlak": 1026.8,
-    "tlakTend": 2.4,
-    "vjetarSmjer": "E",
-    "vjetarMs": 5.0,
+    "tlak": 1027.7,
+    "tlakTend": 2.6,
+    "vjetarSmjer": "NE",
+    "vjetarMs": 3.0,
     "vrijeme": "vedro"
    },
    {
     "ime": "Rijeka-aerodrom",
     "lat": 45.224,
     "lon": 14.582,
-    "temp": 10.4,
-    "vlaga": 60.0,
-    "tlak": 1026.9,
+    "temp": 10.2,
+    "vlaga": 59.0,
+    "tlak": 1027.6,
     "tlakTend": 2.3,
-    "vjetarSmjer": "NW",
+    "vjetarSmjer": "N",
     "vjetarMs": 4.0,
     "vrijeme": "umjereno oblačno"
    },
@@ -160,36 +196,36 @@
     "ime": "Split-aerodrom",
     "lat": 43.539,
     "lon": 16.301,
-    "temp": 12.2,
-    "vlaga": 37.0,
-    "tlak": 1021.2,
-    "tlakTend": 0.7,
+    "temp": 11.8,
+    "vlaga": 39.0,
+    "tlak": 1021.9,
+    "tlakTend": 1.6,
     "vjetarSmjer": "N",
-    "vjetarMs": 5.0,
+    "vjetarMs": 4.0,
     "vrijeme": "vedro"
    },
    {
     "ime": "Zadar-aerodrom",
     "lat": 44.097,
     "lon": 15.363,
-    "temp": 9.2,
-    "vlaga": 56.0,
-    "tlak": 1022.6,
-    "tlakTend": 0.6,
+    "temp": 9.8,
+    "vlaga": 47.0,
+    "tlak": 1023.0,
+    "tlakTend": -0.3,
     "vjetarSmjer": "NE",
-    "vjetarMs": 15.0,
+    "vjetarMs": 14.0,
     "vrijeme": "vedro, jak vjetar"
    },
    {
     "ime": "Zagreb-aerodrom",
     "lat": 45.729,
     "lon": 16.054,
-    "temp": 4.9,
-    "vlaga": 82.0,
-    "tlak": 1029.5,
-    "tlakTend": 2.8,
+    "temp": 3.2,
+    "vlaga": 86.0,
+    "tlak": 1030.2,
+    "tlakTend": 2.4,
     "vjetarSmjer": "NE",
-    "vjetarMs": 3.0,
+    "vjetarMs": 2.0,
     "vrijeme": "vedro"
    }
   ]
@@ -209,5 +245,5 @@
    }
   ]
  },
- "preuzeto": "2026-12-25T22:14+00:00"
+ "preuzeto": "2026-12-25T23:12+00:00"
 }
