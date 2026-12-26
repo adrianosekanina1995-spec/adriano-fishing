@@ -140,9 +140,45 @@
     "vlaga": 88.0,
     "tlak": 1031.0,
     "tlakTend": null,
-    "vjetarSmjer": "E",
+    "vjetarSmjer": "S",
     "vjetarMs": 0.3,
     "vrijeme": "potpuno oblačno"
+   },
+   {
+    "ime": "Bosiljevo",
+    "lat": 45.419,
+    "lon": 15.287,
+    "temp": 4.8,
+    "vlaga": 0.0,
+    "tlak": 1030.4,
+    "tlakTend": -1.7,
+    "vjetarSmjer": "SW",
+    "vjetarMs": 0.3,
+    "vrijeme": "lahor"
+   },
+   {
+    "ime": "Crikvenica",
+    "lat": 45.173,
+    "lon": 14.689,
+    "temp": 7.7,
+    "vlaga": 78.0,
+    "tlak": 1027.1,
+    "tlakTend": -0.1,
+    "vjetarSmjer": "N",
+    "vjetarMs": 0.7,
+    "vrijeme": "lahor"
+   },
+   {
+    "ime": "Crni Lug - NP Risnjak",
+    "lat": 45.421,
+    "lon": 14.692,
+    "temp": 3.2,
+    "vlaga": 94.0,
+    "tlak": 1030.2,
+    "tlakTend": -1.4,
+    "vjetarSmjer": "N",
+    "vjetarMs": 0.8,
+    "vrijeme": "lahor"
    },
    {
     "ime": "Daruvar",
@@ -164,8 +200,8 @@
     "vlaga": 36.0,
     "tlak": 1022.6,
     "tlakTend": null,
-    "vjetarSmjer": "SW",
-    "vjetarMs": 3.4,
+    "vjetarSmjer": "N",
+    "vjetarMs": 2.4,
     "vrijeme": "vedro"
    },
    {
@@ -188,8 +224,8 @@
     "vlaga": 90.0,
     "tlak": 1029.4,
     "tlakTend": null,
-    "vjetarSmjer": "NE",
-    "vjetarMs": 1.3,
+    "vjetarSmjer": "W",
+    "vjetarMs": 0.8,
     "vrijeme": "vedro"
    },
    {
@@ -200,8 +236,8 @@
     "vlaga": 93.0,
     "tlak": 1029.2,
     "tlakTend": -0.9,
-    "vjetarSmjer": "W",
-    "vjetarMs": 2.6,
+    "vjetarSmjer": "SW",
+    "vjetarMs": 2.4,
     "vrijeme": "pretežno oblačno"
    },
    {
@@ -213,8 +249,20 @@
     "tlak": 1030.1,
     "tlakTend": null,
     "vjetarSmjer": "W",
-    "vjetarMs": 2.5,
+    "vjetarMs": 2.7,
     "vrijeme": "pretežno oblačno"
+   },
+   {
+    "ime": "Hrvatska Kostajnica",
+    "lat": 45.23,
+    "lon": 16.544,
+    "temp": 4.1,
+    "vlaga": 0.0,
+    "tlak": 1030.5,
+    "tlakTend": -1.3,
+    "vjetarSmjer": "SW",
+    "vjetarMs": 0.3,
+    "vrijeme": "lahor"
    },
    {
     "ime": "Hvar",
@@ -224,8 +272,8 @@
     "vlaga": 62.0,
     "tlak": 1024.2,
     "tlakTend": null,
-    "vjetarSmjer": "NE",
-    "vjetarMs": 1.5,
+    "vjetarSmjer": "N",
+    "vjetarMs": 1.8,
     "vrijeme": "vedro"
    },
    {
@@ -249,8 +297,8 @@
     "tlak": 1025.7,
     "tlakTend": null,
     "vjetarSmjer": "NW",
-    "vjetarMs": 8.0,
-    "vrijeme": "vedro, vjetrovito"
+    "vjetarMs": 7.6,
+    "vrijeme": "vedro"
    },
    {
     "ime": "Komiža",
@@ -263,6 +311,18 @@
     "vjetarSmjer": "E",
     "vjetarMs": 2.0,
     "vrijeme": "vedro"
+   },
+   {
+    "ime": "Koprivnica",
+    "lat": 46.169,
+    "lon": 16.814,
+    "temp": 5.4,
+    "vlaga": 0.0,
+    "tlak": 1029.9,
+    "tlakTend": -1.4,
+    "vjetarSmjer": "SW",
+    "vjetarMs": 2.6,
+    "vrijeme": "povjetarac"
    },
    {
     "ime": "Krapina",
@@ -285,8 +345,20 @@
     "tlak": 1029.6,
     "tlakTend": null,
     "vjetarSmjer": "SW",
-    "vjetarMs": 1.1,
+    "vjetarMs": 0.3,
     "vrijeme": "potpuno oblačno"
+   },
+   {
+    "ime": "Kutjevo",
+    "lat": 45.424,
+    "lon": 17.876,
+    "temp": 3.6,
+    "vlaga": 84.0,
+    "tlak": 1031.5,
+    "tlakTend": -0.8,
+    "vjetarSmjer": "N",
+    "vjetarMs": 3.2,
+    "vrijeme": "povjetarac"
    },
    {
     "ime": "Lastovo",
@@ -297,8 +369,32 @@
     "tlak": 1024.4,
     "tlakTend": null,
     "vjetarSmjer": "NE",
-    "vjetarMs": 4.6,
+    "vjetarMs": 4.7,
     "vrijeme": "vedro"
+   },
+   {
+    "ime": "Ličko Lešće",
+    "lat": 44.81,
+    "lon": 15.311,
+    "temp": -0.7,
+    "vlaga": 100.0,
+    "tlak": 1031.5,
+    "tlakTend": -1.1,
+    "vjetarSmjer": "N",
+    "vjetarMs": 0.7,
+    "vrijeme": "lahor"
+   },
+   {
+    "ime": "Malinska",
+    "lat": 45.126,
+    "lon": 14.527,
+    "temp": 5.8,
+    "vlaga": 82.0,
+    "tlak": 1027.1,
+    "tlakTend": -0.1,
+    "vjetarSmjer": "E",
+    "vjetarMs": 1.2,
+    "vrijeme": "lahor"
    },
    {
     "ime": "Makarska",
@@ -313,6 +409,42 @@
     "vrijeme": "vedro"
    },
    {
+    "ime": "Mali Lošinj",
+    "lat": 44.533,
+    "lon": 14.472,
+    "temp": 10.6,
+    "vlaga": 70.0,
+    "tlak": 1026.0,
+    "tlakTend": -1.1,
+    "vjetarSmjer": "N",
+    "vjetarMs": 5.8,
+    "vrijeme": "umjeren vjetar"
+   },
+   {
+    "ime": "Mali Lošinj - Ćunski",
+    "lat": 44.565,
+    "lon": 14.437,
+    "temp": 9.3,
+    "vlaga": 70.0,
+    "tlak": 1026.2,
+    "tlakTend": -1.2,
+    "vjetarSmjer": "N",
+    "vjetarMs": 3.2,
+    "vrijeme": "povjetarac"
+   },
+   {
+    "ime": "Monte Kope",
+    "lat": 44.812,
+    "lon": 13.873,
+    "temp": 8.8,
+    "vlaga": 84.0,
+    "tlak": 1026.6,
+    "tlakTend": -1.1,
+    "vjetarSmjer": "N",
+    "vjetarMs": 5.9,
+    "vrijeme": "umjeren vjetar"
+   },
+   {
     "ime": "Ogulin",
     "lat": 45.263,
     "lon": 15.222,
@@ -321,8 +453,20 @@
     "tlak": 1030.5,
     "tlakTend": null,
     "vjetarSmjer": "C",
-    "vjetarMs": 0.0,
+    "vjetarMs": 0.8,
     "vrijeme": "potpuno oblačno"
+   },
+   {
+    "ime": "Opatija",
+    "lat": 45.341,
+    "lon": 14.313,
+    "temp": 7.8,
+    "vlaga": 82.0,
+    "tlak": 1024.4,
+    "tlakTend": -1.1,
+    "vjetarSmjer": "W",
+    "vjetarMs": 0.1,
+    "vrijeme": "-"
    },
    {
     "ime": "RC Osijek-Čepin",
@@ -332,9 +476,21 @@
     "vlaga": 95.0,
     "tlak": 1029.5,
     "tlakTend": null,
-    "vjetarSmjer": "NW",
-    "vjetarMs": 2.8,
+    "vjetarSmjer": "W",
+    "vjetarMs": 2.5,
     "vrijeme": "pretežno oblačno"
+   },
+   {
+    "ime": "Otočac",
+    "lat": 44.868,
+    "lon": 15.227,
+    "temp": -1.5,
+    "vlaga": 100.0,
+    "tlak": null,
+    "tlakTend": null,
+    "vjetarSmjer": "-",
+    "vjetarMs": null,
+    "vrijeme": "-"
    },
    {
     "ime": "Parg-Čabar",
@@ -361,6 +517,30 @@
     "vrijeme": "vedro"
    },
    {
+    "ime": "Plaški",
+    "lat": 45.079,
+    "lon": 15.358,
+    "temp": 2.7,
+    "vlaga": 0.0,
+    "tlak": 1031.1,
+    "tlakTend": -1.4,
+    "vjetarSmjer": "S",
+    "vjetarMs": 0.6,
+    "vrijeme": "lahor"
+   },
+   {
+    "ime": "NP Plitvička jezera",
+    "lat": 44.881,
+    "lon": 15.62,
+    "temp": -0.3,
+    "vlaga": 100.0,
+    "tlak": 1031.7,
+    "tlakTend": -1.2,
+    "vjetarSmjer": "E",
+    "vjetarMs": 0.4,
+    "vrijeme": "lahor"
+   },
+   {
     "ime": "Ploče",
     "lat": 43.048,
     "lon": 17.443,
@@ -369,8 +549,44 @@
     "tlak": 1024.4,
     "tlakTend": null,
     "vjetarSmjer": "N",
-    "vjetarMs": 3.7,
+    "vjetarMs": 2.8,
     "vrijeme": "vedro"
+   },
+   {
+    "ime": "Porer - svjetionik",
+    "lat": 44.758,
+    "lon": 13.89,
+    "temp": 10.9,
+    "vlaga": 84.0,
+    "tlak": 1026.2,
+    "tlakTend": -1.3,
+    "vjetarSmjer": "NW",
+    "vjetarMs": 10.4,
+    "vrijeme": "umjereno jak vjetar"
+   },
+   {
+    "ime": "Požega",
+    "lat": 45.343,
+    "lon": 17.703,
+    "temp": 0.8,
+    "vlaga": 100.0,
+    "tlak": 1029.4,
+    "tlakTend": -0.5,
+    "vjetarSmjer": "W",
+    "vjetarMs": 1.0,
+    "vrijeme": "lahor"
+   },
+   {
+    "ime": "Prevlaka",
+    "lat": 42.393,
+    "lon": 18.531,
+    "temp": 11.7,
+    "vlaga": 38.0,
+    "tlak": 1022.6,
+    "tlakTend": 0.3,
+    "vjetarSmjer": "NE",
+    "vjetarMs": 8.8,
+    "vrijeme": "umjereno jak vjetar"
    },
    {
     "ime": "Pula-aerodrom",
@@ -405,8 +621,20 @@
     "tlak": 1024.7,
     "tlakTend": null,
     "vjetarSmjer": "N",
-    "vjetarMs": 4.2,
+    "vjetarMs": 4.6,
     "vrijeme": "vedro"
+   },
+   {
+    "ime": "Rašćane",
+    "lat": 43.284,
+    "lon": 17.195,
+    "temp": 6.1,
+    "vlaga": 50.0,
+    "tlak": 1024.7,
+    "tlakTend": -1.0,
+    "vjetarSmjer": "N",
+    "vjetarMs": 4.5,
+    "vrijeme": "slab vjetar"
    },
    {
     "ime": "Rijeka",
@@ -431,6 +659,18 @@
     "vjetarSmjer": "N",
     "vjetarMs": 6.0,
     "vrijeme": "vedro"
+   },
+   {
+    "ime": "Sv. Ivan na pučini - svjetionik",
+    "lat": 45.043,
+    "lon": 13.614,
+    "temp": 11.4,
+    "vlaga": 77.0,
+    "tlak": 1027.8,
+    "tlakTend": -0.6,
+    "vjetarSmjer": "N",
+    "vjetarMs": 3.0,
+    "vrijeme": "povjetarac"
    },
    {
     "ime": "Senj",
@@ -465,7 +705,7 @@
     "tlak": 1029.1,
     "tlakTend": null,
     "vjetarSmjer": "W",
-    "vjetarMs": 0.7,
+    "vjetarMs": 1.1,
     "vrijeme": "pretežno oblačno"
    },
    {
@@ -501,8 +741,20 @@
     "tlak": 1025.3,
     "tlakTend": null,
     "vjetarSmjer": "N",
-    "vjetarMs": 7.3,
+    "vjetarMs": 7.2,
     "vrijeme": "vedro"
+   },
+   {
+    "ime": "Štrigova",
+    "lat": 46.494,
+    "lon": 16.299,
+    "temp": 5.1,
+    "vlaga": 92.0,
+    "tlak": 1029.2,
+    "tlakTend": -1.6,
+    "vjetarSmjer": "-",
+    "vjetarMs": null,
+    "vrijeme": "-"
    },
    {
     "ime": "Varaždin",
@@ -513,8 +765,32 @@
     "tlak": 1029.0,
     "tlakTend": null,
     "vjetarSmjer": "S",
-    "vjetarMs": 1.4,
+    "vjetarMs": 1.6,
     "vrijeme": "pretežno oblačno"
+   },
+   {
+    "ime": "Virovitica",
+    "lat": 45.86,
+    "lon": 17.39,
+    "temp": 5.0,
+    "vlaga": 91.0,
+    "tlak": 1030.3,
+    "tlakTend": -1.2,
+    "vjetarSmjer": "S",
+    "vjetarMs": 1.8,
+    "vrijeme": "povjetarac"
+   },
+   {
+    "ime": "Vukovar-Grabovo",
+    "lat": 45.355,
+    "lon": 19.001,
+    "temp": 3.5,
+    "vlaga": 99.0,
+    "tlak": 1028.5,
+    "tlakTend": -0.9,
+    "vjetarSmjer": "SW",
+    "vjetarMs": 2.3,
+    "vrijeme": "povjetarac"
    },
    {
     "ime": "Zadar",
@@ -548,8 +824,8 @@
     "vlaga": 81.0,
     "tlak": 1029.7,
     "tlakTend": -1.4,
-    "vjetarSmjer": "SW",
-    "vjetarMs": 1.3,
+    "vjetarSmjer": "S",
+    "vjetarMs": 0.4,
     "vrijeme": "potpuno oblačno"
    },
    {
@@ -575,6 +851,18 @@
     "vjetarSmjer": "W",
     "vjetarMs": 7.4,
     "vrijeme": "vedro"
+   },
+   {
+    "ime": "Živogošće",
+    "lat": 43.17,
+    "lon": 17.179,
+    "temp": 10.2,
+    "vlaga": 41.0,
+    "tlak": 1024.3,
+    "tlakTend": -1.0,
+    "vjetarSmjer": "NW",
+    "vjetarMs": 4.2,
+    "vrijeme": "slab vjetar"
    }
   ]
  },
@@ -593,5 +881,5 @@
    }
   ]
  },
- "preuzeto": "2026-12-26T19:17+00:00"
+ "preuzeto": "2026-12-26T20:05+00:00"
 }
