@@ -54,12 +54,12 @@
   "sci": "Scorpaena porcus"
  },
  "Fratar": {
-  "img": "img/fish/fratar.jpg",
-  "file": "Mojarra_(Diplodus_vulgaris),_Parque_natural_de_la_Arrábida,_Portugal,_2020-07-31,_DD_20.jpg",
-  "author": "Diego Delso",
-  "license": "CC BY-SA 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "src": "https://commons.wikimedia.org/wiki/File:Mojarra_(Diplodus_vulgaris),_Parque_natural_de_la_Arr%C3%A1bida,_Portugal,_2020-07-31,_DD_20.jpg",
+  "img": "img/fish/fratar-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
   "sci": "Diplodus vulgaris"
  },
  "Šarag": {
