@@ -1,0 +1,182 @@
+{
+ "Lubin": {
+  "img": "img/fish/lubin.jpg",
+  "file": "Sealife,_Bray,_Ireland._(6985874908).jpg",
+  "author": "Miguel Mendez from Malahide, Ireland",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "src": "https://commons.wikimedia.org/wiki/File:Sealife,_Bray,_Ireland._(6985874908).jpg",
+  "sci": "Dicentrarchus labrax"
+ },
+ "Orada": {
+  "img": "img/fish/orada.jpg",
+  "file": "Sparus_aurata,_Alpes-Maritimes,_Provence-Alpes-Côte_d'Azur,_FR_imported_from_iNaturalist_photo_207799710.jpg",
+  "author": "(c) Julien Renoult, some rights reserved (CC BY)",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "src": "https://commons.wikimedia.org/wiki/File:Sparus_aurata,_Alpes-Maritimes,_Provence-Alpes-C%C3%B4te_d%27Azur,_FR_imported_from_iNaturalist_photo_207799710.jpg",
+  "sci": "Sparus aurata"
+ },
+ "Lignja": {
+  "img": "img/fish/lignja.jpg",
+  "file": "Loligo_vulgaris.jpg",
+  "author": "Hans Hillewaert",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "src": "https://commons.wikimedia.org/wiki/File:Loligo_vulgaris.jpg",
+  "sci": "Loligo vulgaris"
+ },
+ "Sipa": {
+  "img": "img/fish/sipa.jpg",
+  "file": "Sepia_común_(Sepia_officinalis),_Parque_natural_de_la_Arrábida,_Portugal,_2020-07-21,_DD_62.jpg",
+  "author": "Diego Delso",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "src": "https://commons.wikimedia.org/wiki/File:Sepia_com%C3%BAn_(Sepia_officinalis),_Parque_natural_de_la_Arr%C3%A1bida,_Portugal,_2020-07-21,_DD_62.jpg",
+  "sci": "Sepia officinalis"
+ },
+ "Hobotnica": {
+  "img": "img/fish/hobotnica.jpg",
+  "file": "Octopus2.jpg",
+  "author": "albert kok",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "src": "https://commons.wikimedia.org/wiki/File:Octopus2.jpg",
+  "sci": "Octopus vulgaris"
+ },
+ "Škarpina": {
+  "img": "img/fish/skarpina.jpg",
+  "file": "Scorpaena-porcus1.jpg",
+  "author": "Dmitriy Konstantinov",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "src": "https://commons.wikimedia.org/wiki/File:Scorpaena-porcus1.jpg",
+  "sci": "Scorpaena porcus"
+ },
+ "Fratar": {
+  "img": "img/fish/fratar.jpg",
+  "file": "Mojarra_(Diplodus_vulgaris),_Parque_natural_de_la_Arrábida,_Portugal,_2020-07-31,_DD_20.jpg",
+  "author": "Diego Delso",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "src": "https://commons.wikimedia.org/wiki/File:Mojarra_(Diplodus_vulgaris),_Parque_natural_de_la_Arr%C3%A1bida,_Portugal,_2020-07-31,_DD_20.jpg",
+  "sci": "Diplodus vulgaris"
+ },
+ "Šarag": {
+  "img": "img/fish/sarag.jpg",
+  "file": "Sargo_común_(Diplodus_sargus),_Madeira,_Portugal,_2019-05-31,_DD_29.jpg",
+  "author": "Diego Delso",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "src": "https://commons.wikimedia.org/wiki/File:Sargo_com%C3%BAn_(Diplodus_sargus),_Madeira,_Portugal,_2019-05-31,_DD_29.jpg",
+  "sci": "Diplodus sargus"
+ },
+ "Ugor": {
+  "img": "img/fish/ugor.jpg",
+  "file": "European_conger.jpg",
+  "author": "West Brom 4ever",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "src": "https://commons.wikimedia.org/wiki/File:European_conger.jpg",
+  "sci": "Conger conger"
+ },
+ "Zubatac": {
+  "img": "img/fish/zubatac.jpg",
+  "file": "Dentex_dentex_Canary.jpg",
+  "author": "michael_bommerer",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "src": "https://commons.wikimedia.org/wiki/File:Dentex_dentex_Canary.jpg",
+  "sci": "Dentex dentex"
+ },
+ "Gof": {
+  "img": "img/fish/gof.jpg",
+  "file": "Pez_limón_(Seriola_dumerili),_Madeira,_Portugal,_2019-05-31,_DD_31.jpg",
+  "author": "Diego Delso",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "src": "https://commons.wikimedia.org/wiki/File:Pez_lim%C3%B3n_(Seriola_dumerili),_Madeira,_Portugal,_2019-05-31,_DD_31.jpg",
+  "sci": "Seriola dumerili"
+ },
+ "Palamida": {
+  "img": "img/fish/palamida.jpg",
+  "file": "Sarda_sarda.jpg",
+  "author": "Sherman Foote Denton",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "src": "https://commons.wikimedia.org/wiki/File:Sarda_sarda.jpg",
+  "sci": "Sarda sarda"
+ },
+ "Cipal": {
+  "img": "img/fish/cipal.jpg",
+  "file": "Mújol_(Mugil_cephalus),_Parque_natural_de_la_Arrábida,_Portugal,_2021-09-09,_DD_25.jpg",
+  "author": "Diego Delso",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "src": "https://commons.wikimedia.org/wiki/File:M%C3%BAjol_(Mugil_cephalus),_Parque_natural_de_la_Arr%C3%A1bida,_Portugal,_2021-09-09,_DD_25.jpg",
+  "sci": "Mugil cephalus"
+ },
+ "Šarun": {
+  "img": "img/fish/sarun.jpg",
+  "file": "Jurel_blanco_o_mediterráneo_(Trachurus_mediterraneus).jpeg",
+  "author": "Foundling",
+  "license": "CC BY 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+  "src": "https://commons.wikimedia.org/wiki/File:Jurel_blanco_o_mediterr%C3%A1neo_(Trachurus_mediterraneus).jpeg",
+  "sci": "Trachurus mediterraneus"
+ },
+ "Lampuga": {
+  "img": "img/fish/lampuga.jpg",
+  "file": "Common_Dolphinfish_Monterey_Bay.jpg",
+  "author": "gendereuphorbia",
+  "license": "CC0",
+  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "src": "https://commons.wikimedia.org/wiki/File:Common_Dolphinfish_Monterey_Bay.jpg",
+  "sci": "Coryphaena hippurus"
+ },
+ "Strijelka": {
+  "img": "img/fish/strijelka.jpg",
+  "file": "Pomatomus_saltatrix.png",
+  "author": "Unknown authorUnknown author",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "src": "https://commons.wikimedia.org/wiki/File:Pomatomus_saltatrix.png",
+  "sci": "Pomatomus saltatrix"
+ },
+ "Skuša": {
+  "img": "img/fish/skusa.jpg",
+  "file": "Scomber_scombrus_217326414.jpg",
+  "author": "Mikael Nyman",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "src": "https://commons.wikimedia.org/wiki/File:Scomber_scombrus_217326414.jpg",
+  "sci": "Scomber scombrus"
+ },
+ "Ušata": {
+  "img": "img/fish/usata.jpg",
+  "file": "Oblada_(Oblada_melanura),_Ċirkewwa,_Malta,_Malta,_2021-08-24,_DD_26.jpg",
+  "author": "Diego Delso",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "src": "https://commons.wikimedia.org/wiki/File:Oblada_(Oblada_melanura),_%C4%8Airkewwa,_Malta,_Malta,_2021-08-24,_DD_26.jpg",
+  "sci": "Oblada melanurus"
+ },
+ "Salpa": {
+  "img": "img/fish/salpa.jpg",
+  "file": "Salema_(Sarpa_salpa),_Catania,_Sicilia,_Italia,_2025-04-04,_DD_90.jpg",
+  "author": "Diego Delso",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "src": "https://commons.wikimedia.org/wiki/File:Salema_(Sarpa_salpa),_Catania,_Sicilia,_Italia,_2025-04-04,_DD_90.jpg",
+  "sci": "Sarpa salpa"
+ },
+ "Iglica": {
+  "img": "img/fish/iglica.jpg",
+  "file": "Garfish,_Peloponnese,_Peloponnese,_Western_Greece_and_the_Ionian_Islands,_GR_imported_from_iNaturalist_photo_222165464.jpg",
+  "author": "(c) Sarah Faulwetter, some rights reserved (CC BY)",
+  "license": "CC BY 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+  "src": "https://commons.wikimedia.org/wiki/File:Garfish,_Peloponnese,_Peloponnese,_Western_Greece_and_the_Ionian_Islands,_GR_imported_from_iNaturalist_photo_222165464.jpg",
+  "sci": "Belone belone"
+ }
+}
