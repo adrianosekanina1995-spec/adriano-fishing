@@ -153,12 +153,12 @@
   "sci": "Scomber scombrus"
  },
  "Ušata": {
-  "img": "img/fish/usata.jpg",
-  "file": "Oblada_(Oblada_melanura),_Ċirkewwa,_Malta,_Malta,_2021-08-24,_DD_26.jpg",
-  "author": "Diego Delso",
-  "license": "CC BY-SA 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "src": "https://commons.wikimedia.org/wiki/File:Oblada_(Oblada_melanura),_%C4%8Airkewwa,_Malta,_Malta,_2021-08-24,_DD_26.jpg",
+  "img": "img/fish/usata-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
   "sci": "Oblada melanurus"
  },
  "Salpa": {
