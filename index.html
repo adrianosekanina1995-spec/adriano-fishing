@@ -761,6 +761,9 @@ const ENC={
  Salpa:{lat:'Sarpa salpa',id:'Ovalna, sa zlatnim uzdužnim prugama po boku i narančastim očima.',
   hab:'Jata uz kamenitu obalu i livade posidonije.',food:'Biljojed: alge i morska trava.',
   how:'Plovak sa zelenom algom ili kruhom na sitnoj udici.',when:'Ljeto i jesen.'},
+ Murina:{lat:'Muraena helena',id:'Zmijoliko tijelo bez ljusaka i bez prsnih peraja, tamnosmeđe boje s gustim žutim ili bijelim pjegama i šarama. Zato je zovu i žutošarka. Ima jaku čeljust s oštrim zubima. Ugriz je bolan i lako se zagnoji, pa je nikad ne hvataj rukom za glavu.',
+  hab:'Pukotine i rupe u kamenju, lukobrani i olupine. Danju viri iz rupe, a noću izlazi u lov.',food:'Grabežljivac: ribe, hobotnice, sipe i rakovi.',
+  how:'Noću na dno s komadom ribe, lignje ili sipe, uz kamenje. Treba jak predvez, a najbolje čelični, jer zubima reže najlon. Ribu odmah odvuci od rupe. Pri skidanju s udice koristi kliješta.',when:'Cijele godine, najbolje noću i u toplijem dijelu godine. Sirova krv murine je otrovna, a kuhanjem se otrov razgradi.'},
  Iglica:{lat:'Belone belone',id:'Dugo i tanko tijelo i dug kljun s oštrim zubima. Kosti su zelene, što je normalno i bezopasno.',
   hab:'Jata pri samoj površini, uz obalu i u otvorenom moru.',food:'Sitna riba i rakovi.',
   how:'Plovak s komadićem ribe ili kozice vrlo plitko te sitne varalice vođene brzo pri površini.',when:'Proljeće i jesen.'}};
@@ -2160,7 +2163,7 @@ function parseShared(t){t=String(t||'');
   const c=parseCoords(t);if(!c)return null;const first=t.split('\n').map(x=>x.trim()).find(x=>x&&!/\d+\.\d{3,}/.test(x)&&!/^https?:/.test(x));
   return{name:(first||'Pozicija').slice(0,80),lat:c.lat,lng:c.lng,type:'',bottom:[],depth:'',access:''}}
 function distM(a,b){const R=6371e3,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r;const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-const APP_V='168';
+const APP_V='169';
 const DUPM=15;let DUPSEL={},DUPF='';
 const dupKey=l=>l.map(x=>x.s.id).sort().join(',');
 function dupGroups(){const P=spots.filter(s=>s.lat!=null),par=P.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));

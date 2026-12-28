@@ -178,5 +178,14 @@
   "licenseUrl": "",
   "src": "",
   "sci": "Belone belone"
+ },
+ "Murina": {
+  "img": "img/fish/murina-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
+  "sci": "Muraena helena"
  }
 }
