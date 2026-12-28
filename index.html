@@ -247,7 +247,7 @@ body.maptab{overflow:hidden}
 .sstart{width:100%;justify-content:center;gap:8px;margin-top:12px;font-size:17px}.lnk.qbl{display:block;margin:8px auto 0;background:none;border:0;color:var(--mu);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:6px}
 .sess{margin:0 0 12px;border:1px solid rgba(60,200,140,.45)}.sesst{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:16px}.sesst .tag{margin-left:auto}
 .sdot{width:9px;height:9px;border-radius:50%;background:#2fb67f;flex:none;box-shadow:0 0 0 0 rgba(47,182,127,.6);animation:sdp 2s infinite}@keyframes sdp{70%{box-shadow:0 0 0 8px rgba(47,182,127,0)}100%{box-shadow:0 0 0 0 rgba(47,182,127,0)}}
-.sessb{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;margin-top:12px}.sessb .btn{justify-content:center;padding-left:6px;padding-right:6px;font-size:14px}
+.sessb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.sess.pz{border-color:rgba(230,170,40,.6)}.sess.pz .sdot{background:#e6a628;animation:none}.sesspz{color:#c98a10;font-weight:600}.sessb .btn{justify-content:center;padding-left:6px;padding-right:6px;font-size:14px}
 #sessbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:30;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid rgba(60,200,140,.45);background:var(--sf);color:var(--ink);font:600 13px Inter,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:calc(100vw - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 body.maptab #sessbar{bottom:calc(env(safe-area-inset-bottom) + 140px)}
 .row.near{outline:2px solid var(--ac);outline-offset:-2px}
@@ -1428,6 +1428,13 @@ function toast(html,ms){let t=$('#toast');if(!t){t=document.createElement('div')
 let SESS=null;try{SESS=JSON.parse(localStorage.getItem('af_sess')||'null')}catch(e){}
 const sessSave=()=>{try{SESS?localStorage.setItem('af_sess',JSON.stringify(SESS)):localStorage.removeItem('af_sess')}catch(e){}};
 const sessSeg=()=>SESS&&SESS.segs[SESS.segs.length-1];
+const sessAct=(t=Date.now())=>SESS?SESS.segs.reduce((a,z)=>a+Math.max(0,(z.end||(SESS.paused||t))-z.start),0):0;
+const sessPzT=(t=Date.now())=>SESS?(SESS.pz||0)+(SESS.paused?t-SESS.paused:0):0;
+function sessPause(){if(!SESS||SESS.paused)return;const now=Date.now();sessSeg().end=Math.max(now,sessSeg().start);SESS.paused=now;SESS.seen=now;sessSave();render();toast('Pauza. Sat stoji dok ne nastaviš.')}
+function sessResume(spotId,quiet){if(!SESS||!SESS.paused)return;const now=Date.now(),z=sessSeg();if(spotId===undefined)spotId=z.spotId;
+  SESS.pz=(SESS.pz||0)+(now-SESS.paused);delete SESS.paused;
+  if(spotId===z.spotId&&now-z.end<6e4){delete z.end}else SESS.segs.push({spotId,start:now});
+  SESS.seen=now;sessSave();if(!quiet){closeSheet();render();toast(spotId===z.spotId?'Nastavljeno':'Nastavljeno: '+esc(spotName(spotId)||'bez pozicije'))}}
 const durTxt=ms=>{const m=Math.max(0,Math.round(ms/6e4)),h=Math.floor(m/60);return h?h+' h '+(m%60)+' min':m+' min'};
 // Podsjetnik za godišnju ribolovnu dozvolu: 15.12.–15.1.
 function pmtInfo(d=new Date()){const m=d.getMonth(),dd=d.getDate();
@@ -1502,18 +1509,21 @@ function pmtCard(){const i=pmtInfo();if(!i)return '';
   return `<div class="pmt" id="pmt"><div class="h"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>${t}</div><p>${p}</p><div class="acts"><button class="btn pri" data-a="pm-edit">Upiši dozvolu</button><button class="btn" data-a="pmt:have:${i.y}">Već imam</button><button class="btn" data-a="pmt:snz">Podsjeti me sutra</button></div></div>`}
 function sessCard(){if(!SESS)return `<button class="btn big pri sstart" data-a="sess-pick:start"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Krećem na ribe</button>
   <button class="lnk qbl" data-a="quick-blank">Bio sam, bez ulova (upiši naknadno)</button>`;
-  const z=sessSeg(),prev=SESS.segs.slice(0,-1).map(x=>spotName(x.spotId)||'Bez pozicije'),n=catches.filter(c=>c.trip===SESS.id&&!c.blank).length;
-  return `<div class="card sess"><div class="sesst"><span class="sdot"></span><b>Na ribama · <span id="sdur">${durTxt(Date.now()-SESS.start)}</span></b>${n?`<span class="tag g">${n} ${n===1?'ulov':'ulova'}</span>`:''}</div>
-  <div class="lbl">${esc(spotName(z.spotId)||'Bez pozicije')} (od ${hm(z.start)})${prev.length?' · prije: '+esc(prev.join(', ')):''}${SESS.target?' · ciljaš: '+esc(fLbl(SESS.target)):''}</div>
+  const z=sessSeg(),prev=SESS.segs.slice(0,-1).filter((x,i,A)=>x.spotId!==(A[i+1]||z).spotId).map(x=>spotName(x.spotId)||'Bez pozicije'),n=catches.filter(c=>c.trip===SESS.id&&!c.blank).length;
+  const pz=!!SESS.paused,pzt=sessPzT();
+  return `<div class="card sess${pz?' pz':''}"><div class="sesst"><span class="sdot"></span><b>${pz?'Pauza':'Na ribama'} · <span id="sdur">${durTxt(pz?Date.now()-SESS.paused:sessAct())}</span></b>${n?`<span class="tag g">${n} ${n===1?'ulov':'ulova'}</span>`:''}</div>
+  ${pz||pzt>=6e4?`<div class="lbl sesspz" id="spzl">${pz?'Lovio si '+durTxt(sessAct())+' · pauza od '+hm(SESS.paused):'Pauze: '+durTxt(pzt)}</div>`:''}
+  <div class="lbl">${esc(spotName(z.spotId)||'Bez pozicije')} (${pz?'do '+hm(z.end):'od '+hm(z.start)})${prev.length?' · prije: '+esc(prev.join(', ')):''}${SESS.target?' · ciljaš: '+esc(fLbl(SESS.target)):''}</div>
   ${pmState()==='exp'?`<div class="pmwarn">⚠️ Dozvola ti je istekla ${esc(pmDate(pmGet().to))}</div>`:''}
-  <div class="sessb"><button class="btn pri" data-a="new-catch">+ Ulov</button><button class="btn" data-a="sess-pick:move">Mijenjam poziciju</button><button class="btn" data-a="sess-end">Gotovo</button></div></div>`}
+  <div class="sessb">${pz?`<button class="btn pri" data-a="sess-resume">▶ Nastavi ovdje</button><button class="btn" data-a="sess-pick:resume">Nastavi na drugoj</button><button class="btn" data-a="new-catch">+ Ulov</button>`
+  :`<button class="btn pri" data-a="new-catch">+ Ulov</button><button class="btn" data-a="sess-pause">❚❚ Pauza</button><button class="btn" data-a="sess-pick:move">Mijenjam poziciju</button>`}<button class="btn" data-a="sess-end">Gotovo</button></div></div>`}
 function sessBar(){let b=$('#sessbar');if(!SESS||tab==='log'){if(b)b.remove();return}
   if(!b){b=document.createElement('button');b.id='sessbar';b.dataset.a='tab:log';document.body.append(b)}
-  const z=sessSeg();b.innerHTML=`<span class="sdot"></span>Na ribama · ${durTxt(Date.now()-SESS.start)} · ${esc(spotName(z.spotId)||'Bez pozicije')}`}
-setInterval(()=>{if(!SESS)return;const d=$('#sdur');if(d)d.textContent=durTxt(Date.now()-SESS.start);sessBar()},30000);
-function sessPick(mode){const mv=mode==='move';
+  const z=sessSeg();b.innerHTML=SESS.paused?`<span class="sdot" style="background:#e6a628;animation:none"></span>Pauza · ${durTxt(Date.now()-SESS.paused)} · lovio ${durTxt(sessAct())}`:`<span class="sdot"></span>Na ribama · ${durTxt(sessAct())} · ${esc(spotName(z.spotId)||'Bez pozicije')}`}
+setInterval(()=>{if(!SESS)return;const d=$('#sdur');if(d)d.textContent=durTxt(SESS.paused?Date.now()-SESS.paused:sessAct());sessBar()},30000);
+function sessPick(mode){const mv=mode==='move'||mode==='resume';
   const list=[...spots].filter(s=>!mv||s.id!==sessSeg().spotId);
-  openSheet(`<div class="phead"><h2 id="ptitle">${mv?'Nova pozicija':'Gdje si?'}</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
+  openSheet(`<div class="phead"><h2 id="ptitle">${mode==='resume'?'Gdje nastavljaš?':mv?'Nova pozicija':'Gdje si?'}</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
   <div class="lbl" id="spick" style="margin-bottom:10px">Tražim tvoju lokaciju…</div>
   ${mv?'':`<div class="f"><span class="l">Koju ribu ciljaš</span>${chips('stgt',['Bilo što',...fishOrder().slice(0,9)],'Bilo što',false)}</div>`}
   <button class="row npr" data-a="sess-new"><div class="ic npic">+</div><div class="mid"><div class="top"><b>Nova pozicija ovdje</b></div><div class="sub"><span>Mjesto koje još nemaš spremljeno</span></div></div></button>
@@ -1560,6 +1570,8 @@ async function sessNewGo(){const nm=$('#npn').value.trim().replace(/\s+/g,' ');i
   const np=pending.np,s={id:newId(),name:nm,type:'',bottom:[],depth:'',access:'',secret:false,note:'',lat:np?np.lat:null,lng:np?np.lng:null};
   await put('s',s);if(!np)toast('Pozicija spremljena bez koordinata. Postavi joj točku na Mapi.',6000);sessGo(s.id)}
 async function sessGo(spotId){const mode=pending&&pending.sesspick,now=Date.now();
+  if(mode==='resume'&&SESS){sessResume(spotId);return}
+  if(mode==='move'&&SESS&&SESS.paused){sessResume(spotId);return}
   if(mode==='move'&&SESS){sessSeg().end=now;SESS.segs.push({spotId,start:now});SESS.seen=now;sessSave();closeSheet();render();toast('Nova pozicija: '+esc(spotName(spotId)||'bez pozicije'));return}
   const tg=(pending&&pending.tgt)||getChips('stgt')[0];SESS={id:'t'+newId(),start:now,seen:now,segs:[{spotId,start:now}],target:tg&&tg!=='Bilo što'?canonFish(tg):''};
   sessSave();closeSheet();tab='log';render();window.scrollTo(0,0);
@@ -1568,15 +1580,17 @@ async function sessGo(spotId){const mode=pending&&pending.sesspick,now=Date.now(
     const k=await Promise.race([getConditions(c),new Promise(r=>setTimeout(()=>r(null),1500))]);
     if(k){const pr=[];if(k.tide&&k.tide.next)pr.push((k.tide.next.hi?'Plima ':'Oseka ')+hm(k.tide.next.t));if(k.wind)pr.push(windName(k.wind.dir).replace(/^./,x=>x.toUpperCase())+' '+Math.round(k.wind.kmh)+' km/h');if(k.sst!=null)pr.push('more '+fx(k.sst,1)+' °C');
       if(pr.length&&o.isConnected){const sp2=document.createElement('span');sp2.textContent=pr.join(' · ');o.append(sp2)}}}catch(e){}}
-async function sessEnd(endAt){if(!SESS)return;const S=SESS,end=Math.min(endAt||Date.now(),Date.now());sessSeg().end=Math.max(end,sessSeg().start);
+async function sessEnd(endAt){if(!SESS)return;const S=SESS,end=Math.min(endAt||S.paused||Date.now(),S.paused||Date.now());
+  if(!S.paused||end<sessSeg().end)sessSeg().end=Math.max(end,sessSeg().start);const act=sessAct(end),tot=end-S.start;
   const mine=catches.filter(c=>c.trip===S.id&&!c.blank);
   for(const z of S.segs){if(z.end-z.start<5*6e4&&S.segs.length>1)continue;
     const inz=mine.filter(c=>c.spotId===z.spotId&&c.ts>=z.start-6e4&&c.ts<=z.end+6e4);
     if(inz.length){for(const c of inz)await put('c',{...catches.find(x=>x.id===c.id)||c,segS:z.start,segE:z.end});continue}
     const m=moon(z.start);await put('c',{id:newId(),blank:true,sess:1,trip:S.id,at:localAt(z.start),ts:z.start,end:z.end,spotId:z.spotId,target:S.target||'',tech:'',bait:'',note:'',moonIn:m.inWin,moonIll:m.ill})}
   SESS=null;sessSave();closeSheet();render();fillConditions();
-  if(mine.length)rogi(grpSum(mine)+' u '+durTxt(end-S.start)+'. Rogi!','');
-  else rogi('Nije danas.','Još samo jedan zabačaj… sutra.')}
+  const tt=tot-act>=6e4?'Lovio '+durTxt(act)+' · ukupno vani '+durTxt(tot):'';
+  if(mine.length)rogi(grpSum(mine)+' u '+durTxt(act)+'. Rogi!',tt);
+  else rogi('Nije danas.',tt||'Još samo jedan zabačaj… sutra.')}
 function rogi(big,small){const o=document.createElement('div');o.className='rogi';o.setAttribute('role','status');
   o.innerHTML=`<img src="logo-round.webp" alt=""><b>${esc(big)}</b>${small?`<span>${esc(small)}</span>`:''}`;document.body.append(o);
   try{navigator.vibrate&&navigator.vibrate([60,40,90])}catch(e){}
@@ -1590,7 +1604,7 @@ function sessCheck(){if(!SESS)return;const now=Date.now(),seen=SESS.seen||SESS.s
     <button class="btn big" data-a="sess-still" style="width:100%">Još sam na ribama</button>`);return}
   SESS.seen=now;sessSave();
   if(!navigator.geolocation||!spots.some(s=>s.lat!=null))return;
-  navigator.geolocation.getCurrentPosition(p=>{if(!SESS)return;const z=sessSeg(),cur=spots.find(x=>x.id===z.spotId);
+  navigator.geolocation.getCurrentPosition(p=>{if(!SESS||SESS.paused)return;const z=sessSeg(),cur=spots.find(x=>x.id===z.spotId);
     let best=null,bd=600;spots.forEach(s=>{if(s.lat==null)return;const d=dist(p.coords.latitude,p.coords.longitude,s.lat,s.lng);if(d<bd){bd=d;best=s}});
     const far=cur&&cur.lat!=null?dist(p.coords.latitude,p.coords.longitude,cur.lat,cur.lng)>500:true;
     if(best&&best.id!==z.spotId&&far)toast(`Jesi li sad na ${esc(best.name)}? <button data-a="sess-to:${esc(best.id)}">Promijeni</button>`,9000)},()=>{},{enableHighAccuracy:true,timeout:8000,maximumAge:120000})}
@@ -2184,7 +2198,7 @@ function parseShared(t){t=String(t||'');
   const c=parseCoords(t);if(!c)return null;const first=t.split('\n').map(x=>x.trim()).find(x=>x&&!/\d+\.\d{3,}/.test(x)&&!/^https?:/.test(x));
   return{name:(first||'Pozicija').slice(0,80),lat:c.lat,lng:c.lng,type:'',bottom:[],depth:'',access:''}}
 function distM(a,b){const R=6371e3,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r;const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-const APP_V='171';
+const APP_V='172';
 const DUPM=15;let DUPSEL={},DUPF='';
 const dupKey=l=>l.map(x=>x.s.id).sort().join(',');
 function dupGroups(){const P=spots.filter(s=>s.lat!=null),par=P.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
@@ -2495,7 +2509,7 @@ document.addEventListener('click',async e=>{
   const [a,v,w]=b.dataset.a.split(':');
   if(a==='tab'){let t=v;if(t==='stats'){t='ulovi';uloviMode='stat';try{localStorage.setItem('af_ulmode','stat')}catch(e){}}if(t==='moon'){t='wx';wxMode='mjesec';saveWxPrefs()}tab=t;render();window.scrollTo(0,0)}
   else if(a==='filter'){filter=b.dataset.a.slice(7);render()}
-  else if(a==='new-catch')catchForm();
+  else if(a==='new-catch'){if(SESS&&SESS.paused){sessResume(undefined,true);render();toast('Pauza završena, sat ponovno ide.')}catchForm()}
   else if(a==='new-spot')spotForm(null,tab==='map'&&bmap?{c:bmap.getCenter(),z:bmap.getZoom()}:null);
   else if(a==='grp-tg'){const el=b.closest('.grp');if(el){const o=!el.classList.contains('open');el.classList.toggle('open',o);b.setAttribute('aria-expanded',o);if(o)GOPEN.add(v);else GOPEN.delete(v)}}
   else if(a==='focus-catch'){const c=catches.find(x=>x.id===v);const sp=c&&spots.find(s=>s.id===c.spotId&&s.lat!=null);
@@ -2562,6 +2576,8 @@ document.addEventListener('click',async e=>{
   else if(a==='sess-newgo')sessNewGo();
   else if(a==='sess-back'){const m=pending&&pending.sesspick;closeSheet();sessPick(m||'start')}
   else if(a==='sess-to'){if(SESS){pending={sesspick:'move'};sessGo(v);toast('')}}
+  else if(a==='sess-pause')sessPause();
+  else if(a==='sess-resume')sessResume();
   else if(a==='sess-end'){if(confirm('Završiti izlazak?'))sessEnd()}
   else if(a==='sess-endat')sessEnd(+v);
   else if(a==='sess-still'){if(SESS){SESS.seen=Date.now();sessSave()}closeSheet()}
