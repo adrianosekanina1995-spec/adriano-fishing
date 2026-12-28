@@ -198,6 +198,13 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 .pcount.pc-f{border-color:#2FB67F}.plock{position:absolute;left:-4px;top:-3px;width:16px;height:16px;border-radius:8px;background:#0B1620;color:#fff;display:flex;align-items:center;justify-content:center}
 .mpop .pst-f{color:#2fb67f;font-weight:600}.mpop .pst-b{color:#4F7FA3;font-weight:600}.mpop .pst-n{color:var(--mu)}
 .pcount{position:absolute;top:-4px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#0B1620;color:#fff;font:700 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 4px;border:1.5px solid var(--ac)}
+.encg{display:grid;grid-template-columns:1fr;gap:8px}@media(min-width:560px){.encg{grid-template-columns:1fr 1fr}}
+.encc{display:flex;gap:12px;align-items:center;text-align:left;padding:8px;border-radius:16px;border:1px solid var(--ln);background:var(--sf);color:var(--ink);font:inherit;width:100%}
+.encim{width:84px;height:62px;border-radius:12px;background:var(--sf2) center/cover no-repeat;flex:none;display:flex;align-items:center;justify-content:center;font-size:26px}
+.encn{display:flex;flex-direction:column;gap:2px;min-width:0}.encn b{font-size:15.5px}.encn i{font-size:12.5px;color:var(--mut);font-style:italic}.encl{font-size:12px;color:#E8A33D;font-weight:600}.encm{font-size:12px;color:#2FB67F;font-weight:600}
+.encfig{margin:0 0 10px}.encfig img{width:100%;max-height:260px;object-fit:cover;border-radius:16px;display:block;background:var(--sf2)}.encfig figcaption{font-size:11.5px;color:var(--mut);margin-top:6px}.encfig a{color:inherit}
+.enclat{font-style:italic;color:var(--mut);margin-bottom:12px}.encsec{margin:14px 0}.encsec h4{margin:0 0 4px;font-size:14px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}.encsec p{margin:0;font-size:15.5px;line-height:1.5}
+.encme{margin-bottom:6px}.encmy{width:64px;height:64px;border-radius:12px;overflow:hidden;flex:none;background:var(--sf2)}.encmy img{width:100%;height:100%;object-fit:cover}.encln{margin-left:4px;font-size:13px}
 .clic span{display:flex;width:42px;height:42px;border-radius:50%;align-items:center;justify-content:center;color:#fff;font:700 15px/1 Inter,system-ui,sans-serif;border:3px solid rgba(255,255,255,.92);box-shadow:0 2px 10px rgba(0,0,0,.4);box-sizing:border-box}
 .pmb.exp{color:#E5534B;border-color:#E5534B}
 .pmc{border-radius:20px;padding:18px;background:linear-gradient(135deg,#0E5A7A,#0A3550);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.25)}.pmc.exp{background:linear-gradient(135deg,#7A2A28,#4A1716)}
@@ -694,9 +701,105 @@ function groupRow(g,act){const fish=g.filter(x=>!x.blank),c=fish[0]||g[0],u=thum
     <div class="sub">${c.ts?mglyph(c.ts):''}<span style="overflow:hidden;text-overflow:ellipsis">${esc([T.route,T.time,c.tech].filter(Boolean).join(' · '))}</span></div>
     ${rel||c.moonIn?`<div class="tags">${rel?`<span class="tag g">Pušteno ${rel===fish.length?'sve':rel+' od '+fish.length}</span>`:''}${c.moonIn?'<span class="tag">±3 mjesec</span>':''}</div>`:''}
     <div class="cond">${esc(condTxt(c))}</div></div></button></div>`}
+// ===== Enciklopedija riba =====
+// Tekstovi: opće poznate činjenice o vrstama Jadrana; zakon se čita iz LIM (NN 64/23, 134/24) i NN 48/26.
+const ENC={
+ Lubin:{lat:'Dicentrarchus labrax',id:'Srebrnast, izdužen, s tamnijim leđima i dvije odvojene leđne peraje. Na škržnom poklopcu ima tamnu mrlju. Mladi mogu imati sitne točkice, ali to je onda često točkasti lubin.',
+  hab:'Uz obalu, u lukama, kanalima i ušćima rijeka, na kamenom i pjeskovitom dnu. Voli nemirno i mutno more, npr. nakon juga ili kad se more tek smiruje.',food:'Grabežljivac: sitna riba (gavuni, cipli), rakovi, glavonošci.',
+  how:'Spinning s woblerima i silikonskim varalicama, surfcasting s crvom, kozicom ili sardinom, plovak noću.',when:'Jesen i zima, u sumrak, noću i u zoru. Najbolje kad je more uzburkano.'},
+ Orada:{lat:'Sparus aurata',id:'Visoko, bočno spljošteno tijelo, zlatna pruga između očiju i tamna mrlja na početku bočne linije. Ima jake zube za drobljenje školjki.',
+  hab:'Pjeskovito i muljevito dno, livade posidonije, uvale, lagune i ušća. Mlađe ribe zadržavaju se blizu obale.',food:'Školjke (posebno dagnje), rakovi, puževi i crvi.',
+  how:'Dubinski ribolov i surfcasting s dagnjom, rakom, bibijem ili koreanom. Udica mora biti čvrsta, jer orada lako stisne i zgnječi mamac.',when:'Od proljeća do jeseni, kad je more toplije. Najviše u sumrak i noću. Zimi se povlači dublje.'},
+ Lignja:{lat:'Loligo vulgaris',id:'Izduženo tijelo (plašt) s dvije peraje u obliku romba duž stražnje polovice tijela. Ima deset krakova, od kojih su dva dulja.',
+  hab:'Otvoreno more i obalno područje. Noću se diže prema površini i približava obali, posebno oko osvijetljenih lučica i rtova.',food:'Sitna riba (srdele, gavuni) i rakovi.',
+  how:'Eging s kalamarnicama (totanarama), polagano s pauzama. Najbolje noću, uz svjetlo s obale ili rive.',when:'Jesen i zima su vrhunac, od sumraka kroz noć. Umjetna rasvjeta za lov lignji udičarskim alatima zabranjena je od 1. ožujka do 30. rujna.'},
+ Sipa:{lat:'Sepia officinalis',id:'Široko, spljošteno tijelo s uskom perajom po cijelom rubu. Unutra ima čvrstu "sipinu kost". Brzo mijenja boju i uzorak.',
+  hab:'Pjeskovito i muljevito dno te livade morske cvjetnice. U proljeće dolazi u plićak na mrijest.',food:'Rakovi (kozice, rakovice) i sitna riba.',
+  how:'Eging s polaganim vođenjem uz samo dno, s totanarama ili posebnim varalicama za sipe. Lovi se i povlačnim mamcem.',when:'Proljeće, od ožujka do svibnja, kad prilazi obali. Danju i u sumrak.'},
+ Hobotnica:{lat:'Octopus vulgaris',id:'Osam krakova s dva reda pipaka. Nema kostur, a boju i teksturu kože mijenja u trenu.',
+  hab:'Kamenito dno, rupe i pukotine. Ispred rupe često ostavlja ljušture školjaka i rakova.',food:'Rakovi, školjke i ribe.',
+  how:'Varalice za hobotnice (octopus jig) i povlačni mamci po kamenitom dnu, s obale ili broda. Kad se uhvati, drži se za dno, pa treba strpljivo i jednoliko vući.',when:'Cijele godine. Najlakše od kasnog proljeća do jeseni u plićem moru.'},
+ Škarpina:{lat:'Scorpaena porcus · Scorpaena scrofa',id:'Velika glava s bodljama i izraslinama i maskirne boje. Crna škarpina (bodeljka, S. porcus) je manja i tamnija. Crvena škrpina (S. scrofa) je veća, crvenkasta i ima izrasline na bradi. Bodlje leđne peraje su otrovne: ubod je jako bolan, a pomaže vruća voda.',
+  hab:'Kamenito dno, pukotine, lukobrani i livade posidonije. Danju miruje, noću lovi.',food:'Sitna riba i rakovi, koje lovi iz zasjede.',
+  how:'Na dno s komadićem ribe, lignje ili kozice, LRF i rock fishing sa silikonskim varalicama uz dno. Pri skidanju s udice pazi na bodlje.',when:'Cijele godine, najbolje noću.'},
+ Fratar:{lat:'Diplodus vulgaris',id:'Sivo-srebrna, s dvije široke tamne poprečne pruge: jednom na zatiljku i jednom ispred repa. Tako se razlikuje od šaraga.',
+  hab:'Kamenita obala, plićaci i rubovi posidonije, uglavnom do dvadesetak metara dubine.',food:'Rakovi, školjke, crvi i dio algi.',
+  how:'Plovak ili dno sa sitnom udicom, kozicom, crvom ili dagnjom. Dobar je i za LRF.',when:'Cijele godine, danju i u sumrak.'},
+ Šarag:{lat:'Diplodus sargus',id:'Srebrnast, s 8 do 9 tankih tamnih okomitih pruga i crnom mrljom na repnom dršku.',
+  hab:'Kamenita obala izložena valovima. Rado se hrani u pjeni uz stijene.',food:'Školjke, rakovi, ježinci i crvi.',
+  how:'Dno ili plovak uz stijene i u pjeni, s dagnjom, rakom ili crvom. Udica i predvez moraju biti jači, jer šarag bježi u kamenje.',when:'Jesen i zima, posebno kad je more nemirno.'},
+ Ugor:{lat:'Conger conger',id:'Dugo zmijoliko tijelo bez ljusaka, sive do crne boje i bez pjega. Ima prsne peraje i to ga razlikuje od murine, koja je pjegava i nema prsnih peraja.',
+  hab:'Pukotine u kamenju, lukobrani, lučice i olupine.',food:'Noćni grabežljivac: ribe, glavonošci i rakovi.',
+  how:'Noću na dno s komadom ribe, lignje ili sipe. Predvez i udica moraju biti jači, a ribu treba odmah odvući od kamenja.',when:'Cijele godine, najbolje noću.'},
+ Zubatac:{lat:'Dentex dentex',id:'Snažan, s velikim zubima nalik psećim. Odrasli su plavkasto-ružičasti s plavim točkicama, a mladi imaju tamne mrlje.',
+  hab:'Kamenita dna, rubovi i strmi padovi, od plićaka do većih dubina.',food:'Grabežljivac: ribe i glavonošci.',
+  how:'Panula sa živom lignjom ili ribom te vertikalni jig s broda. S obale se lovi rijetko.',when:'Proljeće i jesen.'},
+ Gof:{lat:'Seriola dumerili',id:'Izdužen i snažan, s jantarnom uzdužnom prugom po boku. Mlađi imaju tamnu kosu prugu preko oka, poput maske.',
+  hab:'Otvoreno more oko hridi, plićina i rtova. Mladi gofovi krajem ljeta i u jesen dolaze bliže obali.',food:'Grabežljivac: ribe i lignje.',
+  how:'Shore jigging s metalnim varalicama, popperi i stickbaiti te živi mamac.',when:'Kasno ljeto i jesen.'},
+ Palamida:{lat:'Sarda sarda',id:'Vretenasto tijelo, a na leđima ima kose tamne pruge. Trbuh je srebrnast.',
+  hab:'Pelagična riba koja se kreće u jatima i prati jata sitne plave ribe.',food:'Srdele, inćuni i druga sitna riba.',
+  how:'Spinning s metalnim varalicama (jigovi, žlice) kad se vide napadi na površini, i panula.',when:'Jesen.'},
+ Cipal:{lat:'Mugil cephalus i srodne vrste',id:'Široka spljoštena glava, dvije odvojene leđne peraje i sive uzdužne pruge po boku. Kod nas ima više vrsta cipla: glavaš, balavica, zlatac i druge.',
+  hab:'Lučice, ušća, plićaci i kanali. Podnosi i bočatu vodu.',food:'Alge, mulj s organskim česticama i sitni organizmi. Rado jede kruh.',
+  how:'Plovak sa sitnom udicom i kruhom ili tijestom, uz lagano primamljivanje mrvicama.',when:'Cijele godine, najviše u toplijem dijelu godine.'},
+ Šarun:{lat:'Trachurus mediterraneus · T. trachurus',id:'Vretenast, s krupnim očima i bočnom linijom prekrivenom koštanim pločicama (štitcima) cijelom dužinom.',
+  hab:'Jata u otvorenom moru i uz obalu. Noću se okuplja oko svjetla.',food:'Sitna riba i plankton.',
+  how:'Sabiki, sitne varalice i LRF, a noću uz rasvjetu na rivi ili u lučici.',when:'Ljeto i jesen, najbolje noću.'},
+ Lampuga:{lat:'Coryphaena hippurus',id:'Jarkih zeleno-žutih boja, s leđnom perajom koja se proteže od glave do repa. Mužjaci imaju strmo, gotovo okomito čelo.',
+  hab:'Pelagična riba koja se skuplja ispod plutajućih predmeta.',food:'Sitna riba i lignje.',
+  how:'Spinning i panula s broda, oko plutajućih predmeta.',when:'Kraj ljeta i jesen. U rekreacijskom ribolovu ne smije se loviti od 1. siječnja do 14. kolovoza, a ulov se mora prijaviti.'},
+ Strijelka:{lat:'Pomatomus saltatrix',id:'Plavo-zelena leđa i srebrni bokovi. Ima jaku vilicu s oštrim zubima, pa pazi kod skidanja s udice. Ime "skakuša" dobila je po tome što iskače iz mora.',
+  hab:'Jata koja love sitnu ribu uz obalu i u otvorenom moru, uz žestoke napade na površini.',food:'Sitna riba.',
+  how:'Spinning s woblerima, popperima i metalnim jigovima. Žičani ili debeli fluorokarbonski predvez je obavezan, jer zubima reže najlon.',when:'Kasno ljeto i jesen.'},
+ Skuša:{lat:'Scomber scombrus',id:'Vretenasta, s tamnim valovitim prugama na zelenkasto-plavim leđima. Lokarda (S. colias) je slična, ali na srebrnom trbuhu ima sitne točkice.',
+  hab:'Jata u otvorenom moru, a ljeti i u jesen i uz obalu.',food:'Sitna riba i plankton.',
+  how:'Sabiki, sitne metalne varalice i panula.',when:'Ljeto i jesen.'},
+ Ušata:{lat:'Oblada melanurus',id:'Srebrnasta, s krupnim očima i velikom crnom mrljom obrubljenom bijelim na repnom dršku.',
+  hab:'Jata u stupcu vode uz kamenitu obalu i lukobrane.',food:'Plankton, sitni rakovi i komadići hrane, a rado jede i kruh.',
+  how:'Plovak sa sitnom udicom, kozicom ili kruhom, uz primamljivanje.',when:'Cijele godine, najviše u sumrak.'},
+ Salpa:{lat:'Sarpa salpa',id:'Ovalna, sa zlatnim uzdužnim prugama po boku i narančastim očima.',
+  hab:'Jata uz kamenitu obalu i livade posidonije.',food:'Biljojed: alge i morska trava.',
+  how:'Plovak sa zelenom algom ili kruhom na sitnoj udici.',when:'Ljeto i jesen.'},
+ Iglica:{lat:'Belone belone',id:'Dugo i tanko tijelo i dug kljun s oštrim zubima. Kosti su zelene, što je normalno i bezopasno.',
+  hab:'Jata pri samoj površini, uz obalu i u otvorenom moru.',food:'Sitna riba i rakovi.',
+  how:'Plovak s komadićem ribe ili kozice vrlo plitko te sitne varalice vođene brzo pri površini.',when:'Proljeće i jesen.'}};
+let ENCC=null;const encAuth=a=>{a=String(a||'').replace(/^\(c\)\s*/i,'').replace(/,?\s*some rights reserved.*$/i,'').replace(/(Unknown author)+/i,'nepoznat autor').trim();return a||'nepoznat autor'};
+async function encCredits(){if(ENCC)return ENCC;try{ENCC=await (await fetch('img/fish/credits.json',{cache:'no-cache'})).json();for(const k in ENCC)ENCC[k].author=encAuth(ENCC[k].author)}catch(e){ENCC={}}return ENCC}
+let encQ='';
+function encList(){const C=ENCC||{},names=Object.keys(ENC).filter(n=>!encQ||(n+' '+(DUAL[n]||'')+' '+ENC[n].lat).toLowerCase().includes(encQ.toLowerCase()));
+  const mine=new Map();real().forEach(c=>mine.set(c.species,(mine.get(c.species)||0)+1));
+  names.sort((a,b)=>(mine.get(b)||0)-(mine.get(a)||0)||a.localeCompare(b,'hr'));
+  return `<div class="f" style="margin-bottom:10px"><input id="encq" placeholder="Traži ribu…" value="${esc(encQ)}" autocomplete="off"></div>
+  <div class="encg">${names.map(n=>{const im=C[n]&&C[n].img,L=LIM[n],k=mine.get(n)||0;return `<button class="encc" data-a="enc:${esc(n)}"><span class="encim"${im?` style="background-image:url('${esc(im)}')"`:''}>${im?'':'🐟'}</span><span class="encn"><b>${esc(fLbl(n))}</b><i>${esc(ENC[n].lat)}</i>${L&&(L.cm||L.kg)?`<span class="encl">${L.cm?'min '+L.cm+' cm':'min '+L.kg+' kg'}${L.ls?' · lovostaj':''}</span>`:''}${k?`<span class="encm">${k} ${k===1?'tvoj ulov':'tvojih ulova'}</span>`:''}</span></button>`}).join('')||'<div class="lbl">Nema takve ribe u enciklopediji.</div>'}</div>
+  <div class="lbl" style="margin:16px 0 6px">Enciklopedija za sada ima ${Object.keys(ENC).length} vrsta. Slike su s Wikimedia Commonsa, pod slobodnim licencama.</div>
+  <button class="lnk" data-a="enc-src">Izvori slika</button>`}
+function encBest(n){const L=real().filter(c=>c.species===n);if(!L.length)return null;
+  const big=[...L].sort((a,b)=>(b.kg||0)-(a.kg||0)||(b.cm||0)-(a.cm||0))[0],ph=[...L].filter(c=>c.photo).sort((a,b)=>(b.kg||0)-(a.kg||0)||(b.cm||0)-(a.cm||0))[0];
+  const last=[...L].sort((a,b)=>(b.ts||0)-(a.ts||0))[0];return {n:L.length,big,ph,last,rel:L.filter(c=>c.released).length}}
+async function encSheet(n){const E=ENC[n];if(!E)return;const C=await encCredits(),cr=C[n],L=LIM[n],me=encBest(n),now=new Date();
+  const law=L?`<div class="encsec"><h4>Zakon</h4>${limPills(L,now).replace('class="lim"','class="lim" style="margin-top:0"')}<div class="lbl" style="margin-top:6px">${L.cm||L.kg?`Manja riba od ${L.cm?L.cm+' cm':L.kg+' kg'} mora se pustiti.`:''}${L.ls?' U lovostaju ('+L.ls.map(lsTxt).join(', ')+') ne smije se loviti ni zadržati.':''}${L.day?' Dnevno najviše '+L.day+' kom.':''}${n==='Škarpina'?' Mjera 25 cm propisana je za crvenu škrpinu (S. scrofa).':''}</div></div>`:`<div class="encsec"><h4>Zakon</h4><div class="lbl">Za ovu vrstu nema propisane najmanje veličine ni lovostaja. Vrijedi opće ograničenje od 5 kg ulova dnevno.</div></div>`;
+  openSheet(`<div class="phead"><h2 id="ptitle">${esc(fLbl(n))}</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
+  ${cr?`<figure class="encfig"><img src="${esc(cr.img)}" alt="${esc(n)}"><figcaption>Foto: ${esc(cr.author)} · <a href="${esc(cr.src)}" target="_blank" rel="noopener">${esc(cr.license)}</a>, Wikimedia Commons</figcaption></figure>`:''}
+  <div class="enclat">${esc(E.lat)}</div>
+  ${me?`<div class="card encme"><div class="lbl" style="margin-bottom:6px">Tvoji ulovi</div><div style="display:flex;gap:12px;align-items:center">${me.ph?`<span class="encmy"><img id="encmyi" alt=""></span>`:''}<div><b>${me.n} ${me.n===1?'ulov':'ulova'}</b>${me.rel?` · ${me.rel} pušteno`:''}<div class="lbl">Najveći: ${esc(sizeTxt(me.big)||'bez mjere')} · zadnji ${esc(fmtDate(me.last.at))}</div></div></div>
+    <div class="acts" style="margin-top:10px"><button class="btn sm" data-a="ins-open:${esc(n)}">Kad ti najbolje ide</button></div></div>`:''}
+  <div class="encsec"><h4>Kako je prepoznati</h4><p>${esc(E.id)}</p></div>
+  <div class="encsec"><h4>Gdje živi</h4><p>${esc(E.hab)}</p></div>
+  <div class="encsec"><h4>Čime se hrani</h4><p>${esc(E.food)}</p></div>
+  <div class="encsec"><h4>Kako se lovi</h4><p>${esc(E.how)}</p></div>
+  <div class="encsec"><h4>Kada</h4><p>${esc(E.when)}</p></div>
+  ${law}${E.yt?`<div class="acts" style="margin-top:12px"><a class="btn" href="${esc(E.yt)}" target="_blank" rel="noopener">▶ Pogledaj video</a></div>`:''}
+  <div class="lbl" style="margin-top:14px">Zakonski podaci: Pravilnik o zaštiti riba i drugih morskih organizama (NN 64/23, 134/24) i Pravilnik o sportskom i rekreacijskom ribolovu na moru (NN 48/26).</div><div class="after"></div>`);
+  if(me&&me.ph){const b=await getP(me.ph.photo);const i=$('#encmyi');if(b&&i)i.src=URL.createObjectURL(b)}}
+async function encSrc(){const C=await encCredits();openSheet(`<div class="phead"><h2 id="ptitle">Izvori slika</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
+  <div class="lbl" style="margin-bottom:10px">Sve slike su s Wikimedia Commonsa, pod slobodnim licencama. Smanjene su za prikaz u aplikaciji.</div>
+  ${Object.entries(C).map(([n,c])=>`<div class="card" style="margin-bottom:8px"><b>${esc(n)}</b><div class="lbl">${esc(c.author)} · <a href="${esc(c.licenseUrl||c.src)}" target="_blank" rel="noopener">${esc(c.license)}</a> · <a href="${esc(c.src)}" target="_blank" rel="noopener">izvor</a></div></div>`).join('')||'<div class="lbl">Slike se još preuzimaju.</div>'}<div class="after"></div>`)}
+
 let uloviMode='karta';try{uloviMode=localStorage.getItem('af_ulmode')||'karta'}catch(e){}
 function uloviView(){
-  const seg=`<div class="seg2">${[['karta','Karta'],['stat','Statistika']].map(([k,l])=>`<button class="${k===uloviMode?'on':''}" data-a="ulmode:${k}">${l}</button>`).join('')}</div>`;
+  const seg=`<div class="seg2" style="grid-template-columns:1fr 1fr 1fr">${[['karta','Karta'],['stat','Statistika'],['ribe','Ribe']].map(([k,l])=>`<button class="${k===uloviMode?'on':''}" data-a="ulmode:${k}">${l}</button>`).join('')}</div>`;
+  if(uloviMode==='ribe'){if(!ENCC)encCredits().then(()=>{if(tab==='ulovi'&&uloviMode==='ribe')render()});return seg+encList()}
   return seg+(uloviMode==='stat'?statsView():uloviMap());
 }
 function uloviMap(){
@@ -2057,7 +2160,7 @@ function parseShared(t){t=String(t||'');
   const c=parseCoords(t);if(!c)return null;const first=t.split('\n').map(x=>x.trim()).find(x=>x&&!/\d+\.\d{3,}/.test(x)&&!/^https?:/.test(x));
   return{name:(first||'Pozicija').slice(0,80),lat:c.lat,lng:c.lng,type:'',bottom:[],depth:'',access:''}}
 function distM(a,b){const R=6371e3,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r;const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-const APP_V='146';
+const APP_V='147';
 const DUPM=15;let DUPSEL={},DUPF='';
 const dupKey=l=>l.map(x=>x.s.id).sort().join(',');
 function dupGroups(){const P=spots.filter(s=>s.lat!=null),par=P.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
@@ -2300,7 +2403,7 @@ function limPills(L,d){if(!L)return '';const a=lsOn(L,d);
   return `<div class="lim">${L.cm?`<span class="pill">${RULER} najmanje ${L.cm} cm${L.alt?' '+L.alt:''}</span>`:''}${L.kg?`<span class="pill">${RULER} najmanje ${L.kg} kg</span>`:''}${L.ls?`<span class="pill${a?' ls':''}">${a?'Lovostaj do '+a[3]+'.'+a[2]+'.':'Lovostaj '+L.ls.map(lsTxt).join(', ')}</span>`:''}${L.day?`<span class="pill">najviše ${L.day} dnevno</span>`:''}</div>`}
 function limWhy(e){return e.ls?`<b>Lovostaj (${lsTxt(e.ls)}).</b> Riba se mora pustiti.`:`<b>Ispod dopuštene veličine (${e.L.cm?e.L.cm+' cm':e.L.kg+' kg'}).</b> Riba se mora pustiti.`}
 function limUpd(){if(!pending||!$('#lim'))return;const d=new Date($('#at').value||Date.now()),sp=$('#sp').value;const e=limEval(sp,$('#cm').value,$('#kg').value,d);
-  $('#lim').innerHTML=e?limPills(e.L,d):'';const bad=!!(e&&(e.small||e.ls));
+  {const cn=canonFish(sp);$('#lim').innerHTML=(e?limPills(e.L,d):'')+(ENC[cn]?`<button type="button" class="lnk encln" data-a="enc:${esc(cn)}">O vrsti ›</button>`:'')}const bad=!!(e&&(e.small||e.ls));
   $('#cm').parentElement.classList.toggle('warn',!!(e&&e.small&&e.L.cm));$('#kg').parentElement.classList.toggle('warn',!!(e&&e.small&&e.L.kg));
   let auto=false;if(bad&&!pending.limAuto&&!isOn('rel')){$('#rel').setAttribute('aria-pressed','true');auto=true}if(bad)pending.limAuto=true;
   $('#limw').innerHTML=bad?`<div class="limw">${limWhy(e)}${auto?' Uključio sam „Pušten”.':''}</div>`:''}
@@ -2377,6 +2480,8 @@ document.addEventListener('click',async e=>{
     window.scrollTo({top:0,behavior:'smooth'});omap.flyTo([sp.lat,sp.lng],Math.max(omap.getZoom(),15),{duration:.8});setTimeout(()=>{const m=omarks[sp.id];if(!m)return;if(ocl&&ocl.zoomToShowLayer)ocl.zoomToShowLayer(m,()=>m.openPopup());else m.openPopup()},850)}
   else if(a==='exif-use'){if(pending&&pending.exAt){$('#at').value=pending.exAt;moonNote();limUpd();$('#exm').textContent='Vrijeme s fotke: '+fmtDate(pending.exAt)}}
   else if(a==='exif-undo'){if(pending&&pending.exPrev){$('#at').value=pending.exPrev;moonNote();limUpd();$('#exm').textContent='Vrijeme vraćeno. Možeš ga promijeniti i ručno.'}}
+  else if(a==='enc')encSheet(b.dataset.a.slice(4));
+  else if(a==='enc-src')encSrc();
   else if(a==='pm-show')pmShow();
   else if(a==='pm-edit')pmEdit();
   else if(a==='pm-save')pmSave();
@@ -2446,7 +2551,7 @@ document.addEventListener('click',async e=>{
   else if(a==='sh-go'){if(shFile&&navigator.canShare&&navigator.canShare({files:[shFile]})){navigator.share({files:[shFile]}).catch(()=>{})}else{const u=URL.createObjectURL(shFile),l=document.createElement('a');l.href=u;l.download=shFile.name;document.body.append(l);l.click();l.remove()}}
   else if(a==='sh-save'){const u=URL.createObjectURL(shFile),l=document.createElement('a');l.href=u;l.download=shFile.name;document.body.append(l);l.click();l.remove();toast('Slika spremljena: '+esc(shFile.name),3000)}
   else if(a==='ins-sp'){insSp=b.dataset.a.slice(7);try{localStorage.setItem('af_inssp',insSp)}catch(e){}const y=window.scrollY;render();window.scrollTo(0,y)}
-  else if(a==='ins-open'){insSp=b.dataset.a.slice(9);try{localStorage.setItem('af_inssp',insSp)}catch(e){}tab='ulovi';uloviMode='stat';try{localStorage.setItem('af_ulmode','stat')}catch(e){}render();window.scrollTo(0,0)}
+  else if(a==='ins-open'){if($('#sheet').classList.contains('open'))closeSheet();insSp=b.dataset.a.slice(9);try{localStorage.setItem('af_inssp',insSp)}catch(e){}tab='ulovi';uloviMode='stat';try{localStorage.setItem('af_ulmode','stat')}catch(e){}render();window.scrollTo(0,0)}
   else if(a==='ulmode'){uloviMode=v;try{localStorage.setItem('af_ulmode',v)}catch(e){}render()}
   else if(a==='wxmode'){wxMode=v;saveWxPrefs();render()}
   else if(a==='windy-on'){windyFull();try{history.pushState({w:1},'')}catch(e){}}
@@ -2508,6 +2613,7 @@ document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset
 document.addEventListener('input',e=>{
   if(e.target.dataset&&e.target.dataset.pf&&pending){pending.pins[+e.target.dataset.pi][e.target.dataset.pf]=e.target.value;if(e.target.dataset.pf!=='species'||1)pinLimUpd();return}
   if(e.target.id==='sp'&&$('#spchips'))$('#spchips').innerHTML=fishChips(canonFish(e.target.value),'spk');
+  if(e.target.id==='encq'){encQ=e.target.value;const g=document.querySelector('.encg');if(g){const tmp=document.createElement('div');tmp.innerHTML=encList();g.replaceWith(tmp.querySelector('.encg'))}return}
   if(e.target.id==='at'){moonNote();limUpd();pinLimUpd()}
   if(e.target.id==='sp'||e.target.id==='cm'||e.target.id==='kg')limUpd();
   if(e.target.id==='co'){const c=parseCoords(e.target.value);if(c&&fmap){fmap._pin.setLatLng([c.lat,c.lng]);fmap.setView([c.lat,c.lng],17)}$('#coh').innerHTML=c?'<span class="coords">'+esc(c.lat+', '+c.lng)+'</span> prepoznato':e.target.value?'<span class="err">Još ne prepoznajem koordinate</span>':'U Google Mapsu drži prst na mjestu, kopiraj brojke i zalijepi ih ovdje.'}
