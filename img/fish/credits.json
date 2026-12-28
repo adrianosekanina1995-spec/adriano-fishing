@@ -36,12 +36,12 @@
   "sci": "Sepia officinalis"
  },
  "Hobotnica": {
-  "img": "img/fish/hobotnica.jpg",
-  "file": "Octopus2.jpg",
-  "author": "albert kok",
-  "license": "CC BY-SA 3.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "src": "https://commons.wikimedia.org/wiki/File:Octopus2.jpg",
+  "img": "img/fish/hobotnica-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
   "sci": "Octopus vulgaris"
  },
  "Škarpina": {
