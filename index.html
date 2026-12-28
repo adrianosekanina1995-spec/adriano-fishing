@@ -197,6 +197,10 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 .pcount.pc-f{border-color:#2FB67F}.plock{position:absolute;left:-4px;top:-3px;width:16px;height:16px;border-radius:8px;background:#0B1620;color:#fff;display:flex;align-items:center;justify-content:center}
 .mpop .pst-f{color:#2fb67f;font-weight:600}.mpop .pst-b{color:#4F7FA3;font-weight:600}.mpop .pst-n{color:var(--mu)}
 .pcount{position:absolute;top:-4px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#0B1620;color:#fff;font:700 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 4px;border:1.5px solid var(--ac)}
+.lim{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.lim .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:var(--sf2);color:var(--ink);font-weight:600;font-size:12.5px}.lim .pill.ls{background:rgba(229,83,75,.16);color:#E5534B}
+.f.warn input{border-color:#E8A33D!important;box-shadow:0 0 0 3px rgba(232,163,61,.18)}
+.limw{margin:8px 0 14px;padding:10px 12px;border-radius:12px;background:rgba(232,163,61,.14);border:1px solid rgba(232,163,61,.5);font-size:13.5px;line-height:1.45;color:var(--ink)}.limw b{color:#E8A33D}
+.cfm{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:5000;padding:24px}.cfm .bx{background:var(--sf);border-radius:20px;padding:20px;max-width:340px;width:100%;color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.4)}.cfm h3{margin:0 0 8px;font-size:18px}.cfm p{margin:0 0 16px;font-size:14.5px;line-height:1.45;opacity:.9}.cfm .acts{display:flex;flex-direction:column;gap:8px}
 .pmt{border:1px solid #E8B53D;background:linear-gradient(135deg,rgba(232,181,61,.16),rgba(232,181,61,.05));border-radius:18px;padding:14px 14px 12px;margin:0 0 14px}
 .pmt .h{display:flex;gap:10px;align-items:center;font:700 16px Inter,sans-serif;color:var(--ink)}
 .pmt .ic{width:34px;height:34px;border-radius:10px;background:#E8B53D;color:#1a1206;display:flex;align-items:center;justify-content:center;flex:none}
@@ -1447,9 +1451,9 @@ function catchForm(c){
   <div id="fishpart" class="${c.blank?'hide':''}">
     <div id="phwrap"></div>
     <div id="fishlist"></div>
-    <div id="single"><div class="f"><label for="sp">Vrsta</label><div id="spsug"></div><div id="spchips">${fishChips(c.species,'spk')}</div><input id="sp" list="fish" value="${esc(c.species)}" placeholder="+ Dodaj svoju vrstu" autocomplete="off"><datalist id="fish">${fishOrder().map(f=>`<option value="${esc(f)}">${esc(fLbl(f))}</option>`).join('')}${Object.entries(DUAL).map(([a,b])=>`<option value="${esc(b)}">${esc(a)}</option>`).join('')}</datalist></div>
+    <div id="single"><div class="f"><label for="sp">Vrsta</label><div id="spsug"></div><div id="spchips">${fishChips(c.species,'spk')}</div><input id="sp" list="fish" value="${esc(c.species)}" placeholder="+ Dodaj svoju vrstu" autocomplete="off"><datalist id="fish">${fishOrder().map(f=>`<option value="${esc(f)}">${esc(fLbl(f))}</option>`).join('')}${Object.entries(DUAL).map(([a,b])=>`<option value="${esc(b)}">${esc(a)}</option>`).join('')}</datalist><div id="lim"></div></div>
     <div class="two"><div class="f"><label for="kg">Težina (kg)</label><input id="kg" inputmode="decimal" value="${esc(fmtN(c.kg))}"></div>
-    <div class="f"><label for="cm">Duljina (cm)</label><input id="cm" inputmode="numeric" value="${esc(c.cm)}"></div></div></div>
+    <div class="f"><label for="cm">Duljina (cm)</label><input id="cm" inputmode="numeric" value="${esc(c.cm)}"></div></div><div id="limw"></div></div>
   </div>
   <div class="f"><label for="spot">Pozicija</label><select id="spot">${spOpts}</select><small id="spoth">${spots.length?'':'Nemaš spremljenih pozicija. Odaberi „+ Nova pozicija”.'}</small>
     <div id="newsp" class="hide"><input id="nsn" placeholder="Naziv nove pozicije, npr. Lungomare" autocomplete="off"><div id="nmap" class="nmap"></div>
@@ -1467,7 +1471,7 @@ function catchForm(c){
   <div class="err" id="ferr"></div>
   <div class="savebar"><button class="btn pri big" data-a="save-catch" data-id="${esc(c.id||'')}">Spremi</button></div>
   <div class="after">${c.id?`<div class="acts">${c.blank?'':`<button class="btn" data-a="trip-pick:${esc(c.id)}">Spoji s drugim ulovima u isti izlazak</button><button class="btn" data-a="share-catch:${esc(c.id)}">Slika za Instagram</button>`}<button class="btn del" data-a="ask-del:c:${esc(c.id)}">Obriši unos</button></div>`:''}</div>`);
-  moonNote();renderPhoto();
+  if(c.id)pending.limAuto=true;moonNote();renderPhoto();limUpd();
   if(c.id&&c.ts&&c.ts>Date.UTC(2022,0,2))catchCharts(c);
   if(!c.id)nearestSpot();
 }
@@ -1629,14 +1633,14 @@ function renderFishList(){
   if(!on){fl.innerHTML='';return}
   if(pending.ap==null||pending.ap>=pending.pins.length){const e=pending.pins.findIndex(p=>!String(p.species||'').trim());pending.ap=e<0?0:e}
   const ap=pending.ap;
-  fl.innerHTML='<div class="l" style="font-size:12px;font-weight:600;color:var(--mu);margin-bottom:6px">Ribe na fotki ('+pending.pins.length+')</div><div id="spst" class="lbl"></div><div id="sugall"></div>'
+  fl.innerHTML='<div class="l" style="font-size:12px;font-weight:600;color:var(--mu);margin-bottom:6px">Ribe na fotki ('+pending.pins.length+')</div><div id="spst" class="lbl"></div><div id="sugall"></div><div id="pinlim"></div>'
    +`<div class="lbl" style="margin-bottom:4px">Vrsta za ribu ${ap+1}</div><div id="apsug"></div>${fishChips(pending.pins[ap].species,'pinsp')}`
    +(()=>{const sp=String(pending.lastSp||'').trim(),n=pending.pins.filter(p=>!String(p.species||'').trim()).length;return sp&&n?`<button type="button" class="btn sm fall" data-a="pin-all">${esc(fLbl(canonFish(sp)))} i za ostale bez vrste (${n})</button>`:''})()
    +pending.pins.map((p,i)=>`<div class="frow${i===ap?' act':''}"><button type="button" class="fth" data-a="pin-ap:${i}" style="${thumbCss(p)}" aria-label="Riba ${i+1}"><span class="fpin st">${i+1}</span></button>
     <input list="fish" placeholder="Vrsta" value="${esc(p.species||'')}" data-pa="${i}" data-pi="${i}" data-pf="species" aria-label="Vrsta ribe ${i+1}" autocomplete="off">
     <input inputmode="decimal" placeholder="kg" value="${esc(p.kg||'')}" data-pi="${i}" data-pf="kg" aria-label="Težina ribe ${i+1}">
     <input inputmode="numeric" placeholder="cm" value="${esc(p.cm||'')}" data-pi="${i}" data-pf="cm" aria-label="Duljina ribe ${i+1}">
-    <button type="button" class="x sm" data-a="pin-del:${i}" aria-label="Makni ribu ${i+1}">${X}</button><div class="fsug" id="fsug${i}">${sugHtml(p,i)}</div></div>`).join('');spApUpd();sugAllUpd();
+    <button type="button" class="x sm" data-a="pin-del:${i}" aria-label="Makni ribu ${i+1}">${X}</button><div class="fsug" id="fsug${i}">${sugHtml(p,i)}</div></div>`).join('');spApUpd();sugAllUpd();pinLimUpd();
 }
 function moonNote(){const el=$('#mn'),v=$('#at')?.value;if(!el||!v)return;const m=moon(new Date(v).getTime());el.textContent=m.name+' · '+m.ill+'% · '+(m.inWin?'unutar ±3 dana od punog':'izvan ±3 dana')}
 
@@ -1963,7 +1967,7 @@ function parseShared(t){t=String(t||'');
   const c=parseCoords(t);if(!c)return null;const first=t.split('\n').map(x=>x.trim()).find(x=>x&&!/\d+\.\d{3,}/.test(x)&&!/^https?:/.test(x));
   return{name:(first||'Pozicija').slice(0,80),lat:c.lat,lng:c.lng,type:'',bottom:[],depth:'',access:''}}
 function distM(a,b){const R=6371e3,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r;const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-const APP_V='141';
+const APP_V='142';
 const DUPM=15;let DUPSEL={},DUPF='';
 const dupKey=l=>l.map(x=>x.s.id).sort().join(',');
 function dupGroups(){const P=spots.filter(s=>s.lat!=null),par=P.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
@@ -2189,7 +2193,36 @@ async function shrink(file){
   return await new Promise(r=>cv.toBlob(r,'image/jpeg',.82));
 }
 
-async function saveCatch(id){
+// Najmanje dopuštene veličine i lovostaji: Pravilnik o zaštiti riba i drugih morskih organizama (NN 64/23, 134/24); dnevna ograničenja: Pravilnik o sportskom i rekreacijskom ribolovu na moru (NN 48/26)
+const LIM={Lubin:{cm:25},Orada:{cm:20},Hobotnica:{kg:1,day:2},Škarpina:{cm:25},Fratar:{cm:18},Šarag:{cm:23},Pic:{cm:18},Gof:{cm:35},Palamida:{cm:40},
+  Tuna:{cm:115,alt:'ili 30 kg'},Lokarda:{cm:18},Skuša:{cm:18},Zubatac:{cm:30},Kantar:{cm:18},Arbun:{cm:15},Trlja:{cm:11},
+  Kirnja:{cm:45,day:1,ls:[[7,1,8,31]]},Kavala:{cm:30,ls:[[5,15,7,15]]},Ovčica:{cm:20},Lampuga:{cm:35,ls:[[1,1,8,14]]},Šarun:{cm:15}};
+const lsTxt=r=>r[1]+'.'+r[0]+'.–'+r[3]+'.'+r[2]+'.';
+function lsOn(L,d){if(!L||!L.ls||!(d instanceof Date)||isNaN(d))return null;const v=(d.getMonth()+1)*100+d.getDate();return L.ls.find(r=>v>=r[0]*100+r[1]&&v<=r[2]*100+r[3])||null}
+function limOf(sp){return LIM[canonFish(sp)]||null}
+function limEval(sp,cm,kg,d){const L=limOf(sp);if(!L)return null;cm=num(cm);kg=num(kg);
+  const small=!!(L.cm&&cm>0&&cm<L.cm)||!!(L.kg&&kg>0&&kg<L.kg);return {L,small,ls:lsOn(L,d),sp:canonFish(sp),cm,kg}}
+const RULER='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg>';
+function limPills(L,d){if(!L)return '';const a=lsOn(L,d);
+  return `<div class="lim">${L.cm?`<span class="pill">${RULER} najmanje ${L.cm} cm${L.alt?' '+L.alt:''}</span>`:''}${L.kg?`<span class="pill">${RULER} najmanje ${L.kg} kg</span>`:''}${L.ls?`<span class="pill${a?' ls':''}">${a?'Lovostaj do '+a[3]+'.'+a[2]+'.':'Lovostaj '+L.ls.map(lsTxt).join(', ')}</span>`:''}${L.day?`<span class="pill">najviše ${L.day} dnevno</span>`:''}</div>`}
+function limWhy(e){return e.ls?`<b>Lovostaj (${lsTxt(e.ls)}).</b> Riba se mora pustiti.`:`<b>Ispod dopuštene veličine (${e.L.cm?e.L.cm+' cm':e.L.kg+' kg'}).</b> Riba se mora pustiti.`}
+function limUpd(){if(!pending||!$('#lim'))return;const d=new Date($('#at').value||Date.now()),sp=$('#sp').value;const e=limEval(sp,$('#cm').value,$('#kg').value,d);
+  $('#lim').innerHTML=e?limPills(e.L,d):'';const bad=!!(e&&(e.small||e.ls));
+  $('#cm').parentElement.classList.toggle('warn',!!(e&&e.small&&e.L.cm));$('#kg').parentElement.classList.toggle('warn',!!(e&&e.small&&e.L.kg));
+  let auto=false;if(bad&&!pending.limAuto&&!isOn('rel')){$('#rel').setAttribute('aria-pressed','true');auto=true}if(bad)pending.limAuto=true;
+  $('#limw').innerHTML=bad?`<div class="limw">${limWhy(e)}${auto?' Uključio sam „Pušten”.':''}</div>`:''}
+function pinLimUpd(){const el=$('#pinlim');if(!el||!pending)return;const d=new Date($('#at').value||Date.now());
+  const r=pending.pins.map((p,i)=>({i,e:limEval(p.species,p.cm,p.kg,d)})).filter(x=>x.e&&(x.e.small||x.e.ls));
+  if(r.length&&!pending.limAuto&&!isOn('rel')){$('#rel').setAttribute('aria-pressed','true');pending.limAuto='auto'}if(r.length&&!pending.limAuto)pending.limAuto=true;
+  el.innerHTML=r.length?`<div class="limw">${r.map(x=>`Riba ${x.i+1} (${esc(fLbl(x.e.sp))}${x.e.cm?' '+fmtN(x.e.cm)+' cm':''}): ${x.e.ls?'lovostaj '+lsTxt(x.e.ls):'ispod '+(x.e.L.cm?x.e.L.cm+' cm':x.e.L.kg+' kg')}`).join('<br>')}<br>Mora se pustiti.${pending.limAuto==='auto'?' Uključio sam „Pušten”.':''}</div>`:''}
+let LIMP=null;
+function limAsk(id,list){LIMP=id;const one=list.length===1?list[0]:null;
+  const t=one?(one.ls?`${fLbl(one.sp)} je u lovostaju (${lsTxt(one.ls)}) i ne smije se zadržati.`:`${fLbl(one.sp)}${one.cm?' od '+fmtN(one.cm)+' cm':one.kg?' od '+fmtN(one.kg)+' kg':''} je ispod najmanje dopuštene veličine (${one.L.cm?one.L.cm+' cm':one.L.kg+' kg'}) i ne smije se zadržati.`)
+    :`${list.length} ribe su ispod dopuštene veličine ili u lovostaju i ne smiju se zadržati.`;
+  const o=document.createElement('div');o.className='cfm';o.id='limcfm';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
+  o.innerHTML=`<div class="bx"><h3>${list.some(x=>x.ls)&&!list.some(x=>x.small)?'Riba u lovostaju':'Riba ispod dopuštene veličine'}</h3><p>${esc(t)} Spremiti kao zadržanu?</p><div class="acts"><button class="btn pri big" data-a="lim-rel">Ne, puštena je</button><button class="btn" data-a="lim-keep">Ipak spremi kao zadržanu</button></div></div>`;
+  document.body.append(o)}
+async function saveCatch(id,limOk){
   const blank=isOn('blank'), at=$('#at').value||localNow(), t=new Date(at).getTime();
   let SPID=$('#spot').value||'',NEWSP=null;
   if(SPID==='__new'){const nm=($('#nsn').value||'').trim();if(!nm){$('#ferr').textContent='Upiši naziv nove pozicije.';$('#nsn').focus();return}
@@ -2199,6 +2232,7 @@ async function saveCatch(id){
   const saveSp=async()=>{if(NEWSP){await put('s',NEWSP);NEWSP=null}};
   if(!blank&&!id&&pending&&pending.pins.length){
     if(pending.pins.some(p=>!String(p.species||'').trim())){$('#ferr').textContent='Upiši vrstu za svaku označenu ribu.';return}
+    if(!limOk&&!isOn('rel')){const d=new Date(at),bad=pending.pins.map(p=>limEval(p.species,p.cm,p.kg,d)).filter(e=>e&&(e.small||e.ls));if(bad.length){limAsk(id||'',bad);return}}
     const bt0=$('#bait').value.trim().replace(/\s+/g,' '),bk0=baits().find(x=>x.toLowerCase()===bt0.toLowerCase());
     const gid='g'+newId(),base={blank:false,at,ts:isFinite(t)?t:Date.now(),spotId:SPID,tech:getChips('tech')[0]||'',bait:bk0||bt0,...(pending.sess?{trip:pending.sess,sess:1}:{}),note:$('#nt').value.trim(),moonIn:moon(t).inWin,moonIll:moon(t).ill,released:isOn('rel'),photo:pending.photo,group:gid};
     try{await saveSp();for(let i=0;i<pending.pins.length;i++){const p=pending.pins[i];const spn=canonFish(p.species);rememberFish(spn);await put('c',{...base,id:newId(),species:spn,kg:num(p.kg),cm:num(p.cm),pin:{x:p.x,y:p.y,n:i+1},...(p.emb&&spn?{emb:embEnc(p.emb)}:{})})}closeSheet();fillConditions()}
@@ -2217,7 +2251,8 @@ async function saveCatch(id){
     const tg=getChips('tgt')[0];if(tg&&tg!=='Bilo što')c.target=canonFish(tg);
     if(old.condH&&old.at===at&&old.end===c.end&&old.spotId===SPID)c.condH=old.condH}
   if(!blank){c.species=canonFish($('#sp').value);rememberFish(c.species);c.kg=num($('#kg').value);c.cm=num($('#cm').value);c.released=isOn('rel');c.photo=pending?.photo||null;
-    if(!c.species){$('#ferr').textContent='Upiši vrstu ili uključi "Izlazak bez ulova".';return}}
+    if(!c.species){$('#ferr').textContent='Upiši vrstu ili uključi "Izlazak bez ulova".';return}
+    if(!limOk&&!c.released&&!(id&&old.species===c.species&&old.cm===c.cm&&old.kg===c.kg&&old.released===c.released&&old.at===c.at)){const e=limEval(c.species,c.cm,c.kg,new Date(at));if(e&&(e.small||e.ls)){limAsk(id||'',[e]);return}}}
   try{await saveSp();await put('c',c);closeSheet();fillConditions()}catch(e){$('#ferr').textContent='Spremanje nije uspjelo. Pokušaj ponovno.'}
 }
 async function saveSpot(id){
@@ -2251,6 +2286,7 @@ document.addEventListener('click',async e=>{
   else if(a==='chip'){const g=b.parentElement;if(g.dataset.m!=='1')g.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));b.classList.toggle('on',g.dataset.m==='1'?!b.classList.contains('on'):true)}
   else if(a==='tgl'){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')==='true'?'false':'true');if(b.id==='blank'){const on=isOn('blank');$('#fishpart').classList.toggle('hide',on);$('#relpart').classList.toggle('hide',on);$('#blankpart').classList.toggle('hide',!on);$('#atl').textContent=on?' (početak)':''}}
   else if(a==='save-catch')saveCatch(b.dataset.id);
+  else if(a==='lim-rel'||a==='lim-keep'){const o=$('#limcfm');if(o)o.remove();if(a==='lim-rel'&&$('#rel'))$('#rel').setAttribute('aria-pressed','true');if(LIMP!=null)saveCatch(LIMP||undefined,true);LIMP=null}
   else if(a==='save-spot')saveSpot(b.dataset.id);
   else if(a==='ask-del'){b.outerHTML=`<span class="lbl" style="align-self:center">Sigurno? Ne može se vratiti.</span><button class="btn del" data-a="do-del:${v}:${w}">Da, obriši</button>`}
   else if(a==='do-del'){try{await del(v,w);closeSheet()}catch(err){$('#ferr').textContent='Brisanje nije uspjelo.'}}
@@ -2276,7 +2312,7 @@ document.addEventListener('click',async e=>{
   else if(a==='bk-snooze'){try{localStorage.setItem('af_bksnooze',Date.now())}catch(e){}render()}
   else if(a==='quick-blank')quickBlank();
   else if(a==='undo-blank'){await del('c',v);catches=catches.filter(x=>x.id!==v);toast('');render()}
-  else if(a==='spk'){const n=b.dataset.a.slice(4);$('#sp').value=n;$('#spchips').innerHTML=fishChips(n,'spk')}
+  else if(a==='spk'){const n=b.dataset.a.slice(4);$('#sp').value=n;$('#spchips').innerHTML=fishChips(n,'spk');limUpd()}
   else if(a==='fish-more'){fishMore=!fishMore;if($('#spchips'))$('#spchips').innerHTML=fishChips($('#sp').value,'spk');if(pending&&pending.pins&&pending.pins.length&&$('#fishlist')&&!$('#single:not(.hide)'))renderFishList()}
   else if(a==='pinsp'){const n=b.dataset.a.slice(6);pending.pins[pending.ap].species=n;pending.lastSp=n;const nx=pending.pins.findIndex((p,i)=>i>pending.ap&&!String(p.species||'').trim());if(nx>=0)pending.ap=nx;renderPhoto()}
   else if(a==='ns-gps')nsGps();
@@ -2363,9 +2399,10 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset&&t.dataset.pa!=null&&pending&&pending.ap!==+t.dataset.pa){pending.ap=+t.dataset.pa;const pos=t.selectionStart;renderFishList();const n=document.querySelector(`[data-pa="${pending.ap}"]`);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}});
 document.addEventListener('input',e=>{
-  if(e.target.dataset&&e.target.dataset.pf&&pending){pending.pins[+e.target.dataset.pi][e.target.dataset.pf]=e.target.value;return}
+  if(e.target.dataset&&e.target.dataset.pf&&pending){pending.pins[+e.target.dataset.pi][e.target.dataset.pf]=e.target.value;if(e.target.dataset.pf!=='species'||1)pinLimUpd();return}
   if(e.target.id==='sp'&&$('#spchips'))$('#spchips').innerHTML=fishChips(canonFish(e.target.value),'spk');
-  if(e.target.id==='at')moonNote();
+  if(e.target.id==='at'){moonNote();limUpd();pinLimUpd()}
+  if(e.target.id==='sp'||e.target.id==='cm'||e.target.id==='kg')limUpd();
   if(e.target.id==='co'){const c=parseCoords(e.target.value);if(c&&fmap){fmap._pin.setLatLng([c.lat,c.lng]);fmap.setView([c.lat,c.lng],17)}$('#coh').innerHTML=c?'<span class="coords">'+esc(c.lat+', '+c.lng)+'</span> prepoznato':e.target.value?'<span class="err">Još ne prepoznajem koordinate</span>':'U Google Mapsu drži prst na mjestu, kopiraj brojke i zalijepi ih ovdje.'}
 });
 document.addEventListener('change',async e=>{
