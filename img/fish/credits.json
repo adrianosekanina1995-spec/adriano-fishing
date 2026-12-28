@@ -45,12 +45,12 @@
   "sci": "Octopus vulgaris"
  },
  "Škarpina": {
-  "img": "img/fish/skarpina.jpg",
-  "file": "Scorpaena-porcus1.jpg",
-  "author": "Dmitriy Konstantinov",
-  "license": "CC BY-SA 3.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
-  "src": "https://commons.wikimedia.org/wiki/File:Scorpaena-porcus1.jpg",
+  "img": "img/fish/skarpina-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
   "sci": "Scorpaena porcus"
  },
  "Fratar": {
