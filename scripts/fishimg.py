@@ -1,5 +1,6 @@
 # Dohvaća glavnu sliku s Wikipedije za svaku vrstu, ali samo ako je na Wikimedia Commonsu pod slobodnom licencom.
-import json, re, io, urllib.request, urllib.parse, unicodedata, html
+import json, re, io, os, urllib.request, urllib.parse, unicodedata, html
+os.makedirs('img/fish', exist_ok=True)
 from PIL import Image
 UA = {'User-Agent': 'AdrianoFishingApp/1.0 (https://adrianosekanina1995-spec.github.io/adriano-fishing/; image credits)'}
 def get(url):
