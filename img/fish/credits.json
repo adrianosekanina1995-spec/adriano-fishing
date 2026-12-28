@@ -162,21 +162,21 @@
   "sci": "Oblada melanurus"
  },
  "Salpa": {
-  "img": "img/fish/salpa.jpg",
-  "file": "Salema_(Sarpa_salpa),_Catania,_Sicilia,_Italia,_2025-04-04,_DD_90.jpg",
-  "author": "Diego Delso",
-  "license": "CC BY-SA 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "src": "https://commons.wikimedia.org/wiki/File:Salema_(Sarpa_salpa),_Catania,_Sicilia,_Italia,_2025-04-04,_DD_90.jpg",
+  "img": "img/fish/salpa-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
   "sci": "Sarpa salpa"
  },
  "Iglica": {
-  "img": "img/fish/iglica.jpg",
-  "file": "Garfish,_Peloponnese,_Peloponnese,_Western_Greece_and_the_Ionian_Islands,_GR_imported_from_iNaturalist_photo_222165464.jpg",
-  "author": "(c) Sarah Faulwetter, some rights reserved (CC BY)",
-  "license": "CC BY 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
-  "src": "https://commons.wikimedia.org/wiki/File:Garfish,_Peloponnese,_Peloponnese,_Western_Greece_and_the_Ionian_Islands,_GR_imported_from_iNaturalist_photo_222165464.jpg",
+  "img": "img/fish/iglica-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
   "sci": "Belone belone"
  }
 }

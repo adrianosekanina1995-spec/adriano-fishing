@@ -772,8 +772,8 @@ function encList(){const C=ENCC||{},names=Object.keys(ENC).filter(n=>!encQ||(n+'
   names.sort((a,b)=>(mine.get(b)||0)-(mine.get(a)||0)||a.localeCompare(b,'hr'));
   return `<div class="f" style="margin-bottom:10px"><input id="encq" placeholder="Traži ribu…" value="${esc(encQ)}" autocomplete="off"></div>
   <div class="encg">${names.map(n=>{const im=C[n]&&C[n].img,L=LIM[n],k=mine.get(n)||0;return `<button class="encc" data-a="enc:${esc(n)}"><span class="encim"${im?` style="background-image:url('${esc(im)}')${C[n].own?';background-size:contain;background-color:#f4f6f8':''}"`:''}>${im?'':'🐟'}</span><span class="encn"><b>${esc(fLbl(n))}</b><i>${esc(ENC[n].lat)}</i>${L&&(L.cm||L.kg)?`<span class="encl">${L.cm?'min '+L.cm+' cm':'min '+L.kg+' kg'}${L.ls?' · lovostaj':''}</span>`:''}${k?`<span class="encm">${k} ${k===1?'tvoj ulov':'tvojih ulova'}</span>`:''}</span></button>`}).join('')||'<div class="lbl">Nema takve ribe u enciklopediji.</div>'}</div>
-  <div class="lbl" style="margin:16px 0 6px">Enciklopedija za sada ima ${Object.keys(ENC).length} vrsta. Slike su vlastite ili s Wikimedia Commonsa, pod slobodnim licencama.</div>
-  <button class="lnk" data-a="enc-src">Izvori slika</button>`}
+  <div class="lbl" style="margin:16px 0 6px">Enciklopedija za sada ima ${Object.keys(ENC).length} vrsta.${Object.values(C).some(x=>!x.own)?' Dio slika je s Wikimedia Commonsa, pod slobodnim licencama.':''}</div>
+  ${Object.values(C).some(x=>!x.own)?'<button class="lnk" data-a="enc-src">Izvori slika</button>':''}`}
 function encBest(n){const L=real().filter(c=>c.species===n);if(!L.length)return null;
   const big=[...L].sort((a,b)=>(b.kg||0)-(a.kg||0)||(b.cm||0)-(a.cm||0))[0],ph=[...L].filter(c=>c.photo).sort((a,b)=>(b.kg||0)-(a.kg||0)||(b.cm||0)-(a.cm||0))[0];
   const last=[...L].sort((a,b)=>(b.ts||0)-(a.ts||0))[0];return {n:L.length,big,ph,last,rel:L.filter(c=>c.released).length}}
@@ -2160,7 +2160,7 @@ function parseShared(t){t=String(t||'');
   const c=parseCoords(t);if(!c)return null;const first=t.split('\n').map(x=>x.trim()).find(x=>x&&!/\d+\.\d{3,}/.test(x)&&!/^https?:/.test(x));
   return{name:(first||'Pozicija').slice(0,80),lat:c.lat,lng:c.lng,type:'',bottom:[],depth:'',access:''}}
 function distM(a,b){const R=6371e3,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r;const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-const APP_V='167';
+const APP_V='168';
 const DUPM=15;let DUPSEL={},DUPF='';
 const dupKey=l=>l.map(x=>x.s.id).sort().join(',');
 function dupGroups(){const P=spots.filter(s=>s.lat!=null),par=P.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
