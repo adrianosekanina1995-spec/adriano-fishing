@@ -63,12 +63,12 @@
   "sci": "Diplodus vulgaris"
  },
  "Šarag": {
-  "img": "img/fish/sarag.jpg",
-  "file": "Sargo_común_(Diplodus_sargus),_Madeira,_Portugal,_2019-05-31,_DD_29.jpg",
-  "author": "Diego Delso",
-  "license": "CC BY-SA 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "src": "https://commons.wikimedia.org/wiki/File:Sargo_com%C3%BAn_(Diplodus_sargus),_Madeira,_Portugal,_2019-05-31,_DD_29.jpg",
+  "img": "img/fish/sarag-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
   "sci": "Diplodus sargus"
  },
  "Ugor": {
