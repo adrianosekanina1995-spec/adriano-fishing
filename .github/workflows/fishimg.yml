@@ -1,0 +1,20 @@
+name: Slike riba (Wikimedia Commons)
+on:
+  workflow_dispatch:
+  push:
+    paths: ['scripts/fishimg.py', 'scripts/fishimg.json', 'scripts/fishimg_override.json', '.github/workflows/fishimg.yml']
+permissions:
+  contents: write
+concurrency: fishimg
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pillow
+      - run: python3 scripts/fishimg.py
+      - run: |
+          git config user.name "fishimg-bot"
+          git config user.email "fishimg-bot@users.noreply.github.com"
+          git add img/fish
+          git diff --cached --quiet || (git commit -m "Slike riba s Wikimedia Commonsa" && git pull --rebase -q && git push)
