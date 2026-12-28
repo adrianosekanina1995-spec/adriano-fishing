@@ -299,7 +299,7 @@ const P=29.530588853, REF=Date.UTC(2000,0,6,18,14);
 const TECH=['Spinning','Ultralight','AJING','Eging','LRF','Surfcasting','Shore jigging','Sabiki','Bolentin','Drugo'];
 const TYPES=['Stijena','Lukobran','Mol','Plaža','Rt','Uvala','Riva'];
 const BOTT=['Kamen','Pijesak','Posidonija','Mulj','Šljunak'];
-const FISH=['Lubin','Orada','Lignja','Sipa','Hobotnica','Škarpina','Ugor','Fratar','Šarag','Pic','Gof','Palamida','Luc','Tuna','Lokarda','Skuša','Ušata','Salpa','Cipal','Zubatac','Kantar','Arbun','Trlja','Iglica','Lica','Murina','Kirnja','Bukva','Knez','Pirka','Vrana','Kavala','Ovčica','Tabinja','Totan','Gavun','Strijelka','Lampuga','Ugotica','Šarun'];
+const FISH=['Lubin','Orada','Lignja','Sipa','Hobotnica','Škarpina','Ugor','Fratar','Šarag','Pic','Gof','Palamida','Luc','Tuna','Lokarda','Skuša','Ušata','Salpa','Cipal','Zubatac','Kantar','Arbun','Trlja','Iglica','Lica','Murina','Kirnja','Bukva','Knez','Pirka','Vrana','Kavala','Ovčica','Tabinja','Totan','Gavun','Strijelka','Lampuga','Ugotica','Šarun','Morski gušter','Kanjac','Kostorog','Kovač'];
 const DUAL={Lubin:'Brancin',Orada:'Komarča',Trlja:'Barbun',Ušata:'Ukljata',Ugor:'Gruj',Tuna:'Tunj',Šarun:'Šnjur'};
 const fLbl=n=>DUAL[n]?n+' / '+DUAL[n]:n;
 const WU={kmh:['km/h',1],kn:['čv',1/1.852],ms:['m/s',1/3.6],bf:['Bf',0]};
@@ -764,6 +764,27 @@ const ENC={
  Murina:{lat:'Muraena helena',id:'Zmijoliko tijelo bez ljusaka i bez prsnih peraja, tamnosmeđe boje s gustim žutim ili bijelim pjegama i šarama. Zato je zovu i žutošarka. Ima jaku čeljust s oštrim zubima. Ugriz je bolan i lako se zagnoji, pa je nikad ne hvataj rukom za glavu.',
   hab:'Pukotine i rupe u kamenju, lukobrani i olupine. Danju viri iz rupe, a noću izlazi u lov.',food:'Grabežljivac: ribe, hobotnice, sipe i rakovi.',
   how:'Noću na dno s komadom ribe, lignje ili sipe, uz kamenje. Treba jak predvez, a najbolje čelični, jer zubima reže najlon. Ribu odmah odvuci od rupe. Pri skidanju s udice koristi kliješta.',when:'Cijele godine, najbolje noću i u toplijem dijelu godine. Sirova krv murine je otrovna, a kuhanjem se otrov razgradi.'},
+ 'Morski gušter':{lat:'Synodus saurus',id:'Izduženo, valjkasto tijelo i glava nalik gušterovoj, s velikim ustima punim oštrih zuba. Po leđima i bokovima ima tamnije poprečne mrlje i svjetlije uzdužne pruge. Između leđne peraje i repa ima malu masnu perajicu.',
+  hab:'Pjeskovito i muljevito dno, od plićaka prema dubljem. Često leži zakopan u pijesak, tako da mu vire samo oči, i čeka plijen.',food:'Grabežljivac iz zasjede: sitna riba i rakovi.',
+  how:'LRF i ultralight sa silikonskim varalicama vođenim uz pjeskovito dno te dno s komadićem ribe ili kozice. Često se uhvati usput, kad se lovi nešto drugo. Pri skidanju s udice pazi na zube.',when:'Cijele godine, danju.'},
+ Kanjac:{lat:'Serranus cabrilla',id:'Manja riba iz porodice kirnji, obično do 25 cm. Svijetlo tijelo s nekoliko tamnih okomitih pruga i dvije narančaste uzdužne pruge, a na glavi su kose narančaste crte. Ima velika usta i bodljikavu leđnu peraju.',
+  hab:'Kamenito dno, rubovi posidonije i školjeraj, od plićaka do većih dubina. Drži se blizu dna i ne odmiče daleko od zaklona.',food:'Grabežljivac: sitna riba, rakovi i glavonošci.',
+  how:'Ultralight i LRF sa silikoncima ili malim jigovima vođenim uz dno, ili dubinski sistem s kozicom, komadom lignje ili ribe. Proždrljiv je i rado napada varalicu, pa se lovi i s brodice na dubljem.',when:'Cijele godine, danju. Najaktivniji je u toplijem dijelu godine.'},
+ Kirnja:{lat:'Epinephelus marginatus',id:'Masivno tijelo, velika glava i debele usne. Tamnosmeđe je boje sa svijetlim nepravilnim mrljama, a trbuh je često žućkast. Rubovi peraja su svijetli. Može narasti preko metra.',
+  hab:'Kamenito dno s rupama i pukotinama, obično dublje. Mlade kirnje znaju se naći i bliže obali. Svaka ima svoju rupu i drži se nje.',food:'Grabežljivac: hobotnice, sipe, ribe i rakovi.',
+  how:'Dubinski sistem ili živi mamac uz kamenito dno. Treba jak pribor, jer se nakon zagriza odmah zavlači u rupu. Raste sporo i ugrožena je, pa je najbolje pustiti je ako nije baš velika.',when:'Lovostaj je od 1.7. do 31.8. Najmanja dopuštena veličina je 45 cm, a dnevno smiješ zadržati samo jednu.'},
+ Knez:{lat:'Coris julis',id:'Vitka, izdužena riba, obično do 20 cm. Odrasli mužjak je šaren: zelenkasta leđa, narančasta cik-cak pruga po boku i crna mrlja iza prsne peraje. Ženke i mladi su smeđkasti sa svijetlim trbuhom. Svi se rađaju kao ženke, a najveći kasnije postaju mužjaci.',
+  hab:'Kamenito dno i rubovi posidonije uz samu obalu, u plićaku. Noću se zakopa u pijesak.',food:'Sitni rakovi, puževi, školjkaši i crvi.',
+  how:'Najčešće se uhvati usput, na plovak ili dno s malom udicom i crvom ili komadićem kozice uz kamenje. Brzo krade mamac. Dobar je za LRF i za djecu, jer stalno grize.',when:'Cijele godine, danju. Najaktivniji je ljeti.'},
+ Kostorog:{lat:'Balistes capriscus',id:'Visoko, bočno spljošteno tijelo, sivosmeđe boje i debele kože. Prva leđna bodlja je jaka i može se uspraviti i zaključati. Ima mala usta s jakim zubima kojima drobi ljušture.',
+  hab:'Kamenito dno, lukobrani, olupine i plutajući predmeti. Češći je u toplijim mjesecima, a posljednjih godina ga je sve više u Jadranu.',food:'Školjke, ježinci, rakovi i puževi.',
+  how:'Dno ili plovak s kozicom, dagnjom ili komadom lignje, uz kamenje. Treba mala i jaka udica, jer grize oprezno i zubima reže najlon. Pazi na zube i bodlju kad ga skidaš s udice.',when:'Najviše od kasnog proljeća do jeseni, danju.'},
+ 'Kovač':{lat:'Zeus faber',id:'Vrlo visoko i tanko tijelo, s velikom crnom mrljom obrubljenom svijetlim prstenom na sredini boka. Leđna peraja ima duge niti. Usta su velika i izvlače se prema naprijed.',
+  hab:'Dublje dno, pjeskovito i muljevito, često uz livade morske trave. Plovi sporo i prikrada se plijenu.',food:'Grabežljivac: sitna riba, lignje i rakovi.',
+  how:'Najčešće se ulovi usput, na dubinski sistem ili živu ili mrtvu sitnu ribu uz dno, s brodice. Ponekad napadne i jig. Na tržnici je jedna od najcjenjenijih riba.',when:'Cijele godine, češće u hladnijem dijelu godine.'},
+ Luc:{lat:'Euthynnus alletteratus',id:'Mala tuna vretenastog tijela. Na stražnjem dijelu leđa ima tamne valovite pruge, a ispod prsne peraje nekoliko tamnih točkica. Trbuh je srebrn i bez pruga.',
+  hab:'Otvoreno more i obalni pojas. Kreće se u jatima koja na površini love sitnu plavu ribu.',food:'Sitna plava riba (srdela, inćun, gavun) i lignje.',
+  how:'Spinning s metalnim varalicama, jerkovima i ribicama bačenima u lom na površini, ili panula s malim varalicama. Plove brzo, pa treba daleko i brzo baciti. Snažno se bori.',when:'Kasno ljeto i jesen, kad jata dođu bliže obali. Najbolje u zoru i sumrak.'},
  Iglica:{lat:'Belone belone',id:'Dugo i tanko tijelo i dug kljun s oštrim zubima. Kosti su zelene, što je normalno i bezopasno.',
   hab:'Jata pri samoj površini, uz obalu i u otvorenom moru.',food:'Sitna riba i rakovi.',
   how:'Plovak s komadićem ribe ili kozice vrlo plitko te sitne varalice vođene brzo pri površini.',when:'Proljeće i jesen.'}};
@@ -2163,7 +2184,7 @@ function parseShared(t){t=String(t||'');
   const c=parseCoords(t);if(!c)return null;const first=t.split('\n').map(x=>x.trim()).find(x=>x&&!/\d+\.\d{3,}/.test(x)&&!/^https?:/.test(x));
   return{name:(first||'Pozicija').slice(0,80),lat:c.lat,lng:c.lng,type:'',bottom:[],depth:'',access:''}}
 function distM(a,b){const R=6371e3,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r;const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-const APP_V='169';
+const APP_V='171';
 const DUPM=15;let DUPSEL={},DUPF='';
 const dupKey=l=>l.map(x=>x.s.id).sort().join(',');
 function dupGroups(){const P=spots.filter(s=>s.lat!=null),par=P.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));

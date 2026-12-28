@@ -187,5 +187,68 @@
   "licenseUrl": "",
   "src": "",
   "sci": "Muraena helena"
+ },
+ "Morski gušter": {
+  "img": "img/fish/morski-guster-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
+  "sci": "Synodus saurus"
+ },
+ "Kanjac": {
+  "img": "img/fish/kanjac-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
+  "sci": "Serranus cabrilla"
+ },
+ "Kirnja": {
+  "img": "img/fish/kirnja-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
+  "sci": "Epinephelus marginatus"
+ },
+ "Knez": {
+  "img": "img/fish/knez-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
+  "sci": "Coris julis"
+ },
+ "Kostorog": {
+  "img": "img/fish/kostorog-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
+  "sci": "Balistes capriscus"
+ },
+ "Kovač": {
+  "img": "img/fish/kovac-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
+  "sci": "Zeus faber"
+ },
+ "Luc": {
+  "img": "img/fish/luc-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
+  "sci": "Euthynnus alletteratus"
  }
 }
