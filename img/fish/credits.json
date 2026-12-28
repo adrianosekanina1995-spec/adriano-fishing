@@ -1,11 +1,11 @@
 {
  "Lubin": {
-  "img": "img/fish/lubin.jpg",
-  "file": "Sealife,_Bray,_Ireland._(6985874908).jpg",
-  "author": "Miguel Mendez from Malahide, Ireland",
-  "license": "CC BY 2.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-  "src": "https://commons.wikimedia.org/wiki/File:Sealife,_Bray,_Ireland._(6985874908).jpg",
+  "img": "img/fish/lubin-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "© Adriano Sekanina",
+  "licenseUrl": "",
+  "src": "",
   "sci": "Dicentrarchus labrax"
  },
  "Orada": {
