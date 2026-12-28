@@ -17,6 +17,7 @@ override = {}
 try: override = json.load(open('scripts/fishimg_override.json', encoding='utf-8'))
 except Exception: pass
 for name, sci in species.items():
+    if credits.get(name, {}).get('own'): print('Vlastita slika, preskačem', name); continue
     try:
         fname = override.get(name)
         if not fname:

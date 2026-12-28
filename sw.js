@@ -1,7 +1,7 @@
 // Aplikacija: mreža prvo, ali najviše 2,5 s; ako mreža kasni (slab signal), odmah spremljena kopija, a nova se tiho sprema za sljedeći put.
 // Biblioteke i fontovi s CDN-a se ne mijenjaju: spremljena kopija prvo.
 // Pločice karte: spremljena odmah, nova se tiho dohvaća u pozadini; ostaju i nakon nove verzije.
-const CACHE = 'af-v148';
+const CACHE = 'af-v149';
 const TILES = 'af-tiles-1';
 const MLC = 'af-ml-1';
 const IMGC = 'af-img-1'; // slike enciklopedije: preuzmu se jednom i ostaju i kad se aplikacija ažurira
@@ -11,7 +11,8 @@ const SHELL = ['./', './index.html', './manifest.json', './icon2-192.png', './lo
 const TILEHOSTS = ['server.arcgisonline.com', 'tile.openstreetmap.org', 'ows.emodnet-bathymetry.eu', 'tiles.openseamap.org'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting())); });
 async function fishPrecache() { try { const c = await caches.open(IMGC); const r = await fetch('./img/fish/credits.json', { cache: 'no-cache' }); if (!r.ok) return; await c.put('./img/fish/credits.json', r.clone());
-  const cr = await r.json(); for (const k in cr) { const u = './' + cr[k].img; if (!(await c.match(u))) { try { const x = await fetch(u); if (x.ok) await c.put(u, x); } catch (e) {} } } } catch (e) {} }
+  const cr = await r.json(), keep = new Set(); for (const k in cr) { const u = './' + cr[k].img; keep.add(new URL(u, self.location).pathname); if (!(await c.match(u))) { try { const x = await fetch(u); if (x.ok) await c.put(u, x); } catch (e) {} } }
+  for (const q of await c.keys()) { const pth = new URL(q.url).pathname; if (pth.endsWith('.jpg') && !keep.has(pth)) await c.delete(q); } } catch (e) {} }
 self.addEventListener('activate', e => { e.waitUntil(fishPrecache()); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== TILES && k !== MLC && k !== IMGC).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 let puts = 0;
