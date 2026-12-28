@@ -18,12 +18,12 @@
   "sci": "Sparus aurata"
  },
  "Lignja": {
-  "img": "img/fish/lignja.jpg",
-  "file": "Loligo_vulgaris.jpg",
-  "author": "Hans Hillewaert",
-  "license": "CC BY-SA 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "src": "https://commons.wikimedia.org/wiki/File:Loligo_vulgaris.jpg",
+  "img": "img/fish/lignja-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
   "sci": "Loligo vulgaris"
  },
  "Sipa": {
