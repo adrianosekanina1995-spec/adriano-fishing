@@ -622,6 +622,16 @@ function listRows(list,act){const cnt={};list.forEach(c=>{const k=gk(c);if(k)cnt
   return list.map(c=>{const k=gk(c);if(!k||cnt[k]<2)return catchRow(c,act);if(done.has(k))return'';done.add(k);
     return groupRow(list.filter(x=>gk(x)===k).sort(gsort),act)}).join('')}
 function grpSum(g){const by={};g.forEach(x=>{const k=x.species||'Nepoznato';by[k]=(by[k]||0)+1});return Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([k,n])=>(n>1?n+'× ':'')+k).join(', ')}
+function grpEdit(gid){const all=catches.filter(x=>gk(x)===gid);if(!all.length)return;const c0=all[0];
+  const spOpts='<option value="">Bez pozicije</option>'+[...spots].sort((a,b)=>a.name.localeCompare(b.name,'hr')).map(s=>`<option value="${esc(s.id)}"${s.id===c0.spotId?' selected':''}>${esc(s.name)}</option>`).join('');
+  openSheet(`<div class="phead"><h2 id="ptitle">Uredi izlazak</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
+  <div class="lbl" style="margin-bottom:12px">Promjena vrijedi za sve ribe u ovom izlasku (${all.length}).</div>
+  <div class="f"><label for="gat">Datum i vrijeme</label><input id="gat" type="datetime-local" value="${esc(c0.at)}"></div>
+  <div class="f"><label for="gsp">Pozicija</label><select id="gsp">${spOpts}</select></div>
+  <div class="err" id="ferr"></div><div class="savebar"><button class="btn pri big" data-a="grp-save:${esc(gid)}">Spremi</button></div><div class="after"></div>`)}
+async function grpSave(gid){const at=$('#gat').value,sp=$('#gsp').value,t=new Date(at).getTime();if(!at||!isFinite(t)){$('#ferr').textContent='Upiši datum i vrijeme.';return}
+  const m=moon(t);for(const x of catches.filter(z=>gk(z)===gid)){const y={...x,at,ts:t,spotId:sp,moonIn:m.inWin,moonIll:m.ill};if(x.at!==at||x.spotId!==sp){delete y.cond;delete y.condH}await put('c',y)}
+  fillConditions();groupSheet(gid);toast('Izlazak je spremljen.',2500)}
 function groupSheet(gid){const all=catches.filter(x=>gk(x)===gid).sort(gsort);if(!all.length)return;
   if(all.length===1){catchForm(all[0]);return}
   const g=all.filter(x=>!x.blank),T=tripInfo(all),c=g[0]||all[0],u=pic(c.photo),rel=g.filter(x=>x.released).length,phs=[...new Set(g.map(x=>x.photo).filter(Boolean))];
@@ -638,7 +648,7 @@ function groupSheet(gid){const all=catches.filter(x=>gk(x)===gid).sort(gsort);if
   <div id="ccharts" style="margin-bottom:14px"></div>
   ${g.length?`<div class="sec" style="margin-top:4px">Ribe</div><div class="list" style="margin-top:0">${g.map(x=>catchRow(x)).join('')}</div>`:''}
   <div class="lbl" style="margin:6px 0 12px">Dodirni ribu da je urediš (vrsta, težina, pušten).${phs.length>1?' Ulovi su spojeni u jedan izlazak; uvjeti i krivulje su za prvi ulov.':''}</div>
-  <div class="after"><div class="acts">${g.length?`<button class="btn" data-a="trip-pick:${esc(c.id)}">Dodaj ili makni ulove iz izlaska</button><button class="btn" data-a="share-catch:${esc(c.id)}">Slika za Instagram</button>`:''}<button class="btn" data-a="trip-del:${esc(gid)}" style="color:#e06464">Obriši cijeli izlazak</button></div></div>`);
+  <div class="after"><div class="acts">${g.length?`<button class="btn" data-a="trip-pick:${esc(c.id)}">Dodaj ili makni ulove iz izlaska</button><button class="btn" data-a="share-catch:${esc(c.id)}">Slika za Instagram</button>`:''}${new Set(all.map(x=>x.at)).size===1?`<button class="btn" data-a="grp-edit:${esc(gid)}">Uredi datum, vrijeme i poziciju</button>`:''}<button class="btn" data-a="trip-del:${esc(gid)}" style="color:#e06464">Obriši cijeli izlazak</button></div></div>`);
   if(c.photo&&!u)getP(c.photo).then(b=>{const im=$('#gimg');if(b&&im)im.src=pic(c.photo)||URL.createObjectURL(b)});
   if(c.ts)catchCharts(c)}
 let TP=null;
@@ -1967,7 +1977,7 @@ function parseShared(t){t=String(t||'');
   const c=parseCoords(t);if(!c)return null;const first=t.split('\n').map(x=>x.trim()).find(x=>x&&!/\d+\.\d{3,}/.test(x)&&!/^https?:/.test(x));
   return{name:(first||'Pozicija').slice(0,80),lat:c.lat,lng:c.lng,type:'',bottom:[],depth:'',access:''}}
 function distM(a,b){const R=6371e3,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r;const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-const APP_V='142';
+const APP_V='143';
 const DUPM=15;let DUPSEL={},DUPF='';
 const dupKey=l=>l.map(x=>x.s.id).sort().join(',');
 function dupGroups(){const P=spots.filter(s=>s.lat!=null),par=P.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
@@ -2253,7 +2263,9 @@ async function saveCatch(id,limOk){
   if(!blank){c.species=canonFish($('#sp').value);rememberFish(c.species);c.kg=num($('#kg').value);c.cm=num($('#cm').value);c.released=isOn('rel');c.photo=pending?.photo||null;
     if(!c.species){$('#ferr').textContent='Upiši vrstu ili uključi "Izlazak bez ulova".';return}
     if(!limOk&&!c.released&&!(id&&old.species===c.species&&old.cm===c.cm&&old.kg===c.kg&&old.released===c.released&&old.at===c.at)){const e=limEval(c.species,c.cm,c.kg,new Date(at));if(e&&(e.small||e.ls)){limAsk(id||'',[e]);return}}}
-  try{await saveSp();await put('c',c);closeSheet();fillConditions()}catch(e){$('#ferr').textContent='Spremanje nije uspjelo. Pokušaj ponovno.'}
+  try{await saveSp();await put('c',c);
+    if(id&&old.group&&(old.at!==c.at||old.spotId!==c.spotId)){let n=0;for(const x of catches.filter(z=>z.group===old.group&&z.id!==c.id)){const y={...x,at:c.at,ts:c.ts,spotId:c.spotId,moonIn:c.moonIn,moonIll:c.moonIll};if(x.at!==c.at||x.spotId!==c.spotId){delete y.cond;delete y.condH}await put('c',y);n++}if(n)setTimeout(()=>toast('Promijenjeno i za ostale ribe s iste fotke ('+n+').',3500),300)}
+    closeSheet();fillConditions()}catch(e){$('#ferr').textContent='Spremanje nije uspjelo. Pokušaj ponovno.'}
 }
 async function saveSpot(id){
   const name=$('#nm').value.trim();if(!name){$('#ferr').textContent='Upiši naziv pozicije.';return}
@@ -2280,6 +2292,8 @@ document.addEventListener('click',async e=>{
     if(!sp||!omap||!omarks[sp.id]){catchForm(c);return}
     document.querySelectorAll('#view .row.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
     window.scrollTo({top:0,behavior:'smooth'});omap.flyTo([sp.lat,sp.lng],Math.max(omap.getZoom(),15),{duration:.8});setTimeout(()=>omarks[sp.id]&&omarks[sp.id].openPopup(),850)}
+  else if(a==='grp-edit')grpEdit(v);
+  else if(a==='grp-save')grpSave(v);
   else if(a==='edit-catch'){const bk=pending&&pending.gview;catchForm(catches.find(c=>c.id===v));if(bk&&pending)pending.back=bk}
   else if(a==='edit-spot')spotForm(spots.find(s=>s.id===v));
   else if(a==='close')closeSheet();
