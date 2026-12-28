@@ -1465,13 +1465,13 @@ function catchForm(c){
     <div class="two"><div class="f"><label for="kg">Težina (kg)</label><input id="kg" inputmode="decimal" value="${esc(fmtN(c.kg))}"></div>
     <div class="f"><label for="cm">Duljina (cm)</label><input id="cm" inputmode="numeric" value="${esc(c.cm)}"></div></div><div id="limw"></div></div>
   </div>
+  <div class="f"><label for="at">Datum i vrijeme<span id="atl">${c.blank?' (početak)':''}</span></label><input id="at" type="datetime-local" value="${esc(c.at)}"><small id="mn"></small><small id="exm" class="coords"></small></div>
   <div class="f"><label for="spot">Pozicija</label><select id="spot">${spOpts}</select><small id="spoth">${spots.length?'':'Nemaš spremljenih pozicija. Odaberi „+ Nova pozicija”.'}</small>
     <div id="newsp" class="hide"><input id="nsn" placeholder="Naziv nove pozicije, npr. Lungomare" autocomplete="off"><div id="nmap" class="nmap"></div>
     <div class="nsbar"><small id="nsm">Povuci pin ili dodirni kartu ako lokacija nije točna.</small><button type="button" class="btn sm" data-a="ns-gps">GPS</button></div><div id="nsw"></div></div></div>
   <div class="f"><span class="l">Tehnika</span>${chips('tech',TECH,c.tech,false)}</div>
   <div class="f"><label for="bait">Mamac / varalica</label><input id="bait" value="${esc(c.bait)}" placeholder="npr. wobler 12 cm, srebrni" list="baitlist" autocomplete="off"><datalist id="baitlist">${baits().map(b=>`<option value="${esc(b)}">`).join('')}</datalist>${baitChips(c.bait)}</div>
   ${c.id?`<div class="card" style="margin-bottom:10px"><div class="lbl" style="margin-bottom:4px">Uvjeti u trenutku ulova</div><div style="font-size:14px">${esc(condTxt(c,true))}</div></div><div id="ccharts" style="margin-bottom:14px"></div>`:''}
-  <div class="f"><label for="at">Datum i vrijeme<span id="atl">${c.blank?' (početak)':''}</span></label><input id="at" type="datetime-local" value="${esc(c.at)}"><small id="mn"></small><small id="exm" class="coords"></small></div>
   <div id="blankpart" class="${c.blank?'':'hide'}">
     <div class="f"><label for="endt">Do kada si bio</label><input id="endt" type="time" value="${c.end?hm(c.end):''}"><small id="endh">Ako je kraj iza ponoći (npr. 01:00), aplikacija zna da je sutradan.</small></div>
     <div class="f"><span class="l">Koju ribu si ciljao</span>${chips('tgt',['Bilo što',...[...new Set([...(c.target?[c.target]:[]),...fishOrder().slice(0,9)])]],c.target||'Bilo što',false)}</div>
@@ -1977,7 +1977,7 @@ function parseShared(t){t=String(t||'');
   const c=parseCoords(t);if(!c)return null;const first=t.split('\n').map(x=>x.trim()).find(x=>x&&!/\d+\.\d{3,}/.test(x)&&!/^https?:/.test(x));
   return{name:(first||'Pozicija').slice(0,80),lat:c.lat,lng:c.lng,type:'',bottom:[],depth:'',access:''}}
 function distM(a,b){const R=6371e3,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r;const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-const APP_V='143';
+const APP_V='144';
 const DUPM=15;let DUPSEL={},DUPF='';
 const dupKey=l=>l.map(x=>x.s.id).sort().join(',');
 function dupGroups(){const P=spots.filter(s=>s.lat!=null),par=P.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
@@ -2172,12 +2172,15 @@ function closeNewSpot(){const b=$('#newsp');if(b)b.classList.add('hide');const w
 function applyExif(x){
   const msg=$('#exm');if(!msg)return;
   if(!x||!x.at){msg.classList.remove('coords');msg.textContent='Fotka nema zapisano vrijeme, provjeri datum ručno.';return}
-  msg.classList.add('coords');$('#at').value=x.at;moonNote();
+  msg.classList.add('coords');
+  // Kod uređivanja postojećeg ulova ne diraj spremljeno vrijeme ni poziciju (fotka je možda naknadno uređena)
+  if(pending&&pending.edit){if(x.at!==$('#at').value){pending.exAt=x.at;msg.innerHTML='Fotka ima drugo vrijeme: '+esc(fmtDate(x.at))+' <button type="button" class="btn sm" data-a="exif-use">Koristi to vrijeme</button>'}else msg.textContent='';return}
+  const prev=$('#at').value;if(pending)pending.exPrev=prev;$('#at').value=x.at;moonNote();if(typeof limUpd==='function')limUpd();
   let t='Vrijeme preuzeto iz fotke: '+fmtDate(x.at);
   if(x.lat!=null){let best=null,bd=400;spots.forEach(s=>{if(s.lat==null)return;const d=dist(x.lat,x.lng,s.lat,s.lng);if(d<bd){bd=d;best=s}});
     if(best){$('#spot').value=best.id;closeNewSpot();const h=$('#spoth');if(h)h.textContent='Pozicija prema lokaciji fotke ('+Math.round(bd)+' m).';t+=' · pozicija: '+best.name}
     else if(!$('#spot').value||$('#spot').value==='__new'){openNewSpot({lat:x.lat,lng:x.lng},'foto');const h=$('#spoth');if(h)h.textContent='Fotka je s mjesta gdje nemaš poziciju. Upiši naziv i spremit će se nova.';t+=' · nova pozicija iz fotke'}}
-  msg.textContent=t;
+  msg.innerHTML=esc(t)+'. Ako je fotka naknadno uređena, vrijeme može biti krivo. <button type="button" class="btn sm" data-a="exif-undo">Vrati '+esc(fmtDate(prev))+'</button>';
 }
 
 function jpegSize(b){try{if(b.getUint16(0)!==0xFFD8)return null;let p=2,o=1;
@@ -2292,6 +2295,8 @@ document.addEventListener('click',async e=>{
     if(!sp||!omap||!omarks[sp.id]){catchForm(c);return}
     document.querySelectorAll('#view .row.sel').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
     window.scrollTo({top:0,behavior:'smooth'});omap.flyTo([sp.lat,sp.lng],Math.max(omap.getZoom(),15),{duration:.8});setTimeout(()=>omarks[sp.id]&&omarks[sp.id].openPopup(),850)}
+  else if(a==='exif-use'){if(pending&&pending.exAt){$('#at').value=pending.exAt;moonNote();limUpd();$('#exm').textContent='Vrijeme s fotke: '+fmtDate(pending.exAt)}}
+  else if(a==='exif-undo'){if(pending&&pending.exPrev){$('#at').value=pending.exPrev;moonNote();limUpd();$('#exm').textContent='Vrijeme vraćeno. Možeš ga promijeniti i ručno.'}}
   else if(a==='grp-edit')grpEdit(v);
   else if(a==='grp-save')grpSave(v);
   else if(a==='edit-catch'){const bk=pending&&pending.gview;catchForm(catches.find(c=>c.id===v));if(bk&&pending)pending.back=bk}
