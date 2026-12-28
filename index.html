@@ -197,6 +197,11 @@ nav .add{width:58px;height:58px;border-radius:29px;background:var(--ac);color:#0
 .pcount.pc-f{border-color:#2FB67F}.plock{position:absolute;left:-4px;top:-3px;width:16px;height:16px;border-radius:8px;background:#0B1620;color:#fff;display:flex;align-items:center;justify-content:center}
 .mpop .pst-f{color:#2fb67f;font-weight:600}.mpop .pst-b{color:#4F7FA3;font-weight:600}.mpop .pst-n{color:var(--mu)}
 .pcount{position:absolute;top:-4px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#0B1620;color:#fff;font:700 11px Inter,sans-serif;display:flex;align-items:center;justify-content:center;padding:0 4px;border:1.5px solid var(--ac)}
+.pmb.exp{color:#E5534B;border-color:#E5534B}
+.pmc{border-radius:20px;padding:18px;background:linear-gradient(135deg,#0E5A7A,#0A3550);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.25)}.pmc.exp{background:linear-gradient(135deg,#7A2A28,#4A1716)}
+.pmc .pmt1{font-size:13px;opacity:.85}.pmc .pmno{font:700 30px/1.15 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;margin:10px 0 4px;word-break:break-all}.pmc .pmnm{font-size:16px;opacity:.95}
+.pmc .pmv{margin-top:12px;font-weight:700;font-size:16px}.pmc .lim .pill{background:rgba(255,255,255,.16);color:#fff}
+.pmimg{margin-top:14px}.pmimg img{width:100%;border-radius:14px;display:block;background:#fff}.pmwarn{margin:6px 0 2px;color:#E5534B;font-weight:600;font-size:14px}
 .lim{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.lim .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:var(--sf2);color:var(--ink);font-weight:600;font-size:12.5px}.lim .pill.ls{background:rgba(229,83,75,.16);color:#E5534B}
 .f.warn input{border-color:#E8A33D!important;box-shadow:0 0 0 3px rgba(232,163,61,.18)}
 .limw{margin:8px 0 14px;padding:10px 12px;border-radius:12px;background:rgba(232,163,61,.14);border:1px solid rgba(232,163,61,.5);font-size:13.5px;line-height:1.45;color:var(--ink)}.limw b{color:#E8A33D}
@@ -450,11 +455,12 @@ async function gSync(){if(!gOn()||!ready)return;if(G.busy){G.again=true;return}i
     {const live=new Set(catches.map(c=>c.photo).filter(Boolean));for(const id of oldPh)if(!live.has(id)){await tx('p','readwrite',o=>o.delete(id)).catch(()=>{});await tx('p','readwrite',o=>o.delete(id+'_t')).catch(()=>{})}}
     if(ch){OUTC=null;render()}
     const rs=new Map([...(R.c||[]).map(x=>['c'+x.id,sig(x)]),...(R.s||[]).map(x=>['s'+x.id,sig(x)])]);
-    const need=!df||rs.size!==C.length+S.length||C.some(x=>rs.get('c'+x.id)!==sig(x))||S.some(x=>rs.get('s'+x.id)!==sig(x))||sig(Object.keys(T).sort())!==sig(Object.keys(R.t||{}).sort());
-    if(need)await gUpload('af-data.json',new Blob([sig({app:'adriano-fishing',v:1,at:Date.now(),c:C,s:S,t:T})],{type:'application/json'}),df&&df.id);
+    const Lp=pmRaw(),Rp=R.pm||null;let P=Lp;if(Rp&&(!Lp||(Rp.u||0)>(Lp.u||0)))P=Rp;if(P&&sig(P)!==sig(Lp)){try{localStorage.setItem('af_permit',JSON.stringify(P))}catch(e){}render()}
+    const need=sig(P||null)!==sig(Rp||null)||!df||rs.size!==C.length+S.length||C.some(x=>rs.get('c'+x.id)!==sig(x))||S.some(x=>rs.get('s'+x.id)!==sig(x))||sig(Object.keys(T).sort())!==sig(Object.keys(R.t||{}).sort());
+    if(need)await gUpload('af-data.json',new Blob([sig({app:'adriano-fishing',v:1,at:Date.now(),c:C,s:S,t:T,pm:P||null})],{type:'application/json'}),df&&df.id);
     // fotke: prvo podaci, pa fotke (drugi uređaj tako ne obriše tuđu novu fotku)
     const have=new Map(files.filter(f=>f.name.startsWith('ph_')).map(f=>[f.name.slice(3),f]));
-    const refs=new Set(C.map(c=>c.photo).filter(Boolean)),up=[],down=[];
+    const refs=new Set(C.map(c=>c.photo).filter(Boolean)),up=[],down=[];if(P&&!P.del&&P.img)refs.add(P.img);
     for(const id of refs){const b=await getP(id);if(b&&!have.has(id))up.push(id);else if(!b&&have.has(id))down.push(id)}
     for(let i=0;i<down.length;i++){gState('sync','Preuzimam fotke '+(i+1)+'/'+down.length);const id=down[i];
       const b=await (await gF(DAPI+'/'+have.get(id).id+'?alt=media')).blob();await tx('p','readwrite',o=>o.put(new Blob([b],{type:'image/jpeg'}),id));delete purl[id];delete turl[id]}
@@ -476,7 +482,7 @@ function gFirstSheet(k){openSheet(`<div class="phead"><h2 id="ptitle">Na Driveu 
   <div class="lbl" style="margin-top:10px">Ako zatvoriš bez odabira, ništa se ne usklađuje dok ne odabereš.</div>`)}
 async function wipeDev(){
   for(const st of ['c','s','p'])await tx(st,'readwrite',o=>o.clear());
-  ['af_tomb','af_gsync','af_sess'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+  ['af_tomb','af_gsync','af_sess','af_permit'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
   catches=[];spots=[];SESS=null;OUTC=null;for(const k in purl)delete purl[k];for(const k in turl)delete turl[k];
   closeSheet();render();gKick();toast(gOn()?'Obrisano s ovog uređaja. Kod sljedećeg usklađivanja vratit će se podaci s Drivea.':'Svi podaci s ovog uređaja su obrisani.',6000)}
 async function wipeCloud(){toast('Brišem podatke s Google Drivea…',20000);
@@ -548,7 +554,7 @@ function render0(){
   $('#title').textContent=titles[tab];
   $('#logo').classList.toggle('hide',tab!=='log');$('#brand').classList.toggle('hide',tab==='log');
   for(const k of ['log','ulovi','map','wx'])$('#t-'+k).classList.toggle('on',tab===k);
-  $('#hdr').innerHTML='<div style="display:flex;gap:8px;align-items:center">'+((tab==='log'||tab==='wx')?locBtn():'')+(gOn()?'<button class="gear gcl '+gCls()+'" data-a="g-sync" aria-label="'+gTitle()+'">'+CLOUD+'</button>':'')+'<button class="gear" data-a="settings" aria-label="Postavke"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>';
+  $('#hdr').innerHTML='<div style="display:flex;gap:8px;align-items:center">'+((tab==='log'||tab==='wx')?locBtn():'')+pmBtn()+(gOn()?'<button class="gear gcl '+gCls()+'" data-a="g-sync" aria-label="'+gTitle()+'">'+CLOUD+'</button>':'')+'<button class="gear" data-a="settings" aria-label="Postavke"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>';
   if(omap){omap.remove();omap=null}
   if(bmap){bmapView={c:bmap.getCenter(),z:bmap.getZoom()};bmap.remove();bmap=null;coneMk=null;meMark=null}
   $('#view').innerHTML=tab==='wx'?wxView():tab==='log'?logView():tab==='ulovi'?uloviView():tab==='map'?'<div id="bigmap" class="bigmap"></div><div class="mapbtns"><button class="btn" data-a="bgps">Moja lokacija</button><button class="btn" data-a="new-spot">+ Pozicija</button><button class="btn" data-a="imp-spots">Uvezi</button><input type="file" id="impS" class="hide">'+(()=>{const n=dupGroups().length;return n?'<button class="btn dupb" data-a="dup-open">'+n+(n===1?' duplikat':' duplikata')+' · Spoji</button>':''})()+'</div><button class="btn mapstyle" data-a="map-style" aria-label="Stil karte"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="m2 13 10 5 10-5"/></svg></button><div id="stylepick" class="stylepick chips hide"></div><div id="ctape" class="ctape hide"></div><button id="cbtn" class="btn cbtn hide" data-a="comp-ask">Uključi kompas</button>':statsView();
@@ -563,7 +569,7 @@ function render0(){
 
 function logView(){
   const r=real(), rel=r.filter(c=>c.released).length;
-  let h=(SESS?sessCard():'')+pmtCard()+`<div class="card ev" id="today">${evHead()}<div class="evtide"><div class="lbl" style="padding:20px 18px">Učitavam plimu, vjetar i more…</div></div></div><div id="tiplog"></div>`;
+  let h=(SESS?sessCard():'')+pmtCard()+pmExpCard()+`<div class="card ev" id="today">${evHead()}<div class="evtide"><div class="lbl" style="padding:20px 18px">Učitavam plimu, vjetar i more…</div></div></div><div id="tiplog"></div>`;
   if(r.length)h+=`<div class="srow"><span><b>${r.length}</b>${r.length%10===1&&r.length%100!==11?'ulov':'ulova'}</span><span><b>${new Set(r.map(c=>c.spotId).filter(Boolean)).size}</b>${(n=>n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'pozicije':'pozicija')(new Set(r.map(c=>c.spotId).filter(Boolean)).size)}</span><span><b>${Math.round(rel/r.length*100)} %</b>pušteno</span></div>`;
   if(!SESS)h+=sessCard();
   {let lb=0,sn=0;try{lb=+localStorage.getItem('af_lastbk')||0;sn=+localStorage.getItem('af_bksnooze')||0}catch(e){}
@@ -1296,16 +1302,80 @@ const durTxt=ms=>{const m=Math.max(0,Math.round(ms/6e4)),h=Math.floor(m/60);retu
 // Podsjetnik za godišnju ribolovnu dozvolu: 15.12.–15.1.
 function pmtInfo(d=new Date()){const m=d.getMonth(),dd=d.getDate();
   if(m===11&&dd>=15)return {y:d.getFullYear()+1,after:false};if(m===0&&dd<=15)return {y:d.getFullYear(),after:true};return null}
+// ===== Moja dozvola =====
+const PMK=[['1d','1 dan',24],['3d','3 dana',72],['7d','7 dana',168],['god','Godišnja',0],['ost','Drugo',0]];
+const PMX=['Umjetna rasvjeta','Osti','Parangal i vrše','Velika riba'];
+function pmRaw(){try{return JSON.parse(localStorage.getItem('af_permit')||'null')}catch(e){return null}}
+function pmGet(){const p=pmRaw();return p&&!p.del?p:null}
+function pmSet(p){p.u=Date.now();try{localStorage.setItem('af_permit',JSON.stringify(p))}catch(e){}gKick();render()}
+const pmTo=p=>p&&p.to?new Date(p.to):null,pmFrom=p=>p&&p.from?new Date(p.from):null;
+function pmState(p,at){p=p||pmGet();if(!p||!p.to)return null;const t=(at||new Date()).getTime(),to=pmTo(p).getTime(),fr=pmFrom(p);
+  if(fr&&t<fr.getTime())return 'soon';return t<=to?'ok':'exp'}
+const pmDate=s=>{const d=new Date(s);return isNaN(d)?'':d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear()+'.'};
+const PMIC='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2"/><path d="M5.8 16c.6-1.4 1.6-2 2.7-2s2.1.6 2.7 2M14 10h4M14 13.5h3"/></svg>';
+function pmBtn(){const p=pmGet();if(!p)return '';const st=pmState(p);return `<button class="gear pmb${st==='exp'?' exp':''}" data-a="pm-show" aria-label="Moja dozvola${st==='exp'?' (istekla)':''}">${PMIC}</button>`}
+let pmURL=null;
+async function pmFile(p){if(!p||!p.img)return null;const b=await getP(p.img);return b?new Blob([b],{type:p.imgType||b.type||'image/jpeg'}):null}
+async function pmShow(){const p=pmGet();if(!p){pmEdit();return}const st=pmState(p),k=(PMK.find(x=>x[0]===p.kind)||[0,''])[1];
+  openSheet(`<div class="phead"><h2 id="ptitle">Moja dozvola</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
+  <div class="pmc ${st||''}"><div class="pmt1">${esc(p.cat||'Rekreacijska')} dozvola za ribolov na moru${k?' · '+esc(k):''}</div>
+    <div class="pmno">${esc(p.no||'—')}</div>${p.name?`<div class="pmnm">${esc(p.name)}</div>`:''}
+    <div class="pmv">${st==='ok'?'✓ Vrijedi do '+esc(pmDate(p.to)):st==='exp'?'Istekla '+esc(pmDate(p.to)):st==='soon'?'Vrijedi od '+esc(pmDate(p.from)):'Upiši do kada vrijedi'}</div>
+    ${p.x&&p.x.length?`<div class="lim">${p.x.map(x=>`<span class="pill">${esc(x)}</span>`).join('')}</div>`:''}</div>
+  <div id="pmimg" class="pmimg"></div>
+  ${p.note?`<div class="card" style="margin-top:12px"><div class="lbl" style="margin-bottom:4px">Ostali dokumenti</div><div style="white-space:pre-wrap;font-size:15px">${esc(p.note)}</div></div>`:''}
+  <div class="acts" style="margin-top:14px"><button class="btn" data-a="pm-edit">Uredi</button></div><div class="after"></div>`);
+  const f=await pmFile(p),el=$('#pmimg');if(!f||!el)return;if(pmURL)URL.revokeObjectURL(pmURL);pmURL=URL.createObjectURL(f);
+  el.innerHTML=f.type==='application/pdf'?`<a class="btn big" href="${pmURL}" target="_blank" rel="noopener">Otvori dozvolu (PDF)</a>`:`<img src="${pmURL}" alt="Slika dozvole">`}
+function pmEdit(){const p=pmGet()||{cat:'Rekreacijska',kind:'god',x:[]};PMT={...p};
+  openSheet(`<div class="phead"><h2 id="ptitle">${pmGet()?'Uredi dozvolu':'Upiši dozvolu'}</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
+  <div class="lbl" style="margin-bottom:12px">Sprema se na mobitelu (i na tvoj Google Drive ako si prijavljen), pa je imaš i bez interneta.</div>
+  <div class="f"><span class="l">Vrsta</span><div class="chips">${['Rekreacijska','Sportska'].map(x=>`<button type="button" class="chip${(p.cat||'Rekreacijska')===x?' on':''}" data-a="pm-cat:${x}">${x}</button>`).join('')}</div></div>
+  <div class="f"><span class="l">Trajanje</span><div class="chips">${PMK.map(([k,l])=>`<button type="button" class="chip${p.kind===k?' on':''}" data-a="pm-kind:${k}">${l}</button>`).join('')}</div></div>
+  <div class="f"><label for="pmno">Broj dozvole</label><input id="pmno" value="${esc(p.no||'')}" autocomplete="off" placeholder="npr. 2027-123456"></div>
+  <div class="f"><label for="pmnm">Ime na dozvoli (neobavezno)</label><input id="pmnm" value="${esc(p.name||'')}" autocomplete="off"></div>
+  <div class="two"><div class="f"><label for="pmfr">Vrijedi od</label><input id="pmfr" type="datetime-local" value="${esc(p.from||'')}"></div>
+  <div class="f"><label for="pmto">Vrijedi do</label><input id="pmto" type="datetime-local" value="${esc(p.to||'')}"></div></div>
+  <small class="lbl" id="pmh" style="display:block;margin:-6px 0 12px">Kad upišeš "Vrijedi od", aplikacija sama izračuna kraj prema trajanju.</small>
+  <div class="f"><span class="l">Posebne dozvole</span><div class="chips">${PMX.map(x=>`<button type="button" class="chip${(p.x||[]).includes(x)?' on':''}" data-a="pm-x:${esc(x)}">${esc(x)}</button>`).join('')}</div></div>
+  <div class="f"><span class="l">Slika ili PDF dozvole</span><div id="pmfh" class="lbl" style="margin-bottom:8px">${p.img?'Spremljeno. Odaberi novu ako je želiš zamijeniti.':'Fotka dozvole, snimka zaslona s QR kodom ili PDF.'}</div><input type="file" accept="image/*,application/pdf" id="pmfile" class="vhid"><label class="btn" for="pmfile">${p.img?'Zamijeni datoteku':'Dodaj datoteku'}</label></div>
+  <div class="f"><label for="pmnt">Ostali dokumenti (neobavezno)</label><textarea id="pmnt" placeholder="npr. registracija broda, osiguranje, broj člana ŠRD-a">${esc(p.note||'')}</textarea></div>
+  <div class="err" id="ferr"></div><div class="savebar"><button class="btn pri big" data-a="pm-save">Spremi dozvolu</button></div>
+  <div class="after">${pmGet()?`<div class="acts"><button class="btn" data-a="pm-del" style="color:#e06464">Obriši dozvolu</button></div>`:''}</div>`)}
+let PMT=null;
+function pmAuto(){const fr=$('#pmfr')&&$('#pmfr').value;if(!fr||!PMT)return;const d=new Date(fr);if(isNaN(d))return;const k=PMK.find(x=>x[0]===PMT.kind);let to=null;
+  if(k&&k[2])to=new Date(d.getTime()+k[2]*36e5);else if(PMT.kind==='god')to=new Date(d.getFullYear(),11,31,23,59);
+  if(to){const pd=n=>String(n).padStart(2,'0');$('#pmto').value=to.getFullYear()+'-'+pd(to.getMonth()+1)+'-'+pd(to.getDate())+'T'+pd(to.getHours())+':'+pd(to.getMinutes())}}
+async function pmPickFile(f){if(!f||!PMT)return;const h=$('#pmfh');try{let blob,type;
+    if(f.type==='application/pdf'){if(f.size>10*1048576){h.textContent='PDF je prevelik (najviše 10 MB).';return}blob=f;type='application/pdf'}
+    else{const img=await decodeSmall(f,2200),W=img.naturalWidth||img.width,H=img.naturalHeight||img.height,k=Math.min(1,2200/Math.max(W,H)),cv=document.createElement('canvas');
+      cv.width=Math.round(W*k);cv.height=Math.round(H*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.9));type='image/jpeg'}
+    const id='pm'+newId();await tx('p','readwrite',o=>o.put(blob,id));PMT.newImg=id;PMT.newType=type;h.textContent='Dodano: '+(type==='application/pdf'?'PDF':'slika')+'. Spremi dozvolu.'}
+  catch(e){h.textContent='Datoteka se nije učitala. Pokušaj s drugom.'}}
+function pmSave(){if(!PMT)return;const no=$('#pmno').value.trim(),to=$('#pmto').value,fr=$('#pmfr').value;
+  if(!no&&!PMT.newImg&&!PMT.img){$('#ferr').textContent='Upiši broj dozvole ili dodaj sliku.';return}
+  if(fr&&to&&new Date(to)<new Date(fr)){$('#ferr').textContent='"Vrijedi do" je prije "Vrijedi od".';return}
+  const old=pmGet(),p={cat:PMT.cat||'Rekreacijska',kind:PMT.kind,no,name:$('#pmnm').value.trim(),from:fr,to,x:PMT.x||[],note:$('#pmnt').value.trim(),img:PMT.newImg||PMT.img||'',imgType:PMT.newImg?PMT.newType:PMT.imgType||''};
+  if(old&&old.img&&PMT.newImg&&old.img!==PMT.newImg)tx('p','readwrite',o=>o.delete(old.img)).catch(()=>{});
+  pmSet(p);PMT=null;pmShow();toast('Dozvola je spremljena.',2500)}
+function pmExpCard(){const p=pmGet();if(!p||!p.to||pmtCard())return '';const to=pmTo(p),now=Date.now(),left=to-now,key='af_pmx_'+p.to;
+  if(localStorage.getItem(key))return '';let t,d;
+  if(left>0&&left<=3*864e5){const dd=Math.floor(left/864e5);t=left<864e5?'Dozvola ističe danas u '+hm(to.getTime()):dd===1?'Dozvola ističe sutra':'Dozvola ističe za '+dd+' dana';d='Vrijedi do '+pmDate(p.to)+'. Na vrijeme kupi novu.'}
+  else if(left<=0&&-left<=7*864e5){t='Dozvola je istekla';d='Istekla je '+pmDate(p.to)+'. Bez važeće dozvole ribolov je kažnjiv.'}
+  else return '';
+  return `<div class="pmt" id="pmx"><div class="h"><span class="ic">${PMIC}</span>${t}</div><p>${d}</p><div class="acts"><button class="btn pri" data-a="pm-edit">Upiši novu dozvolu</button><button class="btn" data-a="pm-x-hide:${esc(p.to)}">Zatvori</button></div></div>`}
 function pmtCard(){const i=pmtInfo();if(!i)return '';
   if(localStorage.getItem('af_pmt_'+i.y)==='1'||localStorage.getItem('af_pmt_snz')===new Date().toDateString())return '';
+  {const pm=pmGet();if(pm&&pm.to&&pmTo(pm)>=new Date(i.y,0,1,12))return ''}
   const t=i.after?`Imaš li dozvolu za ${i.y}.?`:`Ribolovna dozvola za ${i.y}.`;
   const p=i.after?`Godišnja dozvola za ${i.y-1}. istekla je 31.12. Bez važeće dozvole ribolov je kažnjiv.`:`Tvoja godišnja dozvola za ${i.y-1}. ističe 31.12. u ponoć. Kupi novu prije Nove godine, jer vrijedi tek od idućeg dana nakon kupnje.`;
-  return `<div class="pmt" id="pmt"><div class="h"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>${t}</div><p>${p}</p><div class="acts"><button class="btn pri" data-a="pmt:have:${i.y}">Već imam</button><button class="btn" data-a="pmt:snz">Podsjeti me sutra</button></div></div>`}
+  return `<div class="pmt" id="pmt"><div class="h"><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>${t}</div><p>${p}</p><div class="acts"><button class="btn pri" data-a="pm-edit">Upiši dozvolu</button><button class="btn" data-a="pmt:have:${i.y}">Već imam</button><button class="btn" data-a="pmt:snz">Podsjeti me sutra</button></div></div>`}
 function sessCard(){if(!SESS)return `<button class="btn big pri sstart" data-a="sess-pick:start"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Krećem na ribe</button>
   <button class="lnk qbl" data-a="quick-blank">Bio sam, bez ulova (upiši naknadno)</button>`;
   const z=sessSeg(),prev=SESS.segs.slice(0,-1).map(x=>spotName(x.spotId)||'Bez pozicije'),n=catches.filter(c=>c.trip===SESS.id&&!c.blank).length;
   return `<div class="card sess"><div class="sesst"><span class="sdot"></span><b>Na ribama · <span id="sdur">${durTxt(Date.now()-SESS.start)}</span></b>${n?`<span class="tag g">${n} ${n===1?'ulov':'ulova'}</span>`:''}</div>
   <div class="lbl">${esc(spotName(z.spotId)||'Bez pozicije')} (od ${hm(z.start)})${prev.length?' · prije: '+esc(prev.join(', ')):''}${SESS.target?' · ciljaš: '+esc(fLbl(SESS.target)):''}</div>
+  ${pmState()==='exp'?`<div class="pmwarn">⚠️ Dozvola ti je istekla ${esc(pmDate(pmGet().to))}</div>`:''}
   <div class="sessb"><button class="btn pri" data-a="new-catch">+ Ulov</button><button class="btn" data-a="sess-pick:move">Mijenjam poziciju</button><button class="btn" data-a="sess-end">Gotovo</button></div></div>`}
 function sessBar(){let b=$('#sessbar');if(!SESS||tab==='log'){if(b)b.remove();return}
   if(!b){b=document.createElement('button');b.id='sessbar';b.dataset.a='tab:log';document.body.append(b)}
@@ -1404,6 +1474,7 @@ function settingsSheet(){if(GCID)gsiLoad().catch(()=>{});
   const inst=isStandalone()?'<div class="card"><div class="lbl">Aplikacija je već dodana na zaslon.</div></div>':`<button class="btn big pri" data-a="install">Dodaj app na zaslon</button><div class="lbl" style="margin-top:8px">Otvara se preko ikone, preko cijelog zaslona i radi i bez interneta.</div>`;
   openSheet(`<div class="phead"><h2 id="ptitle">Postavke</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
   <div class="sec" style="margin-top:0">Aplikacija na zaslonu</div>${inst}
+  <div class="sec">Moja dozvola</div><div class="card"><div class="top"><span>${(()=>{const p=pmGet();if(!p)return 'Nije upisana';const st=pmState(p);return esc(p.no||'Dozvola')+(st==='ok'?' · vrijedi do '+esc(pmDate(p.to)):st==='exp'?' · istekla':'')})()}</span><button class="btn" data-a="${pmGet()?'pm-show':'pm-edit'}">${pmGet()?'Otvori':'Upiši'}</button></div><div class="lbl" style="margin-top:6px">Broj, rok i slika ili PDF dozvole uvijek pri ruci, i bez interneta. Ikona se pojavi gore pokraj postavki.</div></div>
   ${GCID?`<div class="sec">Google račun i usklađivanje</div><div class="card" id="gbox">${gBox()}</div>`:''}
   <div class="sec">Uvoz pozicija</div><div class="card"><div class="lbl" style="margin-bottom:10px">Iz Fishing Pointsa ili druge aplikacije izvezi pozicije kao GPX, KML ili KMZ datoteku, pa je ovdje odaberi.</div><button class="btn" data-a="imp-spots">Odaberi datoteku</button><input type="file" id="impS" class="hide"></div>
   <div class="sec">Duplikati pozicija</div><div class="card"><div class="top"><span>${(()=>{const n=dupGroups().length;return n?n+(n===1?' mjesto ima':' mjesta imaju')+' više pozicija':'Nema duplikata'})()}</span><button class="btn" data-a="dup-open">Provjeri</button></div><div class="lbl" style="margin-top:6px">Pozicije na ${DUPM} m ili bliže spajaju se u jednu, bez gubitka ulova.</div></div>
@@ -1977,7 +2048,7 @@ function parseShared(t){t=String(t||'');
   const c=parseCoords(t);if(!c)return null;const first=t.split('\n').map(x=>x.trim()).find(x=>x&&!/\d+\.\d{3,}/.test(x)&&!/^https?:/.test(x));
   return{name:(first||'Pozicija').slice(0,80),lat:c.lat,lng:c.lng,type:'',bottom:[],depth:'',access:''}}
 function distM(a,b){const R=6371e3,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r;const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-const APP_V='144';
+const APP_V='145';
 const DUPM=15;let DUPSEL={},DUPF='';
 const dupKey=l=>l.map(x=>x.s.id).sort().join(',');
 function dupGroups(){const P=spots.filter(s=>s.lat!=null),par=P.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
@@ -2297,6 +2368,14 @@ document.addEventListener('click',async e=>{
     window.scrollTo({top:0,behavior:'smooth'});omap.flyTo([sp.lat,sp.lng],Math.max(omap.getZoom(),15),{duration:.8});setTimeout(()=>omarks[sp.id]&&omarks[sp.id].openPopup(),850)}
   else if(a==='exif-use'){if(pending&&pending.exAt){$('#at').value=pending.exAt;moonNote();limUpd();$('#exm').textContent='Vrijeme s fotke: '+fmtDate(pending.exAt)}}
   else if(a==='exif-undo'){if(pending&&pending.exPrev){$('#at').value=pending.exPrev;moonNote();limUpd();$('#exm').textContent='Vrijeme vraćeno. Možeš ga promijeniti i ručno.'}}
+  else if(a==='pm-show')pmShow();
+  else if(a==='pm-edit')pmEdit();
+  else if(a==='pm-save')pmSave();
+  else if(a==='pm-cat'){if(PMT){PMT.cat=v;document.querySelectorAll('[data-a^="pm-cat:"]').forEach(x=>x.classList.toggle('on',x.dataset.a==='pm-cat:'+v))}}
+  else if(a==='pm-kind'){if(PMT){PMT.kind=v;document.querySelectorAll('[data-a^="pm-kind:"]').forEach(x=>x.classList.toggle('on',x.dataset.a==='pm-kind:'+v));pmAuto()}}
+  else if(a==='pm-x'){if(PMT){const n=b.dataset.a.slice(5);PMT.x=PMT.x||[];PMT.x=PMT.x.includes(n)?PMT.x.filter(z=>z!==n):[...PMT.x,n];b.classList.toggle('on')}}
+  else if(a==='pm-del'){const o=pmGet();if(o&&o.img)tx('p','readwrite',q=>q.delete(o.img)).catch(()=>{});try{localStorage.setItem('af_permit',JSON.stringify({del:true,u:Date.now()}))}catch(e){}gKick();closeSheet();render();toast('Dozvola je obrisana.',2500)}
+  else if(a==='pm-x-hide'){try{localStorage.setItem('af_pmx_'+b.dataset.a.slice(10),'1')}catch(e){}const el=$('#pmx');if(el)el.remove()}
   else if(a==='grp-edit')grpEdit(v);
   else if(a==='grp-save')grpSave(v);
   else if(a==='edit-catch'){const bk=pending&&pending.gview;catchForm(catches.find(c=>c.id===v));if(bk&&pending)pending.back=bk}
@@ -2428,6 +2507,8 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='spot'){const h=$('#spoth');if(h)h.textContent='';if(e.target.value==='__new')openNewSpot(null);else closeNewSpot();return}
   if(e.target.id==='imp'&&e.target.files[0]){importData(e.target.files[0]);return}
   if(e.target.id==='impS'&&e.target.files[0]){importSpotsFile(e.target.files[0]);e.target.value='';return}
+  if(e.target.id==='pmfile'&&e.target.files[0]){pmPickFile(e.target.files[0]);e.target.value='';return}
+  if(e.target.id==='pmfr'){pmAuto();return}
   if(e.target.id!=='file'||!e.target.files[0])return;
   const f=e.target.files[0];const l=$('#phl');if(l)l.textContent='Učitavam fotku…';
   readExif(f).then(applyExif).catch(()=>{});
