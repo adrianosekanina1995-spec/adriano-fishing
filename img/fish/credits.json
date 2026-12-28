@@ -72,12 +72,12 @@
   "sci": "Diplodus sargus"
  },
  "Ugor": {
-  "img": "img/fish/ugor.jpg",
-  "file": "European_conger.jpg",
-  "author": "West Brom 4ever",
-  "license": "Public domain",
+  "img": "img/fish/ugor-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
   "licenseUrl": "",
-  "src": "https://commons.wikimedia.org/wiki/File:European_conger.jpg",
+  "src": "",
   "sci": "Conger conger"
  },
  "Zubatac": {
