@@ -9,12 +9,12 @@
   "sci": "Dicentrarchus labrax"
  },
  "Orada": {
-  "img": "img/fish/orada.jpg",
-  "file": "Sparus_aurata,_Alpes-Maritimes,_Provence-Alpes-Côte_d'Azur,_FR_imported_from_iNaturalist_photo_207799710.jpg",
-  "author": "(c) Julien Renoult, some rights reserved (CC BY)",
-  "license": "CC BY 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
-  "src": "https://commons.wikimedia.org/wiki/File:Sparus_aurata,_Alpes-Maritimes,_Provence-Alpes-C%C3%B4te_d%27Azur,_FR_imported_from_iNaturalist_photo_207799710.jpg",
+  "img": "img/fish/orada-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
   "sci": "Sparus aurata"
  },
  "Lignja": {
