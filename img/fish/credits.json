@@ -126,12 +126,12 @@
   "sci": "Trachurus mediterraneus"
  },
  "Lampuga": {
-  "img": "img/fish/lampuga.jpg",
-  "file": "Common_Dolphinfish_Monterey_Bay.jpg",
-  "author": "gendereuphorbia",
-  "license": "CC0",
-  "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-  "src": "https://commons.wikimedia.org/wiki/File:Common_Dolphinfish_Monterey_Bay.jpg",
+  "img": "img/fish/lampuga-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
   "sci": "Coryphaena hippurus"
  },
  "Strijelka": {
