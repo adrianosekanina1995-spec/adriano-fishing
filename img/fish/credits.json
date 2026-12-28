@@ -99,12 +99,12 @@
   "sci": "Seriola dumerili"
  },
  "Palamida": {
-  "img": "img/fish/palamida.jpg",
-  "file": "Sarda_sarda.jpg",
-  "author": "Sherman Foote Denton",
-  "license": "Public domain",
+  "img": "img/fish/palamida-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
   "licenseUrl": "",
-  "src": "https://commons.wikimedia.org/wiki/File:Sarda_sarda.jpg",
+  "src": "",
   "sci": "Sarda sarda"
  },
  "Cipal": {
@@ -144,12 +144,12 @@
   "sci": "Pomatomus saltatrix"
  },
  "Skuša": {
-  "img": "img/fish/skusa.jpg",
-  "file": "Scomber_scombrus_217326414.jpg",
-  "author": "Mikael Nyman",
-  "license": "CC BY 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
-  "src": "https://commons.wikimedia.org/wiki/File:Scomber_scombrus_217326414.jpg",
+  "img": "img/fish/skusa-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
   "sci": "Scomber scombrus"
  },
  "Ušata": {
