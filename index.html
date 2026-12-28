@@ -780,7 +780,7 @@ function encBest(n){const L=real().filter(c=>c.species===n);if(!L.length)return 
 async function encSheet(n){const E=ENC[n];if(!E)return;const C=await encCredits(),cr=C[n],L=LIM[n],me=encBest(n),now=new Date();
   const law=L?`<div class="encsec"><h4>Zakon</h4>${limPills(L,now).replace('class="lim"','class="lim" style="margin-top:0"')}<div class="lbl" style="margin-top:6px">${L.cm||L.kg?`Manja riba od ${L.cm?L.cm+' cm':L.kg+' kg'} mora se pustiti.`:''}${L.ls?' U lovostaju ('+L.ls.map(lsTxt).join(', ')+') ne smije se loviti ni zadržati.':''}${L.day?' Dnevno najviše '+L.day+' kom.':''}${n==='Škarpina'?' Mjera 25 cm propisana je za crvenu škrpinu (S. scrofa).':''}</div></div>`:`<div class="encsec"><h4>Zakon</h4><div class="lbl">Za ovu vrstu nema propisane najmanje veličine ni lovostaja. Vrijedi opće ograničenje od 5 kg ulova dnevno.</div></div>`;
   openSheet(`<div class="phead"><h2 id="ptitle">${esc(fLbl(n))}</h2><button class="x" data-a="close" aria-label="Zatvori">${X}</button></div>
-  ${cr?`<figure class="encfig"><img src="${esc(cr.img)}" alt="${esc(n)}"><figcaption>${cr.own?`Foto: ${esc(cr.author)}`:`Foto: ${esc(cr.author)} · <a href="${esc(cr.src)}" target="_blank" rel="noopener">${esc(cr.license)}</a>, Wikimedia Commons`}</figcaption></figure>`:''}
+  ${cr?`<figure class="encfig"><img src="${esc(cr.img)}" alt="${esc(n)}">${cr.own?'':`<figcaption>`}${cr.own?'':`Foto: ${esc(cr.author)} · <a href="${esc(cr.src)}" target="_blank" rel="noopener">${esc(cr.license)}</a>, Wikimedia Commons</figcaption>`}</figure>`:''}
   <div class="enclat">${esc(E.lat)}</div>
   ${me?`<div class="card encme"><div class="lbl" style="margin-bottom:6px">Tvoji ulovi</div><div style="display:flex;gap:12px;align-items:center">${me.ph?`<span class="encmy"><img id="encmyi" alt=""></span>`:''}<div><b>${me.n} ${me.n===1?'ulov':'ulova'}</b>${me.rel?` · ${me.rel} pušteno`:''}<div class="lbl">Najveći: ${esc(sizeTxt(me.big)||'bez mjere')} · zadnji ${esc(fmtDate(me.last.at))}</div></div></div>
     <div class="acts" style="margin-top:10px"><button class="btn sm" data-a="ins-open:${esc(n)}">Kad ti najbolje ide</button></div></div>`:''}
@@ -2160,7 +2160,7 @@ function parseShared(t){t=String(t||'');
   const c=parseCoords(t);if(!c)return null;const first=t.split('\n').map(x=>x.trim()).find(x=>x&&!/\d+\.\d{3,}/.test(x)&&!/^https?:/.test(x));
   return{name:(first||'Pozicija').slice(0,80),lat:c.lat,lng:c.lng,type:'',bottom:[],depth:'',access:''}}
 function distM(a,b){const R=6371e3,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r;const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-const APP_V='150';
+const APP_V='151';
 const DUPM=15;let DUPSEL={},DUPF='';
 const dupKey=l=>l.map(x=>x.s.id).sort().join(',');
 function dupGroups(){const P=spots.filter(s=>s.lat!=null),par=P.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
