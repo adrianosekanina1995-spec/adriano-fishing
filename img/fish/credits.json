@@ -117,12 +117,12 @@
   "sci": "Mugil cephalus"
  },
  "Šarun": {
-  "img": "img/fish/sarun.jpg",
-  "file": "Jurel_blanco_o_mediterráneo_(Trachurus_mediterraneus).jpeg",
-  "author": "Foundling",
-  "license": "CC BY 3.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
-  "src": "https://commons.wikimedia.org/wiki/File:Jurel_blanco_o_mediterr%C3%A1neo_(Trachurus_mediterraneus).jpeg",
+  "img": "img/fish/sarun-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
   "sci": "Trachurus mediterraneus"
  },
  "Lampuga": {
