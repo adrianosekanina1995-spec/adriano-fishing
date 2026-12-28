@@ -108,12 +108,12 @@
   "sci": "Sarda sarda"
  },
  "Cipal": {
-  "img": "img/fish/cipal.jpg",
-  "file": "Mújol_(Mugil_cephalus),_Parque_natural_de_la_Arrábida,_Portugal,_2021-09-09,_DD_25.jpg",
-  "author": "Diego Delso",
-  "license": "CC BY-SA 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "src": "https://commons.wikimedia.org/wiki/File:M%C3%BAjol_(Mugil_cephalus),_Parque_natural_de_la_Arr%C3%A1bida,_Portugal,_2021-09-09,_DD_25.jpg",
+  "img": "img/fish/cipal-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
   "sci": "Mugil cephalus"
  },
  "Šarun": {
