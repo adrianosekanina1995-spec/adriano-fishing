@@ -81,12 +81,12 @@
   "sci": "Conger conger"
  },
  "Zubatac": {
-  "img": "img/fish/zubatac.jpg",
-  "file": "Dentex_dentex_Canary.jpg",
-  "author": "michael_bommerer",
-  "license": "CC BY 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
-  "src": "https://commons.wikimedia.org/wiki/File:Dentex_dentex_Canary.jpg",
+  "img": "img/fish/zubatac-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
   "sci": "Dentex dentex"
  },
  "Gof": {
