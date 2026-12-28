@@ -90,12 +90,12 @@
   "sci": "Dentex dentex"
  },
  "Gof": {
-  "img": "img/fish/gof.jpg",
-  "file": "Pez_limón_(Seriola_dumerili),_Madeira,_Portugal,_2019-05-31,_DD_31.jpg",
-  "author": "Diego Delso",
-  "license": "CC BY-SA 4.0",
-  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "src": "https://commons.wikimedia.org/wiki/File:Pez_lim%C3%B3n_(Seriola_dumerili),_Madeira,_Portugal,_2019-05-31,_DD_31.jpg",
+  "img": "img/fish/gof-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
+  "licenseUrl": "",
+  "src": "",
   "sci": "Seriola dumerili"
  },
  "Palamida": {
