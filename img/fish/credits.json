@@ -135,12 +135,12 @@
   "sci": "Coryphaena hippurus"
  },
  "Strijelka": {
-  "img": "img/fish/strijelka.jpg",
-  "file": "Pomatomus_saltatrix.png",
-  "author": "Unknown authorUnknown author",
-  "license": "Public domain",
+  "img": "img/fish/strijelka-ab1.jpg",
+  "own": true,
+  "author": "Adriano Sekanina",
+  "license": "Vlastita slika",
   "licenseUrl": "",
-  "src": "https://commons.wikimedia.org/wiki/File:Pomatomus_saltatrix.png",
+  "src": "",
   "sci": "Pomatomus saltatrix"
  },
  "Skuša": {
